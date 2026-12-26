@@ -40,7 +40,6 @@ The owner asked for optimisation and different graphics modes, so the game runs 
 - index.html
 - style.css
 - assets/lod.json
-- assets/lod.bin
 - scripts/make-lods.mjs
 - scripts/check-game.mjs
 - scripts/browser.mjs

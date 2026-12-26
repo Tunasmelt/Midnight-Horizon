@@ -1,4 +1,4 @@
-// Makes the lighter versions of the traffic cars that are drawn further away: assets/lod.json and assets/lod.bin.
+// Makes the lighter versions of the traffic cars that are drawn further away: assets/lod.json.
 // Each version reuses the car's own points and only lists fewer triangles, so it adds little to the download.
 // Run again after changing a traffic model: node scripts/make-lods.mjs
 import fs from 'node:fs';
@@ -50,6 +50,7 @@ for (const file of fs.readdirSync(dir).filter(f => /^t_\w+\.glb$/.test(f)).sort(
 const all = new Uint16Array(at);
 let k = 0;
 for (const list of lists) for (const i of list) { if (i > 65535) throw new Error('too many points for a 16-bit list'); all[k++] = i; }
-fs.writeFileSync(new URL('lod.bin', dir), all);
+// Kept as text inside the table: some hosts won't serve a .bin file.
+table.lists = Buffer.from(all.buffer).toString('base64');
 fs.writeFileSync(new URL('lod.json', dir), `${JSON.stringify(table, null, 1)}\n`);
-console.log(`lod.bin ${(all.byteLength / 1024).toFixed(0)} KB`);
+console.log(`triangle lists ${(table.lists.length / 1024).toFixed(0)} KB`);
