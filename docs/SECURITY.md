@@ -1,0 +1,30 @@
+---
+last_verified_commit: 0e67c4a
+last_verified: 2026-12-26
+---
+# Security
+
+*Plain version:* the game has no accounts, server or database, so there is little to attack. The real risks are secrets landing in a public repo, and outside code or files getting in.
+
+## Threats
+| ID | Where | Threat | Guardrail | Status |
+| --- | --- | --- | --- | --- |
+| SEC-01 | Repo (public) | An ElevenLabs or hosting key gets committed | Harness refuses `.env` and key-like text. No key is needed to run or build the game | in place |
+| SEC-02 | `vendor/` | Altered library code | `vendor/` is guarded; update it only on purpose, from the official release | in place |
+| SEC-03 | npm | Malicious or vulnerable package | Two dev-only packages, lockfile committed, `npm audit` at each gate | in place |
+| SEC-04 | Player's own music file | File name shown as HTML | Show it with `textContent` or canvas text only | in place: the code never writes HTML strings |
+| SEC-05 | Page load | Google Fonts sees the visitor's address | Bundle the two fonts | open, Phase 4 |
+| SEC-06 | Public host | Injected scripts, framing | Content-Security-Policy header | open, Phase 4 |
+| SEC-07 | Local server | Serves files outside the game | Bound to 127.0.0.1, with a list of allowed paths | in place |
+
+## Secrets
+None. If one is ever needed, it goes in `.env`, which is ignored by git, and only its name is written here.
+
+## Gate checklist
+| Phase | Check |
+| --- | --- |
+| all | `npm audit` shows 0 high or critical; no key-like text in the diff |
+| 1 | Benchmark results stay on the device |
+| 2 | No new outside requests |
+| 3 | Licence terms for the new tracks checked |
+| 4 | SEC-05 and SEC-06 closed; the build contains no docs, tests or `.claude/` |

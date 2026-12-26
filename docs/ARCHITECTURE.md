@@ -1,0 +1,60 @@
+---
+last_verified_commit: 0e67c4a
+last_verified: 2026-12-26
+---
+# Architecture
+
+Stack: see SPEC.md Tech stack.
+
+*Plain version:* the game believes the road is perfectly straight. Bends and hills are added at the last moment, when the picture is drawn. That keeps driving and collisions simple and exact.
+
+| ID | Component | Allowed imports |
+| --- | --- | --- |
+| COMP-01 | Core: maths, road shape, shared shader code (`js/core.js`) | three |
+| COMP-02 | World: places, route, terrain, scenery (`js/world.js`) | COMP-01, three, GLTFLoader |
+| COMP-03 | Sky: skies, weather, sun, rain and snow (`js/sky.js`) | COMP-01, three |
+| COMP-04 | Car: player car, physics, collisions, interior, glass (`js/car.js`) | COMP-01, three |
+| COMP-05 | Traffic: traffic cars and their lamps (`js/traffic.js`) | COMP-01, three |
+| COMP-06 | Picture: art styles, bloom, grading (`js/post.js`) | COMP-01, three |
+| COMP-07 | Audio: engine, weather sound, radio (`js/audio.js`) | COMP-01 |
+| COMP-08 | Interface: menus, HUD, console, debug menu (`js/ui.js`, `js/debug.js`) | COMP-01 to COMP-07, three |
+| COMP-09 | Game: modes, cameras, input, frame loop (`js/main.js`) | all |
+| COMP-10 | Tools: local server, browser check, public build (`scripts/`) | Node, puppeteer-core |
+
+Pure logic that a feature adds goes in its own small module (for example `js/bench.js`), so Vitest can test it without a browser.
+
+## How a frame works
+1. **Move.** Physics runs in fixed 1/120 s steps on two numbers: `s` (distance along the road) and `lat` (sideways). Collisions compare plain numbers.
+2. **Bend.** A vertex shader moves every point onto the road's curve, a sum of sine waves. `bend(material, mode)` adds this to a material. Modes: `BEND` per vertex, `ANCHOR` for a rigid object, `FLIPY` for the player car.
+3. **Draw.** Wet-road reflection, mirror view, world, then the player car.
+4. **Finish.** Bloom, tone curve, grade, art style.
+
+## Rules that are easy to break
+- Every material in the world needs `bend()`, or it floats away on curves.
+- Flat things on the road must bend per vertex, or they flicker against it on hills.
+- All scenery comes from one seed. Never call `Math.random()` for it.
+- Tunnels hide the change between places. Keep `TUN` longer than the sight line.
+- Skip the reflection and mirror passes until shadow maps exist, or WebGL reports a sampler mismatch.
+- Recorded tracks carry 1 s of wrapped audio at each end. The loop runs inside it.
+
+## Data
+- `assets/*.glb`: models, measured and scaled to metres. Measurements are in `assets/cars.json`.
+- `assets/radio/*.mp3`: one track per station.
+- `localStorage` key `mx-settings`: the player's settings. Nothing else is stored.
+
+## Test hook
+`window.game` offers `state()`, `advance(seconds, input)`, `frame()`, `set()`, `view()` and `scene({place, mode, style, view, s, hour, weather})`. Adding `?test=1` stops the live loop. There is no other API, so this project has no `API.md`.
+
+## Source of truth
+| Question | Look in |
+| --- | --- |
+| What should it do? | `docs/PRODUCT.md`, then the feature file |
+| Is a feature done? | `node .claude/harness/harness.mjs status` |
+| Why was it built this way? | `docs/DECISIONS.md` |
+| What does it do today? | the code |
+
+## Known limits
+- The scripts that converted the original models are not in this repo. A new car needs them rebuilt.
+- Oncoming traffic does not react to anything, because the median can't be crossed.
+- Trees are flat cutouts that face the camera, and can look flat from high up.
+- Source files use very long lines. Split what you touch; don't reformat whole files.

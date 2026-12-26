@@ -1,0 +1,69 @@
+---
+last_verified_commit: 0e67c4a
+last_verified: 2026-12-26
+---
+# Phases
+
+Phases hold milestones, and each milestone maps to requirements. A phase closes only when its gate passes. Work features in this order. The roadmap is proposed from known gaps; reorder it freely.
+
+| Phase | Goal | Features | Status |
+| --- | --- | --- | --- |
+| 0 | Playable baseline | none (ADR-006) | built |
+| 1 | Know how fast it runs | FEAT-001 | next |
+| 2 | Finish the look | FEAT-002 | waits for Phase 1 numbers |
+| 3 | More music | FEAT-003 | waits for a spending decision |
+| 4 | Let others play | FEAT-004 | waits for a hosting decision |
+
+## Every gate runs
+1. `npm test`: all green
+2. `npm run test:game`: 23/23 edge cases, 30 scenes, 0 errors
+3. `node .claude/harness/harness.mjs regress`
+4. The phase's line in `docs/SECURITY.md`
+
+## Phase 0: baseline (v0.1)
+| Milestone | Covers | State |
+| --- | --- | --- |
+| M0.1 Rebuilt game: cars, places, weather, modes | PROD-01 to PROD-13 | done |
+| M0.2 Recorded radio, and visual fixes to cars, cabins and views | PROD-05, PROD-07 | done |
+| M0.3 Unit baseline, browser check, harness and docs | — | done |
+
+Still open from this phase: nobody has yet measured it on a real graphics card or listened to the radio in the game.
+
+## Phase 1: know how fast it runs
+| Milestone | Covers |
+| --- | --- |
+| M1.1 Frame times are summarised correctly | REQ-001 |
+| M1.2 A benchmark run can be started from the debug menu | REQ-002 |
+| M1.3 The owner runs it on the RTX 4050 and records the result here | REQ-003 |
+
+Gate: FEAT-001 accepted, and a decision written down: optimise first, or go to Phase 2.
+
+## Phase 2: finish the look
+| Milestone | Covers |
+| --- | --- |
+| M2.1 New techniques have switches and respect quality tiers | REQ-004 |
+| M2.2 Ambient occlusion | REQ-005 |
+| M2.3 Water caustics | REQ-006 |
+| M2.4 Ray-marched fog | REQ-007 |
+| M2.5 Rock faces without stretching | REQ-008 |
+
+Gate: FEAT-002 accepted, and a new benchmark run still meets the frame budget.
+
+## Phase 3: more music
+| Milestone | Covers |
+| --- | --- |
+| M3.1 Owner approves the cost and the style of each track | — |
+| M3.2 Stations hold several tracks and move between them | REQ-009, REQ-010 |
+| M3.3 The display shows the real title | REQ-011 |
+
+Gate: FEAT-003 accepted, and the owner has listened to every track.
+
+## Phase 4: let others play
+| Milestone | Covers |
+| --- | --- |
+| M4.1 A clean public build | REQ-012 |
+| M4.2 Credits ship with it | REQ-013 |
+| M4.3 Checked on a real phone and with a gamepad | REQ-014 |
+| M4.4 Live at a public address | REQ-012 |
+
+Gate: FEAT-004 accepted. The owner does the production deploy.

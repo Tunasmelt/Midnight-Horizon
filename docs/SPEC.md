@@ -1,0 +1,56 @@
+---
+last_verified_commit: 0e67c4a
+last_verified: 2026-12-26
+---
+# Midnight Express — spec
+
+## Intent
+A slow, cozy driving game in the browser for someone who wants to relax behind the wheel. It passes through several cities and landscapes, with realistic cars and a working interior, and never punishes the player. The full product view is in `docs/PRODUCT.md`.
+
+## Tech stack
+Fixed. Changes go through an ADR in `docs/DECISIONS.md`.
+
+| Part | Choice |
+| --- | --- |
+| Language | JavaScript ES modules, no TypeScript, no build step, no React |
+| Rendering | three.js r184 on WebGL2, vendored in `vendor/` |
+| Sound | Web Audio API |
+| Unit and acceptance tests | Vitest (`npm test`) |
+| Browser check | puppeteer-core with installed Chrome (`npm run test:game`) |
+| Tools | Node 22.12 or newer |
+| Hosting | Not decided: see FEAT-004 |
+
+## Terminology
+One meaning per term. Code, tests, tickets and docs use these words and no synonyms. `harness analyze` fails if this table is empty.
+
+| Term | Meaning | Not to be confused with |
+| --- | --- | --- |
+| place | One of the six landscapes (`BIOMES` in code) | level, map, biome |
+| route | The ordered list of places in a drive | track, course |
+| chunk | A 160 m stretch of seeded scenery | tile, segment |
+| mode | Journey, Sunset Run or Drift Off | game type |
+| view | A camera position: cockpit, hood, chase, arcade or cine | mode, angle |
+| art style | A finished look: modern, soft, ps2 or sixteen | theme, filter |
+| technique | One graphics effect with an on/off switch in the debug menu | feature, shader |
+| quality tier | Overall graphics level, 1 to 3, that drops when the game runs slowly | art style |
+| station | One radio channel with a frequency and a name | playlist |
+| track | One recorded song | route, road |
+| generated tune | Music composed in code, played when a track can't load | track |
+| player car | A car the player can choose | traffic car |
+| traffic car | A car driven by the game | player car, NPC |
+| edge case test | A check in the debug menu that runs against the live game | acceptance test |
+| benchmark run | A fixed, repeatable drive that measures frame time | edge case test |
+| frame budget | The longest a frame may take: 16.7 ms for 60 fps (proposed) | frame rate |
+
+## Features
+- FEAT-001 Benchmark run (see docs/features/FEAT-001.md)
+- FEAT-002 Lighting and rock detail (see docs/features/FEAT-002.md)
+- FEAT-003 Station tracks (see docs/features/FEAT-003.md)
+- FEAT-004 Public release (see docs/features/FEAT-004.md)
+
+## Non-goals
+- Losing points, damage or any other punishment for a collision
+- Racing against opponents, leaderboards or multiplayer
+- Accounts, a server or tracking
+- Real car brands or badges
+- React or a build step for the game itself
