@@ -119,7 +119,7 @@ try {
     g.nextPreset(); g.pause(true); ok('pause menu shows the present preset', document.querySelector(`#pause [data-preset=${g.set.preset}]`).getAttribute('aria-pressed') === 'true');
     await g.ui.garage(true); g.styleSet('ps2'); ok('the showroom keeps its own look', g.post.style === 'modern'); await g.ui.garage(false); ok('a style picked there is used on the road', g.post.style === 'ps2'); g.styleSet('modern'); g.usePreset('cruise'); g.toMenu();
     // The menu's scenes, the route line and the glass.
-    g.ui.pick('journey'); g.ui.pick('journey', 3); for (let i = 0; i < 30; i++) game.frame(1 / 30);
+    g.set.place = 'route'; g.set.style = 'auto'; g.set.drive = null; g.toMenu(); g.ui.pick('journey', 3); for (let i = 0; i < 30; i++) game.frame(1 / 30);
     ok('the menu shows the chosen stop', g.world.cur.id === 'forest' && g.mode === 'menu');
     g.ui.pick('arcade'); game.frame(1 / 30); ok('a choice has to rest first', g.world.cur.id === 'forest'); for (let i = 0; i < 30; i++) game.frame(1 / 30); ok('then its scene comes', g.world.cur.id === 'mesa' && g.post.style === 'sixteen');
     g.ui.pick('journey'); document.querySelectorAll('#stops button')[4].click(); game.frame(1 / 30);

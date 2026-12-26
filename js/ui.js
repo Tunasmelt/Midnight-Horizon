@@ -126,18 +126,19 @@ export class UI{
  /** Escape, Start or B: one step back, or pause while driving. */
  back(onlyBack){const g=this.g;if(!$('settings').hidden)this.settings(false);else if(!$('garage').hidden){if(g.room?.inside){g.room.show('front');this.lookText('front')}else this.garage(false)}else if(g.mode!='menu'&&!g.over&&!(onlyBack&&!g.paused))g.pause()}
  show(id){for(const k of['menu','garage','settings','pause','finish'])$(k).hidden=k!==id;document.body.dataset.ui=id||'game'}
- menu(){this.sync();const last=this.item=='resume'||!this.item?(this.g.set.drive?'resume':'journey'):this.item;this.item=null;this.pick(last);this.showScene();this.show('menu');$('hud').dataset.mode='menu';$('drawer').classList.remove('open')}
+ /** Back from a drive, the choice is to keep going. */
+ menu(drove){this.sync();const d=this.g.set.drive,last=d&&(drove||!this.item||this.item=='resume')?'resume':this.item||'journey';this.item=null;this.pick(last);this.showScene();this.show('menu');$('hud').dataset.mode='menu';$('drawer').classList.remove('open')}
  // ---------- the menu: what is looked at, its scene, and the route line ----------
  pick(item,stop=0){
   const g=this.g,d=g.set.drive;if(item=='resume'&&!d)item='journey';if(item==this.item&&stop==this.stop)return;
-  const same=item==this.item;this.item=item;const mode=this.look=item=='resume'?d.mode:item;
+  this.item=item;const mode=this.look=item=='resume'?d.mode:item;
   const fixed=g.set.place=='route'||mode=='arcade'?-1:BIOMES.findIndex(b=>b.id==g.set.place),seq=this.seq=stops(MODES[mode].seq,fixed);
-  if(item=='resume')stop=Math.max(0,seq.indexOf(g.routeFor(mode).id(d.s)));this.stop=stop;
+  if(item=='resume')stop=Math.max(0,seq.indexOf(g.routeFor(mode).id(d.s)));if(!(stop>=0&&stop<seq.length))stop=0;this.stop=stop;const line=item+seq,fresh=line!=this.line;this.line=line;
   for(const b of $('modes').children)b.toggleAttribute('data-on',b.dataset.item==item);
   $('about').textContent=item=='resume'?$('goOnSub').textContent:MODES[mode].line;
   const free=mode!='arcade'&&item!='resume'&&seq.length>1,B=BIOMES[seq[stop]];
   $('lineNote').textContent=item=='resume'?`You are in ${B.name}`:mode=='arcade'?'Always from the first stage':free?`Start in ${B.name}. ${B.sub}`:`Only ${B.name}, as chosen in Settings`;
-  if(!same)$('stops').replaceChildren(...seq.map((k,i)=>{const li=el('li'),b=el('button',0,BIOMES[k].name);b.disabled=!free;b.onclick=()=>g.begin(mode,i);b.onfocus=()=>this.pick(item,i);b.onpointerenter=e=>{if(free&&e.pointerType=='mouse')this.pick(item,i)};li.append(b);return li}));
+  if(fresh)$('stops').replaceChildren(...seq.map((k,i)=>{const li=el('li'),b=el('button',0,BIOMES[k].name);b.disabled=!free;b.onclick=()=>g.begin(mode,i);b.onfocus=()=>this.pick(item,i);b.onpointerenter=e=>{if(free&&e.pointerType=='mouse')this.pick(item,i)};li.append(b);return li}));
   [...$('stops').children].forEach((li,i)=>li.toggleAttribute('data-on',i==stop));
  }
  sceneId(){return `${this.look} ${this.seq[this.stop]}`}
