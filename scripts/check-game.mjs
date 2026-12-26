@@ -64,6 +64,8 @@ try {
       g.ui.steerFocus({ code: 'ArrowRight' }); const up = +s.value; g.ui.steerFocus({ code: 'ArrowLeft' }); g.ui.steerFocus({ code: 'ArrowLeft' });
       ok(`${id} moves both ways by keyboard`, up > from && +s.value < from);
     }
+    p.v = 28; game.frame(1 / 30); const kept = [p.s, p.lat, p.yaw]; g.steps.left = 1 / 240; g.tick(0, 0); const seen = p.s; p.hide();
+    ok('the car is drawn between steps and put back after', p.s === kept[0] && p.lat === kept[1] && p.yaw === kept[2] && seen < p.s && p.s - seen < 0.5);
     const mode = g.set.quality, size = () => [g.post.w * g.post.h, g.sky.sun.shadow.mapSize.x, g.world.ahead, g.traffic.detail];
     let last = null;
     for (const id of ['performance', 'balanced', 'quality', 'ultra']) { g.graphics(id); g.styleSet('modern'); game.frame(1 / 30); const now = size(); if (last) ok(`${id} draws at least as much as the mode below`, now.every((v, i) => v >= last[i])); last = now; }

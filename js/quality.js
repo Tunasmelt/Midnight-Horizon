@@ -53,7 +53,10 @@ export class Governor {
     this.tried = 0;
     this.fresh();
   }
-  want(target) { this.late = 1000 / (target || 60) * SLOW; this.fresh(); }
+  want(target) { this.target = target || 60; this.limit(); }
+  /** The screen's own refresh time in ms. No machine can beat it, so a 50 Hz screen is not a slow machine. */
+  screen(refresh) { this.refresh = Math.min(22, Math.max(4, refresh)); this.limit(); }
+  limit() { this.late = Math.max(1000 / this.target, this.refresh || 0) * SLOW; this.fresh(); }
   fresh() { this.times = []; this.spent = 0; this.calm = 0; this.stuck = 0; }
 
   /** One frame's time in milliseconds. */
@@ -67,7 +70,9 @@ export class Governor {
     this.times.push(ms);
     this.spent += ms / 1000;
     if (this.spent < NOTICE || this.times.length < 8) return;
-    const usual = this.times.sort((a, b) => a - b)[this.times.length >> 1], spent = this.spent;
+    // The average without the odd ones out: a held rate mixes shorter and longer waits, and one hitch is not a slow machine.
+    const cut = Math.ceil(this.times.length / 10), kept = this.times.sort((a, b) => a - b).slice(cut, -cut), spent = this.spent;
+    const usual = kept.reduce((a, b) => a + b, 0) / kept.length;
     this.ms = usual;
     this.times = [];
     this.spent = 0;

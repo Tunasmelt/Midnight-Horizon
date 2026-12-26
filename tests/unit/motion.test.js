@@ -24,6 +24,25 @@ describe('EvenClock', () => {
   });
 });
 
+describe('EvenClock with a missed refresh', () => {
+  it('does not run fast afterwards', () => {
+    const clock = new EvenClock();
+    for (let i = 0; i < 100; i++) clock.frame(1 / 60);
+    clock.frame(2 / 60);
+    for (let i = 0; i < 10; i++) expect(clock.frame(1 / 60) * 60).toBeCloseTo(1, 2);
+  });
+});
+
+describe('body at rest', () => {
+  it('stands level when parked with the wheels turned', () => {
+    for (const car of ['sedan', 'cab', 'hauler']) {
+      const d = newDrive(car, 12), road = { grip: 1, curve: 0, slope: 0 };
+      for (let i = 0; i < 720; i++) stepDrive(d, { thr: 0, brk: i < 480 ? 1 : 0, steer: i < 480 ? 1 : 0, hand: false }, road, setupFor(car), {}, 1 / 120);
+      expect(Math.abs(d.roll), car).toBeLessThan(0.003);
+    }
+  });
+});
+
 describe('follow', () => {
   it('arrives without overshoot, at any frame rate', () => {
     for (const hz of [30, 60, 144]) {

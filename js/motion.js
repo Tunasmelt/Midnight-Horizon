@@ -30,13 +30,15 @@ export function between(before, now, part, jump = 5) {
  * This gives back the even time, and pays any difference back slowly so the clock never drifts.
  */
 export class EvenClock {
-  constructor() { this.usual = 0; this.owed = 0; }
+  constructor() { this.usual = 0; this.owed = 0; this.odd = 0; }
   frame(raw) {
     if (!this.usual || Math.abs(raw - this.usual) > this.usual * 0.35) {
-      this.usual = this.usual && raw > this.usual * 1.35 ? this.usual * 0.8 + Math.min(raw, 0.1) * 0.2 : raw;
+      // One odd frame is a missed refresh. Several in a row are a new refresh rate.
+      if (!this.usual || ++this.odd >= 4) { this.usual = raw; this.odd = 0; }
       this.owed = 0;
       return raw;
     }
+    this.odd = 0;
     this.usual += (raw - this.usual) * 0.05;
     this.owed += raw - this.usual;
     const back = this.owed * 0.1;

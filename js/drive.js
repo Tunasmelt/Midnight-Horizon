@@ -83,7 +83,9 @@ const tyre = (angle, hold, stiff) => hold * Math.tanh(angle * stiff * 9.8 / Math
 export function stepDrive(d, input, world, setup, assists, dt) {
   const car = DRIVE[d.car] || DRIVE.sedan;
   const grip = world.grip * setup.grip;
-  d.steer = ease(d.steer, input.steer, (Math.abs(input.steer) < Math.abs(d.steer) || input.steer * d.steer < 0 ? 12.2 : 60) * setup.steering, dt);
+  // Steering help smooths the turn itself. Without it, the hands on the wheel must do that.
+  const eased = clamp(assists.steerHelp ?? 1);
+  d.steer = ease(d.steer, input.steer, (Math.abs(input.steer) < Math.abs(d.steer) || input.steer * d.steer < 0 ? lerp(20, 12.2, eased) : lerp(15, 60, eased)) * setup.steering, dt);
   d.thr = ease(d.thr, input.thr, input.thr > d.thr ? 14 : 18, dt);
   d.brk = ease(d.brk, input.brk, 20, dt);
   const before = d.v;
@@ -142,8 +144,9 @@ function turn(d, input, world, setup, assists, car, grip, dt) {
 
   // Braking puts weight on the front tyres and throttle on the rear ones; a loaded tyre pushes harder.
   const moved = d.load * car.tall / (base * 9.8);
-  const loadF = clamp(1 - moved / front * 0.62, 0.6, 1.4);
-  const loadR = clamp(1 + moved / (1 - front) * 0.62, 0.6, 1.4);
+  const felt = 0.62 * (1 - help * 0.6);
+  const loadF = clamp(1 - moved / front * felt, 0.6, 1.4);
+  const loadR = clamp(1 + moved / (1 - front) * felt, 0.6, 1.4);
 
   // Without help the steering is the wheel angle. With help it is a heading, and the car finds the wheel angle.
   let wheel = d.steer * most;
@@ -160,7 +163,7 @@ function turn(d, input, world, setup, assists, car, grip, dt) {
     const steered = clamp(holdsTurn + (rate - d.rate) * CHASE * quick * Math.min(1, 16 / speed) + d.vy / u * CATCH, -most, most);
     d.turning = ease(d.turning, steered, SMOOTH * quick, dt);
     wheel = lerp(wheel, d.turning, guided ? 1 : help);
-  } else d.turning = 0;
+  } else d.turning = d.wheel;
   d.wheel = ease(d.wheel, wheel, 38 * setup.steering, dt);
 
   // Balance moves grip between the axles. Hard throttle or the handbrake takes some from the rear.
@@ -171,6 +174,7 @@ function turn(d, input, world, setup, assists, car, grip, dt) {
   if (speed < 0.05) {
     d.vy = 0;
     d.rate = 0;
+    d.ay = 0;
   } else {
     const steps = speed < 12 ? 4 : 2;
     const h = dt / steps;
@@ -188,6 +192,7 @@ function turn(d, input, world, setup, assists, car, grip, dt) {
     const follow = v * Math.tan(d.wheel) / base;
     d.rate = lerp(d.rate, follow, rolling);
     d.vy = lerp(d.vy, follow * b, rolling);
+    d.ay = lerp(d.ay, v * d.rate, rolling);
     // Help also catches a slide.
     d.vy *= Math.exp(-dt * 3 * help);
     d.rate = clamp(d.rate, -2.2, 2.2);

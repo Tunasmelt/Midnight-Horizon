@@ -15,7 +15,7 @@ class Game{
   this.world=new World(this.scene);this.sky=new Sky(this.scene,r);this.traffic=new Traffic(this.scene,this.world);this.player=new Player(this.world,this.traffic);this.post=new Post(r);this.audio=new Audio;this.ui=new UI(this);this.dbg=new Debug(this);this.sky.onThunder=d=>this.audio.thunder(d);
   this.set={car:'sedan',paint:0,place:'route',hour:'auto',weather:'auto',lanes:9,traffic:1,style:'auto',assist:true,cruise:true,shake:!matchMedia('(prefers-reduced-motion:reduce)').matches,quality:'auto',fps:0,vol:.8,unit:'kmh',steerHelp:1,curveHelp:.85,setups:{},keys:{},dead:.12,stick:1.6,rumble:.6,hud:'full',hudSize:1};try{Object.assign(this.set,JSON.parse(localStorage.getItem('mx-settings')||'{}'))}catch(e){}
   this.checkSettings();
-  ROAD.n=clamp(this.set.lanes|0||9,2,9);this.audio.vol=this.set.vol;this.tech={...TECH};this.keys={};this.time=0;this.steps=new Stepper;this.beat=new EvenClock;this.mode='menu';this.paused=false;this.gov=new Governor({mode:this.set.quality,target:this.set.fps});this.pacer=new Pacer(this.set.fps);this.look={yaw:0,pitch:0,ty:0,tp:0};this.auto=null;this.frame=0;this.shot={i:0,t:0};this.score=0;this.fade=1;this.R=rng(99);this.unlocked=new Set;this.errors=[];this.fol={};
+  ROAD.n=clamp(this.set.lanes|0||9,2,9);this.audio.vol=this.set.vol;this.tech={...TECH};this.keys={};this.time=0;this.steps=new Stepper;this.beat=new EvenClock;this.mode='menu';this.paused=false;this.gov=new Governor({mode:this.set.quality,target:this.set.fps});this.pacer=new Pacer(this.set.fps);this.timeScreen();this.look={yaw:0,pitch:0,ty:0,tp:0};this.auto=null;this.frame=0;this.shot={i:0,t:0};this.score=0;this.fade=1;this.R=rng(99);this.unlocked=new Set;this.errors=[];this.fol={};
   prog.cb=p=>this.ui.progress(p);await this.world.load();await this.sky.load();await Promise.all([this.traffic.load(),this.player.use(CARS[this.set.car]?this.set.car:'sedan',PAINTS[this.set.paint]?.[1])]);
   this.useLevel();this.world.build();this.sky.onEnv=(t,m)=>{this.player.scene.environment=t;this.player.scene.environmentIntensity=m};
   this.mrt=new THREE.WebGLRenderTarget(512,150,{type:THREE.HalfFloatType});this.player.mirM.map=this.mrt.texture;this.player.mirM.needsUpdate=true;this.player.t0=1;
@@ -84,7 +84,7 @@ class Game{
   this.cv.addEventListener('pointerdown',e=>{if(this.mode=='menu'||this.paused)return;this.audio.start();const h=this.player.hit(ndc(e),this.camCar||this.cam);if(h){this.control(h);return}drag=[e.clientX,e.clientY];this.cv.setPointerCapture(e.pointerId)});
   this.cv.addEventListener('pointermove',e=>{if(drag){this.look.ty=clamp(this.look.ty-(e.clientX-drag[0])*.0042,-2.7,2.7);this.look.tp=clamp(this.look.tp-(e.clientY-drag[1])*.003,-.7,.6);drag=[e.clientX,e.clientY];this.look.hold=1.6}else if(this.mode!='menu'&&this.vw=='cockpit')this.cv.style.cursor=this.player.hit(ndc(e),this.camCar||this.cam)?'pointer':'default'});
   const up=()=>{drag=null};this.cv.addEventListener('pointerup',up);this.cv.addEventListener('pointercancel',up);this.touch={};
-  this.cv.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lost=true;this.ui.toast('The graphics card reset. Restoring…',9)});this.cv.addEventListener('webglcontextrestored',()=>{this.lost=false;this.post.w=0;this.resize();this.sky.envT=9})}
+  this.cv.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lost=true;this.ui.toast('The graphics card reset. Restoring…',9)});this.cv.addEventListener('webglcontextrestored',()=>{this.lost=false;this.sky.baked=null;this.post.w=0;this.resize();this.sky.envT=9})}
  radio(id){this.audio.start();this.audio.radio(id);this.player.uDirty=true;const i=this.audio.info;this.ui.toast(!i.on?'Radio off':id.startsWith('vol')?'Radio volume '+Math.round(this.audio.rv*100):`${i.freq}  ${i.name}`,2,i.on&&!id.startsWith('vol')?i.now:'')}
  control(id){if(['power','next','prev','vol+','vol-'].includes(id))this.radio(id);else this.player.control(id);if(id=='unit'){this.set.unit=this.player.unit;this.save()}this.ui.syncConsole()}
  pickStyle(s){this.styleSet(s);this.ui.toast(STYLES[s].name,2,STYLES[s].note)}
@@ -174,9 +174,16 @@ class Game{
  /** Send pictures and shaders to the graphics card before driving off, so nothing stutters when first seen. */
  async warmUp(){
   for(const t of Object.values(this.sky.tx))this.r.initTexture(t);
+  // The sky's light and the picture being drawn to both change the shaders, so they have to be in place first.
+  const draw=()=>{this.tick(0,0);this.draw(0);this.player.hide()};
+  draw();
   const hidden=[];this.scene.traverse(o=>{if(!o.visible){hidden.push(o);o.visible=true}});
-  try{await Promise.race([Promise.all([this.r.compileAsync(this.scene,this.cam),this.r.compileAsync(this.player.scene,this.cam)]),new Promise(f=>setTimeout(f,4000))])}finally{hidden.forEach(o=>o.visible=false)}
+  this.r.setRenderTarget(this.post.A);
+  try{await Promise.race([this.r.compileAsync(this.scene,this.cam),new Promise(f=>setTimeout(f,4000))])}finally{hidden.forEach(o=>o.visible=false);this.r.setRenderTarget(null)}
+  for(const v of ['cockpit','cockpit','menu','menu']){this.view(v);draw()}
  }
+ /** Times the screen while the game loads and there is little to draw. A busy moment only makes a refresh look longer, so trust the short ones. */
+ timeScreen(){const t=[];const tick=now=>{t.push(now);if(t.length<40){requestAnimationFrame(tick);return}const d=t.slice(1).map((v,i)=>v-t[i]).filter(v=>v>3).sort((a,b)=>a-b);if(d.length)this.gov.screen(d[d.length>>2])};requestAnimationFrame(tick)}
  draw(dt){const r=this.r,p=this.player,c=this.cam,W=this.world,po=this.post,T=this.tech;r.info.reset();this.frame++;const ext=p.view=='ext',cock=p.view=='cockpit';this.traffic.draw(p.s,this.paused?0:dt,{tunnel:this.inTun,puff:ext?p:null,player:ext?p:null,part:this.steps.part,x:p.lat,zoom:Math.tan(Math.PI/6)/Math.tan(c.fov*Math.PI/360)});this.dbg.draw&&this.dbg.draw();
   W.uCone.value=T.beams?1:0;G.uFogStr.value=1;const fx=G.uFog.value.x,fy=G.uFog.value.y;if(!T.fog){G.uFog.value.x=0;G.uFog.value.y=0}
   const setCam=(cam,n,f)=>{cam.near=n;cam.far=f;cam.updateProjectionMatrix();cam.updateMatrixWorld()};setCam(c,ext?.3:.5,3600);G.uCam.value.copy(c.position);G.uFlip.value=1;
