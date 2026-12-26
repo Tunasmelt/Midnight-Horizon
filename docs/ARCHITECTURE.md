@@ -17,10 +17,12 @@ Stack: see SPEC.md Tech stack.
 | COMP-05 | Traffic: traffic cars and their lamps (`js/traffic.js`) | COMP-01, three |
 | COMP-06 | Picture: art styles, bloom, grading (`js/post.js`) | COMP-01, three |
 | COMP-07 | Audio: engine, weather sound, radio (`js/audio.js`) | COMP-01 |
-| COMP-08 | Interface: menus, HUD, console, debug menu (`js/ui.js`, `js/debug.js`) | COMP-01 to COMP-07, COMP-11, COMP-12, three |
+| COMP-08 | Interface: menus, HUD, console, debug menu (`js/ui.js`, `js/debug.js`) | COMP-01 to COMP-07, COMP-11, COMP-12, COMP-14, three |
 | COMP-09 | Game: modes, cameras, input, frame loop (`js/main.js`) | all |
 | COMP-11 | Driving model: engine, tyres, steering, setups (`js/drive.js`). Pure numbers, no graphics | none |
 | COMP-12 | Controls: actions, keys, gamepad shaping (`js/controls.js`), and the HUD reading (`js/hud.js`) | none |
+| COMP-13 | Motion: turns fixed steps into even movement on screen (`js/motion.js`) | none |
+| COMP-14 | Quality: graphics modes, automatic choice, frame rate (`js/quality.js`) | none |
 | COMP-10 | Tools: local server, browser check, public build (`scripts/`) | Node, puppeteer-core |
 
 Pure logic that a feature adds goes in its own small module (for example `js/bench.js`), so Vitest can test it without a browser.

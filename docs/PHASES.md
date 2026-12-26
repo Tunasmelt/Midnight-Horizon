@@ -9,7 +9,7 @@ Phases hold milestones, and each milestone maps to requirements. A phase closes 
 | Phase | Goal | Features | Status |
 | --- | --- | --- | --- |
 | 0 | Playable baseline | none (ADR-006) | built |
-| 1 | Drives and looks like a finished game | FEAT-005, FEAT-006 | in progress |
+| 1 | Drives and looks like a finished game | FEAT-005, FEAT-006, FEAT-007, FEAT-008 | in progress |
 | 1b | Know how fast it runs | FEAT-001 | next |
 | 2 | Finish the look | FEAT-002 | waits for Phase 1b numbers |
 | 3 | More music | FEAT-003 | waits for a spending decision |
@@ -40,8 +40,10 @@ Added 2026-12-26 at the owner's request, ahead of the benchmark.
 | M1.3 Car setup screen | REQ-018 |
 | M1.4 Controls that can be changed | REQ-019 |
 | M1.5 HUD, menu and logo | REQ-020 to REQ-022 |
+| M1.6 Even motion, smooth turns, weight | REQ-023 to REQ-025 |
+| M1.7 Graphics modes and faster drawing | REQ-026 to REQ-029 |
 
-Gate: FEAT-005 and FEAT-006 accepted, and the owner has driven every car.
+Gate: FEAT-005 to FEAT-008 accepted, and the owner has driven every car.
 
 ## Phase 1b: know how fast it runs
 | Milestone | Covers |
