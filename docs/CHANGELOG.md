@@ -17,3 +17,6 @@ Append-only, newest last, with IDs.
 - 2026-12-27: FEAT-009. Modern key layout and two others, five driving presets, back on the road, driving by itself, the last drive kept, right-stick and touch steering, full screen (REQ-030 to REQ-034). Players who never changed the first keys move to the modern layout.
 - 2026-12-27: FEAT-010. 3D showroom, also from the pause menu (REQ-035 to REQ-037).
 - 2026-12-27: Audit of FEAT-003, FEAT-009 and FEAT-010: all twelve findings fixed, including a car left behind in the showroom, a car that won't load trapping the player there, a station that stayed silent after one failed download, and being put back in front of fast traffic. `npm run test:game` now covers them.
+- 2026-12-27: FEAT-011. New logo and mark, a menu over live scenes with a route line to start from, reworked pause, settings and loading screens (REQ-038 to REQ-040).
+- 2026-12-27: FEAT-012. The windscreen shows the place: road film, salt, dust, frost, snow, pollen and mist, cleared by wipers, rain and defog (REQ-041, REQ-042).
+- 2026-12-27: Lyrics rewritten in `docs/SONGS.md`. Epidemic Sound shortlist in `docs/EPIDEMIC_SHORTLIST.md`. Plan for skies and places in `docs/WORLD_PLAN.md`, FEAT-013 and FEAT-014 drafted.

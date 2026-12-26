@@ -67,3 +67,9 @@ Append-only. Supersede, never edit.
 - Decision: the showroom moves the real models onto its stands and gives the chosen one back on leaving. It turns the car, not the camera, so light moves over the paint.
 - Alternatives: separate display models; pictures.
 - Consequences: nothing on the road may be drawn while the showroom is open.
+
+## ADR-012 — The menu builds its scenes, and the glass remembers
+- Context: the menu showed one scene for every mode, and the windscreen only knew about the weather.
+- Decision: the menu loads the real place and look of a mode once the choice has rested for a third of a second. The windscreen keeps two amounts of every mark, inside and outside the wiper arc, in `js/glass.js`, and the shader only draws them.
+- Alternatives: recorded pictures for the menu; dirt textures per place.
+- Consequences: a new place needs a row in `js/glass.js`, or its glass stays plain.
