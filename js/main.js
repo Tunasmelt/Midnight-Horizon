@@ -147,7 +147,7 @@ class Game{
   const asp=this.cv.clientWidth/Math.max(1,this.cv.clientHeight);if(asp<1)fov=Math.min(88,fov*1.35);c.fov=this.camInit?fov:damp(c.fov,fov,v=='cine'&&this.shot.i==0?30:4,dt);c.aspect=asp||1;this.camInit=false}
  // ---------- frame ----------
  resize(){const W=innerWidth,H=innerHeight;if(W<2||H<2)return;const S=STYLES[this.post.style];if(this.post.size(W,H,Math.min(devicePixelRatio||1,2))||this.rrW!==this.post.w){const cw=S.h?this.post.w:Math.round(W*Math.min(devicePixelRatio||1,2)*Math.min(1,this.post.scale)),chh=S.h?this.post.h:Math.round(H*Math.min(devicePixelRatio||1,2)*Math.min(1,this.post.scale));this.r.setSize(cw,chh,false);this.cv.style.imageRendering=S.h?'pixelated':'auto';this.rrW=this.post.w;const k=this.tier>2?.5:.35;this.rrt&&this.rrt.dispose();this.rrt=new THREE.WebGLRenderTarget(Math.max(8,this.post.w*k|0),Math.max(8,this.post.h*k|0),{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});G.uRefl.value=this.rrt.texture;G.uRes.value.set(this.post.w,this.post.h);this.player.wsU.uRs.value.set(this.post.w,this.post.h)}}
- loop(now){requestAnimationFrame(t=>this.loop(t));if(this.lost)return;const raw=(now-this.last)/1000;this.last=now;const dt=clamp(raw,0,.1);if(raw<.5)this.adapt(raw*1000);try{this.tick(this.paused?0:dt*(this.dbg.slow||1),dt);this.draw(dt)}catch(e){this.fail(e)}}
+ loop(now){requestAnimationFrame(t=>this.loop(t));if(this.lost)return;const raw=(now-this.last)/1000;this.last=now;const dt=clamp(raw,0,.1);this.watchSpeed(raw);try{this.tick(this.paused?0:dt*(this.dbg.slow||1),dt);this.draw(dt)}catch(e){this.fail(e)}}
  fail(e){const m=String(e&&e.message||e);if(!this.errors.includes(m)){this.errors.push(m);console.error(e);this.dbg.note('Error: '+m)}}
  tick(dt,real){if(!this.manual)this.padIn=this.pad();this.acc+=dt;let n=0;while(this.acc>=1/120&&n<24){this.step(1/120);this.acc-=1/120;n++}if(n>=24)this.acc=0;
   const p=this.player;if(!this.paused){const id=this.route.id(p.s);if(id!==this.biomeId||this.dirtyPlace){this.dirtyPlace=false;this.applyPlace(false)}}
@@ -155,7 +155,15 @@ class Game{
   this.st={inTun,nearTun:this.route.nearTunnel(p.s,40),rain:this.sky.w.rain,snowF:this.sky.w.snow,snow:this.sky.snowNow,wet:this.sky.wetNow,wind:this.sky.w.wind,view:this.vw=='menu'?'ext':this.vw,paused:this.paused||this.mode=='menu',hand:this.inp?.hand,sky:this.sky,radio:this.audio.info,place:B.name,clock:this.clockText()};
   setOrigin(p.s);p.visual(dt,this.time,this.st);this.audio.update(dt,p,this.st);this.camera(Math.max(dt,this.paused?0:.0001));this.fade=Math.max(0,this.fade-real*1.1);this.ui.update(real);this.dbg.update(real)}
  clockText(){const h={dawn:6.6,day:12.5,fire:18.7,sunset:18.9,dusk:19.8,overcast:15,snow:10,night:23.6,neon:22.4}[this.sky.cur]||12;const m=h*60+this.player.odo/1000*1.2;return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0')}
- adapt(ms){if(this.set.quality!='auto'){this.setTier({high:3,medium:2,low:1}[this.set.quality]||3);return}this.fts.push(ms);if(this.fts.length<75)return;const a=this.fts.sort((x,y)=>x-y)[37];this.fts=[];this.ms=a;if(a>24&&this.tier>1)this.setTier(this.tier-1);else if(a>27&&this.tier==1&&this.post.scale>.55){this.post.scale-=.12;this.rrW=0;this.post.w=0;this.resize()}else if(a<12.5&&this.tier<3&&(this.up=(this.up||0)+1)>8){this.up=0;this.setTier(this.tier+1)}}
+ /** One very long frame is a hidden tab. Several in a row is a machine that needs less to draw. */
+ watchSpeed(raw){
+  if(this.set.quality!='auto'){this.setTier({high:3,medium:2,low:1}[this.set.quality]||3);return}
+  this.crawl=raw<.5?0:(this.crawl||0)+1;
+  if(this.crawl>=4){this.crawl=0;this.fts=[];if(this.tier>1)this.setTier(this.tier-1);else if(this.post.scale>.55)this.smaller();return}
+  if(raw<.5)this.adapt(raw*1000);
+ }
+ smaller(){this.post.scale-=.12;this.rrW=0;this.post.w=0;this.resize()}
+ adapt(ms){this.fts.push(ms);if(this.fts.length<75)return;const a=this.fts.sort((x,y)=>x-y)[37];this.fts=[];this.ms=a;if(a>24&&this.tier>1)this.setTier(this.tier-1);else if(a>27&&this.tier==1&&this.post.scale>.55)this.smaller();else if(a<12.5&&this.tier<3&&(this.up=(this.up||0)+1)>8){this.up=0;this.setTier(this.tier+1)}}
  setTier(t){if(t==this.tier)return;this.tier=t;const s=this.sky.sun.shadow;s.mapSize.set(t>2?2048:1024,t>2?2048:1024);if(s.map){s.map.dispose();s.map=null}this.world.ahead=t>1?10:7;this.world.last=null;this.rrW=0;this.resize()}
  draw(dt){const r=this.r,p=this.player,c=this.cam,W=this.world,po=this.post,T=this.tech;r.info.reset();this.frame++;const ext=p.view=='ext',cock=p.view=='cockpit';this.traffic.draw(p.s,this.paused?0:dt,{tunnel:this.inTun,puff:ext?p:null,player:ext?p:null});this.dbg.draw&&this.dbg.draw();
   W.uCone.value=T.beams?1:0;G.uFogStr.value=1;const fx=G.uFog.value.x,fy=G.uFog.value.y;if(!T.fog){G.uFog.value.x=0;G.uFog.value.y=0}

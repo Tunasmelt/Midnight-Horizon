@@ -64,6 +64,9 @@ try {
       g.ui.steerFocus({ code: 'ArrowRight' }); const up = +s.value; g.ui.steerFocus({ code: 'ArrowLeft' }); g.ui.steerFocus({ code: 'ArrowLeft' });
       ok(`${id} moves both ways by keyboard`, up > from && +s.value < from);
     }
+    const quality = g.set.quality; g.set.quality = 'auto'; g.setTier(3); g.crawl = 0;
+    g.watchSpeed(2); ok('one long frame changes nothing', g.tier === 3); for (let i = 0; i < 12; i++) g.watchSpeed(0.7); ok('a crawling machine gets less to draw', g.tier === 1);
+    g.set.quality = 'high'; g.watchSpeed(0.7); ok('chosen quality applies at any speed', g.tier === 3); g.set.quality = quality;
     g.ui.settings(true, 'setup'); const own = p.setup.power, power = g.ui.sliders.power.i; power.value = 200; power.dispatchEvent(new Event('input'));
     ok('setup slider changes the car', p.setup.power === 200);
     document.getElementById('suReset').click(); ok('reset brings the car back', p.setup.power === own);
