@@ -73,3 +73,15 @@ Append-only. Supersede, never edit.
 - Decision: the menu loads the real place and look of a mode once the choice has rested for a third of a second. The windscreen keeps two amounts of every mark, inside and outside the wiper arc, in `js/glass.js`, and the shader only draws them.
 - Alternatives: recorded pictures for the menu; dirt textures per place.
 - Consequences: a new place needs a row in `js/glass.js`, or its glass stays plain.
+
+## ADR-013 — Axles have their own speed, and the road has a height
+- Context: every wheel turned with the car, so nothing could lock, spin or mark the road. The road surface lay 2 cm above where cars stood and cut the bottom off every tyre.
+- Decision: `js/drive.js` gives each axle a tread speed that the brakes, throttle and handbrake can pull away from the car's speed. It changes how wheels look and what they leave behind, not how the car is pushed: grip limits stay where they were. `ROAD.top` is the height everything with tyres stands on.
+- Alternatives: full wheel dynamics with slip curves, which would undo the search behind ADR-008.
+- Consequences: anything new that stands on the road uses `ROAD.top`.
+
+## ADR-014 — Character lives in four numbers per car
+- Context: the steering help hid the differences between cars, and six of eight turned in within 17 ms of each other.
+- Decision: each car has `answer`, `swing`, `rock` and `bite` beside its size and weight, and front-drive cars run wide under throttle. `answer` fades as steering help is turned down, so in Raw the weight and tyres speak for themselves.
+- Alternatives: separate steering constants per car.
+- Consequences: a new car needs these numbers. `tests/acceptance/feat-016-character.test.js` says whether it is different enough and still calm.

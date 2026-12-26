@@ -5,7 +5,8 @@ export function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=Mat
 export const hash=(a,b=0)=>rng((a*73856093)^(b*19349663)^0x5bd1e995)();
 
 /* ---------- road profile (metres). Lanes are per side, so 9 gives an 18-lane expressway ---------- */
-export const ROAD={n:9,lane:3.5,med:1.6,inner:1.4,outer:3,get half(){return this.med+this.inner+this.n*this.lane+this.outer},laneX(i){return this.med+this.inner+this.lane*(i+.5)}};
+/** `top` is the height of the road surface. Everything with tyres stands on it. */
+export const ROAD={top:.02,n:9,lane:3.5,med:1.6,inner:1.4,outer:3,get half(){return this.med+this.inner+this.n*this.lane+this.outer},laneX(i){return this.med+this.inner+this.lane*(i+.5)}};
 
 /* ---------- the path: gentle sine stack, longest curve radius first ---------- */
 const TAU=Math.PI*2;
