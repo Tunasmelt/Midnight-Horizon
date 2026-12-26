@@ -1,5 +1,5 @@
 // Menus, HUD, the pull-up console and settings. Plain DOM over the canvas.
-import {GRAPHICS} from './quality.js';import {ROAD,clamp} from './core.js';import {BIOMES} from './world.js';import {HOURS,WEATHER} from './sky.js';import {CARS,PAINTS} from './car.js';import {STYLES} from './post.js';import {MODES} from './main.js';import {presetSetup} from './presets.js';import {setupFor,SETUP,DRIVE,newDrive,stepDrive} from './drive.js';import {ACTIONS,LAYOUTS,layoutOf,bindKey,defaultKeys,keyName,dragSteer} from './controls.js';import {PRESETS} from './presets.js';import {LOOKS} from './showroom.js';import {hudReading} from './hud.js';import {stops,Rest} from './menu.js';
+import {GRAPHICS} from './quality.js';import {ROAD,clamp} from './core.js';import {BIOMES} from './world.js';import {HOURS,WEATHER} from './sky.js';import {CARS,PAINTS} from './car.js';import {STYLES} from './post.js';import {MODES} from './main.js';import {presetSetup} from './presets.js';import {setupFor,SETUP,DRIVE,newDrive,stepDrive} from './drive.js';import {ACTIONS,LAYOUTS,layoutOf,bindKey,defaultKeys,keyName,dragSteer} from './controls.js';import {PRESETS} from './presets.js';import {LOOKS} from './showroom.js';import {hudReading} from './hud.js';import {stops,Rest} from './menu.js';import {layout,pressed} from './touch.js';
 const $=id=>document.getElementById(id),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.textContent=h;return e};
 export class UI{
  constructor(g){this.g=g;this.tw=0;this.pl=0;this.build()}
@@ -20,7 +20,7 @@ export class UI{
   sel('sStyle',[['auto','Matched to the mode'],...Object.entries(STYLES).map(([k,s])=>[k,s.name+'. '+s.note])],()=>g.set?.style||'auto',v=>{g.set.style=v;g.styleSet(v=='auto'?(MODES[g.mode=='menu'?g.scene_:g.mode]?.style||'soft'):v)});sel('sQuality',[['auto','Automatic. Keeps it smooth'],...Object.entries(GRAPHICS).map(([k,q])=>[k,q.name+'. '+q.note])],()=>g.set?.quality||'auto',v=>g.graphics(v));sel('sFps',[['0','As fast as the screen'],['60','60 a second'],['30','30 a second. Cooler and quieter']],()=>String(g.set?.fps||0),v=>g.frameRate(+v));sel('sGauge',[['auto','Matched to the car'],['classic','Analogue dials'],['digital','Eighties digital'],['modern','Modern screen']],()=>g.player?.gauge||'auto',v=>g.player.gauge=v);sel('sUnit',[['kmh','km/h'],['mph','mph']],()=>g.set?.unit||'kmh',v=>{g.set.unit=g.player.unit=v;g.player.uDirty=true;this.setupText()});
   const rng=(id,get,put,f)=>{const s=$(id),o=$(id+'V');const sh=()=>o.textContent=f(+s.value);s.oninput=()=>{sh()};s.onchange=()=>{put(+s.value);g.save();sh()};(this.rngs||(this.rngs=[])).push(()=>{s.value=get();sh()})};
   rng('sLanes',()=>g.set.lanes,v=>g.lanes(v),v=>v*2+' lanes');rng('sTraffic',()=>g.set.traffic,v=>{g.set.traffic=v;g.traffic.density=v;if(v<.05)g.traffic.clear()},v=>v<.05?'Empty road':v<.7?'Light':v<1.3?'Normal':'Busy');rng('sVol',()=>g.set.vol,v=>{g.set.vol=v;g.audio.vol=v},v=>Math.round(v*100)+'%');
-  const chk=(id,get,put)=>{const s=$(id);s.onchange=()=>{put(s.checked);g.save()};this.rngs.push(()=>s.checked=get())};const mine=()=>{g.set.preset='own';g.useDriving();this.presetText();this.setupText()};chk('sAssist',()=>g.set.assist,v=>{g.set.assist=v;mine()});rng('sLook',()=>g.set.look,v=>{g.set.look=v},v=>Math.round(v*100)+'%');sel('sTouch',[['drag','Slide a thumb'],['buttons','Arrow buttons']],()=>g.set?.touch||'drag',v=>{g.set.touch=v;document.body.dataset.touch=v});chk('sCruise',()=>g.set.cruise,v=>{g.set.cruise=v;g.player.cruise=v});chk('sShake',()=>g.set.shake,v=>g.set.shake=v);
+  const chk=(id,get,put)=>{const s=$(id);s.onchange=()=>{put(s.checked);g.save()};this.rngs.push(()=>s.checked=get())};const mine=()=>{g.set.preset='own';g.useDriving();this.presetText();this.setupText()};chk('sAssist',()=>g.set.assist,v=>{g.set.assist=v;mine()});rng('sLook',()=>g.set.look,v=>{g.set.look=v},v=>Math.round(v*100)+'%');sel('sTouch',[['buttons','Arrow buttons'],['drag','Slide a thumb']],()=>g.set?.touch||'buttons',v=>{g.set.touch=v;g.set.touchChosen=true;this.placeTouch()});chk('sSwap',()=>g.set.swap,v=>{g.set.swap=v;this.placeTouch()});chk('sWide',()=>g.set.wide,v=>g.set.wide=v);chk('sCruise',()=>g.set.cruise,v=>{g.set.cruise=v;g.player.cruise=v});chk('sShake',()=>g.set.shake,v=>g.set.shake=v);
   sel('sHud',[['full','Everything'],['minimal','Speed only'],['off','Nothing']],()=>g.set?.hud||'full',v=>{g.set.hud=v});
   const pct=v=>v<.03?'Off':Math.round(v*100)+'%';
   rng('sHelp',()=>g.set.steerHelp,v=>{g.set.steerHelp=v;mine()},pct);rng('sCurve',()=>g.set.curveHelp,v=>{g.set.curveHelp=v;mine()},pct);
@@ -29,13 +29,44 @@ export class UI{
   // console drawer
   const C=$('ctl');const grp=(n,items)=>{const d=el('fieldset');d.append(el('legend',0,n));for(const [id,t] of items){const b=el('button',0,t);b.dataset.c=id;b.onclick=()=>g.control(id);d.append(b)}C.append(d);return d};const rd=grp('Radio',[['power','Power'],['prev','Previous station'],['next','Next station'],['track','Next track'],['vol-','Quieter'],['vol+','Louder']]);const now=el('output');now.id='now';rd.append(now);const f=el('label','file','Play your own music');const fi=el('input');fi.type='file';fi.accept='audio/*';fi.multiple=true;fi.id='ownTrack';fi.onchange=()=>{g.audio.files(fi.files);this.syncConsole()};f.append(fi);rd.append(f);
   const cl=grp('Climate',[['temp-','Cooler'],['temp+','Warmer'],['fan-','Fan down'],['fan+','Fan up'],['ac','A/C'],['mode','Airflow'],['defog','Defog']]);const ct=el('output');ct.id='cab';cl.append(ct);grp('Wipers',[['wip0','Off'],['wip1','Intermittent'],['wip2','Slow'],['wip3','Fast'],['wip4','Automatic']]);grp('Lights and dials',[['lights','Headlights'],['hazard','Hazards'],['dome','Cabin light'],['unit','km/h or mph']]);
-  // touch
-  for(const [id,k] of [['tL','left'],['tR','right'],['tG','gas'],['tB','brake']]){const b=$(id);const s=v=>e=>{e.preventDefault();g.touch=g.touch||{};g.touch[k]=v};b.addEventListener('pointerdown',s(true));for(const q of['pointerup','pointercancel','pointerleave'])b.addEventListener(q,s(false))}const pad=$('tPad'),knob=$('tKnob');let from=null;const push=e=>{if(from==null)return;const v=dragSteer(e.clientX-from,90);g.touch=g.touch||{};g.touch.steer=v;knob.style.transform=`translateX(${v*70}px)`},off=()=>{from=null;if(g.touch)g.touch.steer=0;knob.style.transform=''};pad.addEventListener('pointerdown',e=>{e.preventDefault();from=e.clientX;pad.setPointerCapture(e.pointerId);push(e)});pad.addEventListener('pointermove',push);pad.addEventListener('pointerup',off);pad.addEventListener('pointercancel',off);$('tR2').onclick=()=>g.recover();
-  $('tV').onclick=()=>g.cycleView();$('tC').onclick=()=>this.console();$('tP').onclick=()=>g.pause()}
- sync(){this.sels.forEach(([s,get])=>s.value=get());this.rngs.forEach(f=>f());this.carText();this.presetText();this.setupText();this.keyText();document.body.dataset.touch=this.g.set.touch;const d=this.g.set.drive;$('goOn').hidden=!d;if(d)$('goOnSub').textContent=`${CARS[d.car].name}, ${d.km.toFixed(1)} km in`;$('total').textContent=this.g.set.km>=1?`${Math.round(this.g.set.km).toLocaleString()} km driven so far`:''}
+  this.buildTouch()}
+ sync(){this.sels.forEach(([s,get])=>s.value=get());this.rngs.forEach(f=>f());this.carText();this.presetText();this.setupText();this.keyText();this.placeTouch();const d=this.g.set.drive;$('goOn').hidden=!d;if(d)$('goOnSub').textContent=`${CARS[d.car].name}, ${d.km.toFixed(1)} km in`;$('total').textContent=this.g.set.km>=1?`${Math.round(this.g.set.km).toLocaleString()} km driven so far`:''}
  /** the car being looked at: in the showroom, the one in the middle */
  get car(){return this.g.garage?this.g.room.id:this.g.set.car}
  carText(){const g=this.g,C=CARS[this.car]||CARS.sedan;$('cName').textContent=C.name;$('cKind').textContent=C.kind;$('ride').textContent=CARS[g.set.car].name;for(const b of $('cars').children)b.setAttribute('aria-pressed',b.dataset.car==this.car);$('cFacts').textContent=this.facts(this.car);const b=(id,v)=>$(id).style.width=clamp(v*100,6,100)+'%';const S=presetSetup(setupFor(this.car,g.set.setups),g.set.preset);b('b1',S.top/80);b('b2',Math.sqrt(S.power/250));b('b3',(S.grip-.6)/.7);b('b4',(S.brakes-5)/8);[...$('paints').children].forEach((x,i)=>x.setAttribute('aria-pressed',i==g.set.paint))}
+ // ---------- touch ----------
+ /** Fingers on the arrows and pedals are followed as they slide; the buttons along the top are pressed one by one. */
+ buildTouch(){
+  const g=this.g,box=$('touch');this.keysT=Object.fromEntries([...box.querySelectorAll('[data-touch-key]')].map(b=>[b.dataset.touchKey,b]));this.fingers=new Map;
+  const DRIVE=['left','right','gas','brake'];
+  const read=()=>{const now=pressed(this.fingers.values(),Object.fromEntries(DRIVE.filter(k=>g.set.touch!='drag'||k=='gas'||k=='brake').map(k=>[k,this.at_.boxes[k]])));for(const k of DRIVE){const on=now.includes(k);if(on&&!g.touch[k]&&g.set.rumble>0)navigator.vibrate?.(8);g.touch[k]=on;this.keysT[k].toggleAttribute('data-on',on)}};
+  this.readTouch=read;
+  for(const k of DRIVE){const b=this.keysT[k];
+   b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);this.fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});read()});
+   b.addEventListener('pointermove',e=>{if(!this.fingers.has(e.pointerId))return;this.fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});read()});
+   for(const q of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(q,e=>{if(this.fingers.delete(e.pointerId))read()})}
+  const hold=(k,f)=>{const b=this.keysT[k];b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);b.toggleAttribute('data-on',true);f(true)});for(const q of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(q,()=>{b.toggleAttribute('data-on',false);f(false)})};
+  hold('hand',v=>{g.touch.hand=v});hold('horn',v=>{g.audio.start();g.audio.horn(v)});
+  const tap={recover:()=>g.recover(),radio:()=>g.radio('next'),lights:()=>g.once.lights(),console:()=>this.console(),view:()=>g.cycleView(),pause:()=>g.pause()};
+  for(const [k,f] of Object.entries(tap))this.keysT[k].onclick=f;
+  box.addEventListener('contextmenu',e=>e.preventDefault());
+  const pad=$('tPad'),knob=$('tKnob');let from=null;
+  const push=e=>{if(from==null)return;const v=dragSteer(e.clientX-from,90);g.touch.steer=v;knob.style.transform=`translateX(${v*70}px)`},off=()=>{from=null;g.touch.steer=0;knob.style.transform=''};this.padOff=off;
+  pad.addEventListener('pointerdown',e=>{e.preventDefault();from=e.clientX;pad.setPointerCapture(e.pointerId);push(e)});pad.addEventListener('pointermove',push);pad.addEventListener('pointerup',off);pad.addEventListener('pointercancel',off);
+ }
+ /** Puts every button in its place for this screen. */
+ placeTouch(){
+  const g=this.g;if(!this.keysT||!g.set)return;
+  document.body.classList.toggle('fingers',!!g.fingers);document.body.dataset.touch=g.set.touch;this.letGo();
+  const css=getComputedStyle(this.probe||(this.probe=document.body.appendChild(Object.assign(el('i'),{style:'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'})))),n=k=>parseFloat(css[k])||0;
+  const L=this.at_=layout({w:innerWidth,h:innerHeight,swap:!!g.set.swap,safe:{t:n('paddingTop'),r:n('paddingRight'),b:n('paddingBottom'),l:n('paddingLeft')}});
+  const put=(e,b)=>Object.assign(e.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});
+  for(const [k,b] of Object.entries(L.boxes))put(this.keysT[k],b);
+  const a=L.boxes.left,b=L.boxes.right;put($('tPad'),{x:a.x,y:a.y-20,w:b.x+b.w-a.x,h:a.h+20});
+  if(g.fingers)put($('speed'),L.speed);else $('speed').removeAttribute('style');
+  document.body.style.setProperty('--under',L.under+'px');
+ }
+ letGo(){if(!this.fingers)return;this.fingers.clear();this.padOff();for(const k in this.keysT)this.keysT[k].toggleAttribute('data-on',false);this.g.touch={};this.g.audio.horn(false)}
  // ---------- settings: tabs, driving help, car setup, controls ----------
  buildTabs(){
   this.tabs=[['drive','Driving'],['setup','Car setup'],['controls','Controls'],['trip','Trip'],['screen','Screen and sound'],['credits','Credits']];
@@ -162,8 +193,8 @@ export class UI{
  newCar(){if($('looks').querySelector('[data-look=inside]').getAttribute('aria-pressed')=='true')this.lookText('front');this.carText();this.setupText();document.querySelector(`#cars [data-car=${this.car}]`).scrollIntoView({block:'nearest',inline:'center'})}
  lookText(id){for(const b of $('looks').children)b.setAttribute('aria-pressed',b.dataset.look==id)}
  settings(on,tab){if(on){this.from=this.g.garage?'garage':this.g.mode=='menu'?'menu':'pause';this.sync();this.tab(tab||this.at)}this.waiting=null;this.show(on?'settings':this.from||'menu');if(!on)this.carText()}
- enter(m){this.show(null);$('hud').dataset.mode=m;const tc=matchMedia('(pointer:coarse)').matches;this.tips={journey:tc?'Hold Go to pull away. Drag to look around, tap the dash to use it.':(k=>`${k('go')} and ${k('brake')} to drive, ${k('left')} and ${k('right')} to steer. ${k('recover')} puts you back on the road, ${k('autodrive')} lets the car drive.`)(a=>keyName(this.g.set.keys[a])),arcade:'Reach each tunnel before the clock runs out. Nothing here takes points away.',trance:'Sit back. Touch the wheel at any time to take over.'}[m];this.toast(this.tips,6);document.activeElement&&document.activeElement.blur()}
- pause(on){this.show(on?'pause':null)}
+ enter(m){this.show(null);$('hud').dataset.mode=m;const tc=this.g.fingers;this.tips={journey:tc?'Arrows steer, the other thumb goes and brakes. Drag the view to look around.':(k=>`${k('go')} and ${k('brake')} to drive, ${k('left')} and ${k('right')} to steer. ${k('recover')} puts you back on the road, ${k('autodrive')} lets the car drive.`)(a=>keyName(this.g.set.keys[a])),arcade:'Reach each tunnel before the clock runs out. Nothing here takes points away.',trance:'Sit back. Touch the wheel at any time to take over.'}[m];this.toast(this.tips,6);document.activeElement&&document.activeElement.blur()}
+ pause(on){this.letGo();this.show(on?'pause':null)}
  finish(){$('fScore').textContent=Math.round(this.g.score).toLocaleString();$('fStage').textContent=this.g.stage;$('fDist').textContent=(this.g.player.odo/1000).toFixed(1)+' km';this.show('finish')}
  view(v){document.body.dataset.view=v}
  place(B){if(this.g.mode=='menu')return;$('pName').textContent=B.name;$('pSub').textContent=B.sub;$('place').classList.add('on');this.pl=5}

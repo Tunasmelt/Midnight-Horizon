@@ -35,6 +35,11 @@ const LADDER = [
   level('quality'),
 ];
 
+// The big or rare ones a phone does without.
+const SPARED = ['t_bus', 't_hauler', 't_luxe', 't_modern', 't_wagon'];
+/** Which traffic cars to load. */
+export const trafficFor = (ids, phone) => (phone ? ids.filter(id => !SPARED.includes(id)) : [...ids]);
+
 const LONG = 500;
 const NOTICE = 0.8;
 const SLOW = 1.12;
@@ -42,13 +47,14 @@ const PATIENCE = 8;
 
 /** Watches frame times. On automatic it moves to a lighter level when frames are late, and tries a heavier one after a calm while. */
 export class Governor {
-  constructor({ mode = 'auto', target = 60 } = {}) {
+  constructor({ mode = 'auto', target = 60, phone = false } = {}) {
+    this.first = phone ? LADDER.findIndex(l => l.id === 'balanced') : LADDER.length - 1;
     this.set(mode);
     this.want(target);
   }
   set(mode) {
     this.mode = cleanMode(mode);
-    this.level = this.mode === 'auto' ? LADDER.at(-1) : level(this.mode);
+    this.level = this.mode === 'auto' ? LADDER[this.first] : level(this.mode);
     this.patience = PATIENCE;
     this.tried = 0;
     this.fresh();
