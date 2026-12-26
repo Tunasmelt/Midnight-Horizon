@@ -42,6 +42,9 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | player car | A car the player can choose | traffic car |
 | traffic car | A car driven by the game | player car, NPC |
 | setup | One player car's adjustable driving values: power, brakes, grip and so on | settings, tuning |
+| preset | A named way of driving that sets the assists and shifts the setup: Cruise, Balanced, Sport, Drift or Raw | mode, setup |
+| layout | A ready-made set of keys | preset |
+| showroom | The 3D screen where the player picks a car | garage, menu |
 | assist | Help the player can turn down: steering help, curve help, lane assist | cheat |
 | action | Something the player can do that has a key or button, such as change view | command |
 | HUD | The readouts drawn over the picture while driving | dash, console |
@@ -59,6 +62,8 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-006 Controls, HUD, menu and logo (see docs/features/FEAT-006.md)
 - FEAT-007 Smooth motion and weight (see docs/features/FEAT-007.md)
 - FEAT-008 Graphics modes and faster drawing (see docs/features/FEAT-008.md)
+- FEAT-009 Modern controls, driving presets and small comforts (see docs/features/FEAT-009.md)
+- FEAT-010 Showroom (see docs/features/FEAT-010.md)
 
 ## Non-goals
 - Losing points, damage or any other punishment for a collision

@@ -67,3 +67,9 @@ export function shapeStick(x, dead, curve) {
 
 const NAMES = { Space: 'Space', Tab: 'Tab', Escape: 'Esc', Comma: ',', Period: '.', BracketLeft: '[', BracketRight: ']', Backquote: '`', Slash: '/', Semicolon: ';', Quote: "'", Minus: '-', Equal: '=', Backslash: '\\', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', ShiftLeft: 'Left Shift', ShiftRight: 'Right Shift', Enter: 'Enter', Backspace: 'Backspace' };
 export const keyName = code => NAMES[code] || code.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ');
+
+// Stubs: written after the acceptance tests are recorded.
+export const LAYOUTS = {};
+export const layoutOf = () => undefined;
+export const loadDrive = () => undefined;
+export const dragSteer = () => NaN;

@@ -268,3 +268,6 @@ export function wheelTurn(v, radius, dt) {
   const most = Math.PI / 8 * 0.9;
   return Math.abs(turned) <= most ? turned : most * Math.sign(turned);
 }
+
+// Stub: written after the acceptance tests are recorded.
+export const clearSpot = () => ({ lat: NaN, move: [] });
