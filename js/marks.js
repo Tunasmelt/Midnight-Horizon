@@ -1,0 +1,75 @@
+// Rubber and snow tracks the player car's tyres leave on the road.
+import * as THREE from 'three';
+import { G, ROAD, BEND_GLSL } from './core.js';
+
+const QUADS = 1500, STEP = 0.3, LIFE = 45;
+
+export class Marks {
+  constructor(scene) {
+    const g = new THREE.BufferGeometry(), index = [];
+    this.pos = new THREE.BufferAttribute(new Float32Array(QUADS * 12), 3);
+    // side across the tyre, strength (below zero in snow), time it was made
+    this.info = new THREE.BufferAttribute(new Float32Array(QUADS * 12), 3);
+    for (const a of [this.pos, this.info]) a.setUsage(THREE.DynamicDrawUsage);
+    for (let i = 0; i < QUADS; i++) index.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2);
+    g.setAttribute('position', this.pos); g.setAttribute('info', this.info); g.setIndex(index);
+    this.own = { uNow: { value: 0 }, uInk: { value: new THREE.Vector3(0.012, 0.012, 0.014) }, uSnowInk: { value: new THREE.Vector3(0.07, 0.075, 0.085) } };
+    // The road is bent in the shader, so the marks have to bend with it, point by point.
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      uniforms: { ...G, ...this.own }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: `${BEND_GLSL}attribute vec3 info;varying vec3 vI;varying float vD;uniform float uNow;void main(){vec4 p=modelMatrix*vec4(position,1.);vD=length(p.xz);p.xy+=bendOff(-p.z);vI=info;gl_Position=projectionMatrix*viewMatrix*p;gl_Position.z-=.0003*gl_Position.w;}`,
+      fragmentShader: `varying vec3 vI;varying float vD;uniform float uNow;uniform vec3 uInk,uSnowInk;void main(){float a=abs(vI.y)*smoothstep(1.,.55,abs(vI.x))*(.82+.18*sin(vI.x*19.))*smoothstep(${LIFE}.,${LIFE - 14}.,uNow-vI.z)*smoothstep(260.,120.,vD);if(a<.004)discard;gl_FragColor=vec4(vI.y<0.?uSnowInk:uInk,a*.62);}`,
+    }));
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; this.mesh.visible = false;
+    scene.add(this.mesh);
+    // After a clean-up the card needs every mark again, not only the newest ones.
+    this.whole = true; this.mesh.onAfterRender = () => { this.whole = false; };
+    this.next = 0; this.last = {}; this.from = 0; this.until = 0;
+  }
+
+  /** A clean road, for a new drive. */
+  clear() { this.wipe(0); this.mesh.visible = false; }
+
+  /** The car was set down somewhere else: the next mark does not join the last one. */
+  lift() { this.last = {}; }
+
+  wipe(s) { this.until = 0; this.from = s; this.lift(); this.info.array.fill(0); this.sendAll(); }
+
+  sendAll() { this.whole = true; for (const a of [this.pos, this.info]) { a.clearUpdateRanges(); a.needsUpdate = true; } }
+
+  /** Counts from here on, so numbers stay small on a long drive. Marks on the road stay where they are. */
+  shift(s) { const P = this.pos.array, by = s - this.from; for (let i = 2; i < P.length; i += 3) P[i] += by; this.from = s; this.sendAll(); }
+
+  /** Where the tyres are now. wheels: { FL: { s, x, a, w }, ... }, with `a` the strength of the mark and `w` its width. */
+  update(dt, s, wheels, snow) {
+    const now = this.own.uNow.value += dt;
+    const gone = this.until && this.until < now;
+    const far = Math.abs(s - this.from);
+    if (gone || !this.until && far > 400) this.wipe(s);
+    else if (far > 20000) this.shift(s);
+    this.mesh.position.z = s - this.from;
+    for (const k in wheels) {
+      const to = wheels[k], was = this.last[k];
+      if (!was || Math.hypot(to.s - was.s, to.x - was.x) > 5) { this.last[k] = { ...to }; continue; }
+      const ds = to.s - was.s, dx = to.x - was.x, far = Math.hypot(ds, dx);
+      if (far < STEP) continue;
+      if (to.a > 0.03 || was.a > 0.03) this.lay(was, to, ds / far, dx / far, now, snow > 0.05 ? -1 : 1);
+      this.last[k] = { ...to, nx: ds / far, ns: -dx / far };
+    }
+    this.mesh.visible = this.until > now;
+  }
+
+  lay(was, to, along, side, now, kind) {
+    const i = this.next, P = this.pos.array, I = this.info.array, w = to.w / 2, y = ROAD.top + 0.012;
+    this.next = (i + 1) % QUADS;
+    // Each piece starts across the end of the one before, so a curved mark has no gaps.
+    const across = [[was, was.nx ?? along, was.ns ?? -side], [to, along, -side]];
+    across.forEach(([p, nx, ns], e) => [-1, 1].forEach((q, c) => {
+      const o = (i * 4 + e * 2 + c) * 3;
+      P[o] = p.x + nx * w * q; P[o + 1] = y; P[o + 2] = -(p.s + ns * w * q - this.from);
+      I[o] = q; I[o + 1] = p.a * kind; I[o + 2] = now;
+    }));
+    for (const a of [this.pos, this.info]) { if (!this.whole) a.addUpdateRange(i * 12, 12); a.needsUpdate = true; }
+    this.until = now + LIFE;
+  }
+}

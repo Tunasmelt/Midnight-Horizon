@@ -118,6 +118,17 @@ try {
     g.keys.go = true; g.autodrive(true); game.advance(0.05); for (let i = 0; i < 5; i++) game.frame(1 / 60); ok('held accelerator does not cancel self-driving', !!g.auto); g.keys.go = false; for (let i = 0; i < 3; i++) game.frame(1 / 60); g.keys.go = true; game.frame(1 / 30); g.keys.go = false; ok('pressing it again does', !g.auto);
     g.nextPreset(); g.pause(true); ok('pause menu shows the present preset', document.querySelector(`#pause [data-preset=${g.set.preset}]`).getAttribute('aria-pressed') === 'true');
     await g.ui.garage(true); g.styleSet('ps2'); ok('the showroom keeps its own look', g.post.style === 'modern'); await g.ui.garage(false); ok('a style picked there is used on the road', g.post.style === 'ps2'); g.styleSet('modern'); g.usePreset('cruise'); g.toMenu();
+    // Wheels: on the road, leaving marks only when they slide.
+    g.graphics('performance');
+    for (const id of ['sedan', 'wagon', 'muscle', 'touring', 'compact', 'cab', 'hauler', 'concept']) {
+      await g.car(id); game.scene({ mode: 'journey', place: 'coast', view: 'chase', style: 'modern', s: 2650 }); game.frame(1 / 30);
+      const off = Object.values(p.m.wheels).map(w => p.root.position.y + p.m.under.position.y + w.g.position.y - w.r - game.ROAD.top);
+      ok(`${id} stands on the road`, off.every(d => Math.abs(d) < 0.003));
+    }
+    await g.car('sedan'); g.traffic.density = 0; game.scene({ mode: 'journey', place: 'coast', view: 'chase', style: 'modern', s: 2650 }); g.traffic.clear(); game.frame(1 / 30); p.hide(); p.v = p.set = 24; const dry = p.marks.next;
+    g.script = { thr: 0.3, brk: 0, steer: 0.4, hand: false }; for (let i = 0; i < 30; i++) game.frame(1 / 30); ok('ordinary driving leaves no marks', p.marks.next === dry);
+    g.script = { thr: 0, brk: 0, steer: 0, hand: true }; for (let i = 0; i < 30; i++) game.frame(1 / 30); g.script = null; ok('the handbrake does', p.marks.next !== dry && p.marks.mesh.visible && p.d.treadR < 1);
+    g.begin('journey'); ok('a new drive starts on a clean road', !p.marks.mesh.visible); g.traffic.density = g.set.traffic; g.toMenu(); g.graphics('auto');
     // The menu's scenes, the route line and the glass.
     g.set.place = 'route'; g.set.style = 'auto'; g.set.drive = null; g.toMenu(); g.ui.pick('journey', 3); for (let i = 0; i < 30; i++) game.frame(1 / 30);
     ok('the menu shows the chosen stop', g.world.cur.id === 'forest' && g.mode === 'menu');

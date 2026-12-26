@@ -6,6 +6,7 @@ The Stop hook rewrites the auto block below. Read it at session start; never @-i
 - 2026-12-26: FEAT-005 and FEAT-006 on `feat/driving-and-interface` (PR 1). FEAT-007 and FEAT-008 on `feat/smooth-and-graphics`, stacked on it. All wait for the owner to drive and accept.
 - 2026-12-27: FEAT-003, FEAT-009 and FEAT-010 on `feat/controls-garage-radio`, stacked on FEAT-008. 19 written songs in `docs/SONGS.md` still need recording: the owner chooses where.
 - 2026-12-27: FEAT-011 and FEAT-012 on `feat/menu-logo-glass`, stacked on FEAT-010.
+- 2026-12-27: FEAT-015 and FEAT-016 on `feat/wheels-and-handling`, stacked on FEAT-012.
 - Next: FEAT-013, step 1 in `docs/WORLD_PLAN.md`, once the owner has answered its three questions. FEAT-001 can go before it.
 - Harness state (`.harness/`) is not in git, so a fresh clone shows every feature as draft.
 - Blocked: FEAT-004 needs a choice of host.

@@ -124,7 +124,7 @@ export class Showroom {
     m.wsMesh.renderOrder = 3;
     this.game.player.glassOutside(m, null);
     for (const g of m.glass) { g.opacity = 0.5; g.envMapIntensity = 1.4; }
-    for (const k in m.wheels) m.wheels[k].g.rotation.y = 0;
+    for (const k in m.wheels) { const w = m.wheels[k]; w.g.rotation.y = 0; for (const U of w.look) U.uBlur.value = 0; if (w.disc) w.disc.visible = false; }
     this.game.player.recolor(m, this.paintOf(id));
   }
   dressAll() { for (const id of this.cars.keys()) this.dress(id); }

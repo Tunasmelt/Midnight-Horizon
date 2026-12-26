@@ -21,3 +21,5 @@ Append-only, newest last, with IDs.
 - 2026-12-27: FEAT-012. The windscreen shows the place: road film, salt, dust, frost, snow, pollen and mist, cleared by wipers, rain and defog (REQ-041, REQ-042).
 - 2026-12-27: Audit of FEAT-011 and FEAT-012: ten findings, all fixed, including a wiped arc that ended up dirtier than the glass around it and text cut off on phones.
 - 2026-12-27: Lyrics rewritten in `docs/SONGS.md`. Epidemic Sound shortlist in `docs/EPIDEMIC_SHORTLIST.md`. Plan for skies and places in `docs/WORLD_PLAN.md`, FEAT-013 and FEAT-014 drafted.
+- 2026-12-27: FEAT-015. Tyres stand on the road instead of in it, traffic too. Wheels lock, spin and blur, the inner front wheel turns further, tyres cast a shadow and leave marks, smoke and snow tracks (REQ-051 to REQ-053).
+- 2026-12-27: FEAT-016. Every player car answers, leans and settles in its own way: turn-in runs from 158 ms in the concept to 425 ms in the truck, where it was 200 to 283 (REQ-054, REQ-055).

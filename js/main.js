@@ -8,7 +8,7 @@ export const MODES={
  arcade:{name:'Sunset Run',line:'Five stages, a generous clock, and points you can only gain.',view:'arcade',style:'sixteen',seq:[2,3,1,5,0],len:2900},
  trance:{name:'Drift Off',line:'The car drives itself. Pick a station and watch.',view:'cine',style:'modern',seq:[3,2,1,0,4,5],len:4200}};
 const VIEWS=['cockpit','hood','chase','arcade','cine'];
-const TECH={reflections:1,bloom:1,grading:1,tonemap:1,beams:1,shadows:1,shafts:1,glassRain:1,glassMarks:1,particles:1,fog:1};
+const TECH={reflections:1,bloom:1,grading:1,tonemap:1,beams:1,shadows:1,shafts:1,glassRain:1,glassMarks:1,wheelBlur:1,tyreMarks:1,particles:1,fog:1};
 class Game{
  async boot(){this.cv=$('view');const r=this.r=new THREE.WebGLRenderer({canvas:this.cv,antialias:false,powerPreference:'high-performance',stencil:false});r.toneMapping=THREE.NoToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.shadowMap.autoUpdate=false;r.info.autoReset=false;r.setPixelRatio(1);
   this.scene=new THREE.Scene;this.cam=new THREE.PerspectiveCamera(60,1,.3,3600);this.cam.rotation.order='YXZ';this.mcam=new THREE.PerspectiveCamera(17,3.4,.5,900);this.mcam.rotation.order='YXZ';
@@ -84,7 +84,7 @@ class Game{
  recover(){
   const p=this.player,spot=clearSpot(p.lat,p.s,p.len,Array.from({length:ROAD.n},(_,i)=>ROAD.laneX(i)),this.traffic.cars.filter(c=>c.dir>0),clamp(p.v,0,28));
   this.traffic.cars=this.traffic.cars.filter(c=>!spot.move.includes(c));
-  const v=clamp(p.v,0,28);p.place(p.s,0,v);p.lat=spot.lat;p.contact=0;this.trauma=0;this.camInit=true;this.fade=.55;
+  const v=clamp(p.v,0,28);p.place(p.s,0,v);p.lat=spot.lat;p.marks.lift();p.contact=0;this.trauma=0;this.camInit=true;this.fade=.55;
  }
  autodrive(on=!this.auto){
   if(this.mode!='journey')return;
@@ -245,7 +245,7 @@ class Game{
   p.show(this.steps.part);
   this.world.update(p.s);const inTun=this.route.inTunnel(p.s);this.inTun=inTun;this.sky.on=!!this.tech.particles;this.sky.update(dt,p,this.cam,inTun);G.uTime.value=(G.uTime.value+dt)%3600;const B=this.world.cur;this.world.roadU.uSand.value=damp(this.world.roadU.uSand.value,B.id=='mesa'?.55:0,.6,dt);
   this.st={inTun,nearTun:this.route.nearTunnel(p.s,40),rain:this.sky.w.rain,snowF:this.sky.w.snow,snow:this.sky.snowNow,wet:this.sky.wetNow,wind:this.sky.w.wind,view:this.vw=='menu'?'ext':this.vw,paused:this.paused||this.mode=='menu',hand:this.inp?.hand,sky:this.sky,radio:this.audio.info,place:B.name,clock:this.clockText()};
-  this.dim=this.camInit?+inTun:damp(this.dim||0,+inTun,2.5,dt);p.wsU.uTech2.value=this.tech.glassMarks?1-.4*this.dim:0;setOrigin(p.s);p.visual(dt,this.time,this.st);this.audio.update(dt,p,this.st);this.camera(Math.max(dt,this.paused?0:.0001));this.fade=Math.max(0,this.fade-real*1.1);this.ui.update(real);this.dbg.update(real)}
+  this.dim=this.camInit?+inTun:damp(this.dim||0,+inTun,2.5,dt);p.wsU.uTech2.value=this.tech.glassMarks?1-.4*this.dim:0;p.effects.blur=this.tech.wheelBlur;p.effects.marks=this.tech.tyreMarks;setOrigin(p.s);p.visual(dt,this.time,this.st);this.audio.update(dt,p,this.st);this.camera(Math.max(dt,this.paused?0:.0001));this.fade=Math.max(0,this.fade-real*1.1);this.ui.update(real);this.dbg.update(real)}
  clockText(){const h={dawn:6.6,day:12.5,fire:18.7,sunset:18.9,dusk:19.8,overcast:15,snow:10,night:23.6,neon:22.4}[this.sky.cur]||12;const m=h*60+this.player.odo/1000*1.2;return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0')}
  /** Draw as much as the graphics mode says. Called when the player picks one, or when automatic moves. */
  useLevel(){
@@ -276,7 +276,7 @@ class Game{
   const setCam=(cam,n,f)=>{cam.near=n;cam.far=f;cam.updateProjectionMatrix();cam.updateMatrixWorld()};setCam(c,ext?.3:.5,3600);G.uCam.value.copy(c.position);G.uFlip.value=1;
   r.shadowMap.enabled=!!T.shadows;const needShadow=T.shadows;p.sun.shadow.needsUpdate=true;
   // 1. mirror image of the world below the road
-  const shOK=!T.shadows||(this.sky.sun.shadow.map&&(!ext||p.sun.shadow.map));const wantR=shOK&&T.reflections&&G.uWet.value*(1-G.uSnow.value)>.04&&this.level.draw.mirrored>0&&!(this.dbg.view>0);G.uReflOn.value=wantR?1:0;const hideR=[W.roadM,W.sea,W.P.cone.m,this.sky.rain,this.traffic.spray,this.traffic.shade,W.terr];
+  const shOK=!T.shadows||(this.sky.sun.shadow.map&&(!ext||p.sun.shadow.map));const wantR=shOK&&T.reflections&&G.uWet.value*(1-G.uSnow.value)>.04&&this.level.draw.mirrored>0&&!(this.dbg.view>0);G.uReflOn.value=wantR?1:0;const hideR=[W.roadM,W.sea,W.P.cone.m,this.sky.rain,this.traffic.spray,this.traffic.shade,p.marks.mesh,W.terr];
   if(wantR){const vs=hideR.map(m=>m.visible);hideR.forEach(m=>m.visible=false);G.uFlip.value=-1;c.projectionMatrix.elements[0]*=-1;c.projectionMatrixInverse.copy(c.projectionMatrix).invert();r.shadowMap.autoUpdate=false;r.setRenderTarget(this.rrt);r.autoClear=true;r.render(this.scene,c);if(ext){r.autoClear=false;r.render(p.scene,c);r.autoClear=true}G.uFlip.value=1;hideR.forEach((m,i)=>m.visible=vs[i]);setCam(c,c.near,c.far)}
   // 2. rear-view mirror
   if(cock&&shOK&&(this.manual||(this.mirrorDue=(this.mirrorDue||0)+this.level.draw.mirror)>=1)){this.mirrorDue=0;const m=this.mcam;m.position.set(p.lat+Math.sin(p.head)*1,1.28+(p.id=='hauler'?.9:0),1.2);m.rotation.set(-.012,p.head+Math.PI,0);setCam(m,.5,900);G.uCam.value.copy(m.position);const a=G.uReflOn.value;G.uReflOn.value=0;const f0=G.uFog.value.x;G.uFog.value.x=Math.max(f0,.0030);this.sky.rain.visible=false;r.setRenderTarget(this.mrt);r.render(this.scene,m);G.uFog.value.x=f0;G.uReflOn.value=a;G.uCam.value.copy(c.position)}
