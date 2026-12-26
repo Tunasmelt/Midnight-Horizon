@@ -37,3 +37,9 @@ Append-only. Supersede, never edit.
 - Decision: v0.1 is recorded in `docs/PRODUCT.md` and guarded by `npm test` and `npm run test:game`. Only new work gets a `FEAT` file.
 - Alternatives: write feature files for finished work and fake the red step.
 - Consequences: `harness regress` does not cover the baseline. Run both checks at every gate.
+
+## ADR-007 — A tyre model per car, with help on top
+- Context: one shared formula made every car feel alike, and two stacked delays made steering slow.
+- Decision: simulate front and rear tyres, weight and engine power per car in `js/drive.js`. Steering help sits on top and can be turned down. Tyres grip about 1.5 times more than real ones, so lane changes feel quick at cruising speed.
+- Alternatives: raise the old numbers; a physics engine.
+- Consequences: handling is tested without a browser. Real figures can't be copied straight in, because grip is scaled.
