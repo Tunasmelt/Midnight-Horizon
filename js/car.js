@@ -1,5 +1,5 @@
 // The player's car: driving model, collisions, working cockpit, and every camera.
-import * as THREE from 'three';import {G,ROAD,bend,clamp,lerp,damp,sstep,mod,slopeX,slopeY,curvature,prog,BEND_GLSL} from './core.js';import {newDrive,stepDrive,setupFor,axleTurn,wheelTurn} from './drive.js';
+import * as THREE from 'three';import {G,ROAD,bend,clamp,lerp,damp,sstep,mod,slopeX,slopeY,curvature,prog,BEND_GLSL} from './core.js';import {newDrive,stepDrive,setupFor,axleTurn,wheelTurn} from './drive.js';import {between,follow} from './motion.js';
 export const CARS={
  sedan:{name:'Meridian 80',kind:'Midsize sedan, 1984',mass:1.3,paint:[.36,.33,.27],trim:[1.75,1.45,1.15],eng:[4,46,.5],style:'classic',eye:[0,.285,.50],dash:'#ffb35c'},
  wagon:{name:'Overland Estate',kind:'Family wagon, 1983',mass:1.5,paint:[.03,.14,.17],trim:[1.5,1.3,1.1],eng:[6,40,.55],style:'classic',eye:[0,.285,.50],dash:'#9fe08a'},
@@ -14,6 +14,8 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 
 /** mirror glass measured on the models: |x| from, |x| to, y from, y to, z */
 const SIDE={wagon:[.70,.915,.875,1.005,-.405],muscle:[.865,1.02,.88,1.005,-.255],cab:[.87,1.01,1.06,1.18,-.575],hauler:[1.185,1.385,1.455,1.835,-2.275],concept:[.40,.56,.83,.905,-.80]};
+/** what is drawn part-way between two steps: on the car, and on its driving model */
+const SEEN=['s','lat','yaw','v','a','steer','rpm'],SEEN_D=['wheel','pitch','roll','heave','ay'];
 export class Player{
  constructor(world,traffic){this.w=world;this.t=traffic;this.scene=new THREE.Scene;this.root=new THREE.Group;this.scene.add(this.root);this.body=new THREE.Group;this.root.add(this.body);this.chassis=new THREE.Group;this.root.add(this.chassis);this.models={};
   Object.assign(this,{dryT:99,s:0,lat:0,v:0,yaw:0,vx:0,steer:0,len:4.9,wid:1.8,odo:0,a:0,thr:0,brk:0,rpm:.2,gear:1,assist:true,cruise:true,ghost:false,steerHelp:1,curveHelp:.85,setups:{},hits:0,contact:0,slip:0,trauma:0,vWorld:0,set:0});
@@ -111,7 +113,17 @@ export class Player{
  findMirror(m,s){const X=m.M.dim[0]/2-.17,lo=[9,9,9],hi=[-9,-9,-9];let n=0;for(const q of m.ext){const P=q.geometry.getAttribute('position');for(let i=0;i<P.count;i++){const x=P.getX(i)*s,y=P.getY(i),z=P.getZ(i);if(x>X&&y>m.gl.y0-.1&&y<m.gl.y1&&z>-1.3&&z<.25){n++;const v=[P.getX(i),y,z];for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],v[k]);hi[k]=Math.max(hi[k],v[k])}}}}return n>6&&hi[2]-lo[2]<.5?{lo,hi}:null}
  async use(id,paint=null){const m=await this.load(id);if(this.m){this.body.remove(this.m.grp);this.chassis.remove(this.m.under);this.w.scene.remove(this.m.shadow)}this.m=m;this.id=id;this.body.add(m.grp);this.chassis.add(m.under);this.w.scene.add(m.shadow);this.C=m.C;this.d=newDrive(id,this.v||0);this.useSetup();this.len=m.M.len;this.wid=m.M.dim[0]>2.1&&id!='hauler'?2:m.M.dim[0]*.94;this.recolor(m,paint);this.paintC=paint;this.uDirty=true;this.dirty=3;this.setView(this.view||'cockpit');return m}
  setView(v){this.view=v;const m=this.m;if(!m)return;const inside=v=='cockpit';m.wsMesh.material=inside?m.wsIn:m.wsOut;m.wsMesh.renderOrder=inside?-5:3;for(const g of m.glass){g.opacity=inside?.13:.5;g.envMapIntensity=inside?.35:1.4}m.ck.visible=true;m.grp.visible=true}
- place(s,lane,v=24){this.s=s;this.lat=ROAD.laneX(clamp(lane,0,ROAD.n-1));this.v=v;this.set=v;this.yaw=this.vx=this.steer=0;this.a=0;this.d=newDrive(this.id||'sedan',v)}
+ place(s,lane,v=24){this.s=s;this.lat=ROAD.laneX(clamp(lane,0,ROAD.n-1));this.v=v;this.set=v;this.yaw=this.vx=this.steer=0;this.a=0;this.d=newDrive(this.id||'sedan',v);this.was=null}
+ /** Remember where everything was before a step, draw between then and now, then put the real numbers back. */
+ remember(){const w=this.was||(this.was={});for(const k of SEEN)w[k]=this[k];for(const k of SEEN_D)w['d_'+k]=this.d[k]}
+ show(part){
+  if(this.real||!this.was)return;
+  const w=this.was,R=this.real={},moved=Math.abs(this.s-w.s)>5||Math.abs(this.lat-w.lat)>3;
+  if(moved)part=1;
+  for(const k of SEEN){R[k]=this[k];this[k]=between(w[k],this[k],part)}
+  for(const k of SEEN_D){R['d_'+k]=this.d[k];this.d[k]=between(w['d_'+k],this.d[k],part)}
+ }
+ hide(){const R=this.real;if(!R)return;this.real=null;for(const k of SEEN)this[k]=R[k];for(const k of SEEN_D)this.d[k]=R['d_'+k]}
  useSetup(){this.setup=setupFor(this.id,this.setups)}
  emit(type,o){this.events.push({type,...o})}
  /** one fixed step */
@@ -138,18 +150,15 @@ export class Player{
   if(!this.ghost||1){const L=this.lat<lo?-1:this.lat>hi?1:0;if(L){const vn=vx*L;this.lat=L<0?lo:hi;if(vn>0){const f=clamp(vn/7);if(vn>.5)this.emit('wall',{f,side:L});this.vx=-L*vn*.32;this.yaw*=-.22;d.rate=0;d.vy=0;this.v*=1-clamp(vn*.022,0,.3);this.set=Math.min(this.set,Math.max(this.v,0))}this.v-=Math.sign(this.v)*Math.min(Math.abs(this.v),2.1*dt);this.contact=1;this.scrape=L}else this.scrape=0}
   this.vWorld=this.v}
  visual(dt,time,st){const m=this.m,C=this.C;if(!m)return;const hd=Math.atan(slopeX(this.s)),pt=Math.atan(slopeY(this.s));this.root.position.set(this.lat,0,0);this.root.rotation.set(0,0,0);this.body.rotation.order='YXZ';this.head=-hd-this.yaw;
-  const sp=Math.abs(this.v);const rough=Math.sin(this.s*1.7)*.35+Math.sin(this.s*.61+2)*.65;const sp_=this.setup.springs,w0=5+4.5*sp_,lean=1/(.45+.75*sp_);
-  // two sprung movements, nose and side, with a little overshoot when the springs are soft
-  const spring=(k,to)=>{const q=this.sus||(this.sus={p:[0,0],r:[0,0]}),n=Math.max(1,Math.ceil(dt*120)),h=dt/n;for(let i=0;i<n;i++){q[k][1]+=((to-q[k][0])*w0*w0-q[k][1]*w0*(.75+.5*sp_))*h;q[k][0]+=q[k][1]*h}return q[k][0]};
-  this.pitch=spring('p',clamp(this.a*.0045*lean,-.05,.045));this.roll=spring('r',clamp((this.d.ay+curvature(this.s)*sp*sp*.5)*.0055*lean,-.08,.08));
-  this.heave=rough*.0038*clamp(sp/16)*lean+Math.sin(time*31)*.0004*(sp<1?1:0);
-  this.body.position.set(0,this.heave,0);this.body.rotation.set(pt+this.pitch*.8,this.head,this.roll);this.chassis.rotation.order='YXZ';this.chassis.rotation.set(pt,this.head,0);
+  // The body rides on its springs in js/drive.js. A stationary engine shivers a little.
+  const sp=Math.abs(this.v),D=this.d;this.pitch=D.pitch;this.roll=D.roll;this.heave=D.heave+Math.sin(time*31)*.0004*(sp<1?1:0);
+  this.body.position.set(0,this.heave,0);this.body.rotation.set(pt+this.pitch,this.head,this.roll);this.chassis.rotation.order='YXZ';this.chassis.rotation.set(pt,this.head,0);
   m.shadow.position.set(this.lat,0,0);m.shadow.rotation.order='YXZ';m.shadow.rotation.set(pt,this.head,0);
   // wheels stand on the road, not on the body, so they stay upright while the body leans
   const turned=-this.d.wheel*(1+.6*clamp(1-sp/25));for(const k in m.wheels){const w=m.wheels[k];w.turn=((w.turn||0)-wheelTurn(this.v,w.r,dt))%(Math.PI*2);w.g.rotation.y=k[0]=='F'?turned:0;w.sp.rotation.x=w.turn}
   if(m.spin)m.spin.rotation.z=damp(m.spin.rotation.z,-this.steer*(m.id=='concept'?1.3:2.1)-curvature(this.s)*sp*3.2,9,dt);
   // lamps
-  const auto=G.uNight.value>.17||G.uFog.value.x>.0014||st.inTun;this.lit=this.lights=='on'||(this.lights=='auto'&&auto);const lit=this.lit?1:0;G.uHead.value.set(this.lat,lit*1.5,Math.sin(this.yaw)-this.steer*.03);for(const q of m.head)q.emissiveIntensity=lit*7;const br=this.brk>.06&&this.v>-.2||st.hand;for(const q of m.tail)q.emissiveIntensity=lit*1.4+(br?6:0);const bl=(this.blink||this.hazard)&&Math.sin(time*9)>0;for(const q of m.blink)q.emissiveIntensity=bl?4:.0;this.braking=br;this.blOn=bl;
+  const auto=G.uNight.value>.17||G.uFog.value.x>.0014||st.inTun;this.lit=this.lights=='on'||(this.lights=='auto'&&auto);const lit=this.lit?1:0;this.hands=follow(this.handsF||(this.handsF={at:0,speed:0}),this.steer,.22,dt);G.uHead.value.set(this.lat,lit*1.5,Math.sin(this.yaw)-this.hands*.03);for(const q of m.head)q.emissiveIntensity=lit*7;const br=this.brk>.06&&this.v>-.2||st.hand;for(const q of m.tail)q.emissiveIntensity=lit*1.4+(br?6:0);const bl=(this.blink||this.hazard)&&Math.sin(time*9)>0;for(const q of m.blink)q.emissiveIntensity=bl?4:.0;this.braking=br;this.blOn=bl;
   // passing light: the three nearest lamps are real lights, so shadows sweep across the cabin
   const gap=G.uLampGap.value,near=Math.round(this.s/gap);const lc=G.uLampCol.value,on=G.uLampOn.value*(st.inTun?0:1);if(st.inTun){this.lamps.forEach((l,i)=>{const row=(Math.round(this.s/12)+i-1)*12;l.position.set((i-1)*.0+(ROAD.half*.5-this.lat)*.55,7.5,-(row-this.s));l.color.setRGB(1,.74,.44);l.intensity=26})}else this.lamps.forEach((l,i)=>{const sx=this.lat<ROAD.half*.45?2.3:ROAD.half-2.5;l.position.set(sx-this.lat,9.6,-((near+i-1)*gap-this.s));l.color.setRGB(lc.x,lc.y,lc.z);l.intensity=on*150*(st.nearTun?0:1)});
   const S=st.sky.sun;this.sun.color.copy(S.color);this.sun.intensity=st.inTun?0:S.intensity;const d=G.uSunDir.value;this.sun.position.set(d.x*14,d.y*14+1,d.z*14);this.sun.target.position.set(0,.7,0);
@@ -157,16 +166,28 @@ export class Player{
   this.fill.intensity=st.inTun?.16:.13+.6*(1-G.uNight.value);this.scrU.uScr.value=lerp(.62,1.15,dk);
   // cabin air: glass mists up in the wet or cold unless the climate control deals with it
   const cb=this.cab,out=st.wet>.3?12:st.snow>.2?-4:23;cb.inT=damp(cb.inT,cb.fan?cb.temp:out+4,.035*(1+cb.fan),dt);const tend=clamp((st.wet*.55+st.snow*.8)-(cb.ac?.55:0)-cb.fan*.11-(cb.defog?1.2:0));cb.fogged=damp(cb.fogged,tend*.8,cb.defog?.5:.09,dt);cb.frost=damp(cb.frost,st.snow>.3&&cb.inT<9?.7:0,.08,dt);
-  this.wipe(dt,st);this.t0=(this.t0||0)+dt;if(this.t0>1/24){this.t0=0;this.drawGauges(st);this.dirty=(this.dirty||0)+1;if(this.uDirty||this.dirty%4==0){this.drawUnit(st);this.uDirty=false}}}
+  this.wipe(dt,st);this.t0=(this.t0||0)+dt;this.t1=(this.t1||0)+dt;if(this.t0>=1/(this.gaugeRate||60)-.002){this.t0=0;if(this.view=='cockpit'||!this.gaugeDrawn)this.drawGauges(st);this.gaugeDrawn=true}if(this.uDirty||this.t1>1/8){this.t1=0;if(this.view=='cockpit'||this.uDirty)this.drawUnit(st);this.uDirty=false}}
  wipe(dt,st){const w=this.wip,m=this.m,modes=[0,[1.25,4.2],[1.3,1.3],[.78,.78]];let mode=w.mode==4?(st.rain>.75?3:st.rain>.32?2:st.rain>.04||st.snowF>.3?1:0):w.mode;w.eff=mode;w.tau+=dt;const cfg=modes[mode];if(w.active&&w.tau>=w.sw)w.active=false;if(cfg&&!w.active&&w.tau>=cfg[1]){w.prev=Math.min(w.tau,60);w.tau=0;w.sw=cfg[0];w.active=true;this.emit('wiper',{})}
   const k=w.active?.5-.5*Math.cos(Math.PI*2*w.tau/w.sw):0;const gl=m.gl;const P=[];m.wp.forEach((q,i)=>{const [px,py]=m.piv[i];const th=lerp(-.1,1.72,k);const dx=Math.cos(th),dy=Math.sin(th);const a=q.geometry.getAttribute('position').array;let o=0;for(let j=0;j<9;j++){const r=m.wl*j/8,u=px+dx*r,v=py+dy*r,w2=j<3?.004:.0075;const nx=-dy,ny=dx;for(const [e,f] of [[-1,.010],[1,.010],[1,.022],[-1,.022]]){const p=gl.at(u+nx*e*w2,v+ny*e*w2,this.view=='cockpit'?-f*.8:f);a[o++]=p.x;a[o++]=p.y;a[o++]=p.z}}q.geometry.getAttribute('position').needsUpdate=true;q.geometry.computeVertexNormals()});
   const U=this.wsU;U.uT.value=(U.uT.value+dt)%3600;U.uTau.value.set(w.tau,w.prev,w.sw,w.active?1:0);U.uRainG.value=st.inTun?0:Math.max(st.rain,st.snowF*.55);this.dryT=Math.max(st.rain,st.snowF)<.03?this.dryT+dt:0;U.uCond.value.set(this.cab.fogged,this.cab.frost,this.dryT);U.uSpd.value=this.v}
  speedText(){const k=this.unit=='mph'?2.23694:3.6;return Math.round(Math.abs(this.v)*k)}
  gaugeStyle(){return this.gauge=='auto'?this.C.style:this.gauge}
+ dialFace(x,F,col,A,cx,cy,r,lo,hi,_,step,lab,red){
+  const g=x.createRadialGradient(cx,cy,r*.2,cx,cy,r);g.addColorStop(0,'#15171a');g.addColorStop(1,'#0a0b0d');x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.lineWidth=5;x.strokeStyle='#7b7f84';x.stroke();
+  if(red){x.strokeStyle='#d8341f';x.lineWidth=9;x.beginPath();x.arc(cx,cy,r*.9,A(red,lo,hi),Math.PI*2.22);x.stroke()}
+  for(let v=lo;v<=hi;v+=step/2){const a=A(v,lo,hi),big=Math.abs(v/step-Math.round(v/step))<.01;x.strokeStyle=col;x.lineWidth=big?5:2.5;x.beginPath();x.moveTo(cx+Math.cos(a)*r*(big?.80:.86),cy+Math.sin(a)*r*(big?.80:.86));x.lineTo(cx+Math.cos(a)*r*.93,cy+Math.sin(a)*r*.93);x.stroke();if(big){x.fillStyle=col;x.font=`600 ${r*.17}px `+F;x.textAlign='center';x.fillText(Math.round(v),cx+Math.cos(a)*r*.62,cy+Math.sin(a)*r*.62)}}
+  x.textAlign='center';x.fillStyle='rgba(255,255,255,.55)';x.font=`500 ${r*.13}px `+F;x.fillText(lab,cx,cy+r*.36)}
  drawGauges(st){const {x,w,h,t}=this.gc,col=this.C.dash,style=this.gaugeStyle();const sp=this.speedText(),mx=this.unit=='mph'?140:220;x.setTransform(1,0,0,1,0,0);x.textBaseline='middle';
   const F='"Segoe UI","Helvetica Neue",Arial,sans-serif';const tell=(X,Y,on,c,s)=>{x.fillStyle=on?c:'rgba(255,255,255,.07)';x.font='700 26px '+F;x.textAlign='center';x.fillText(s,X,Y)};
-  if(style=='classic'){x.fillStyle='#07080a';x.fillRect(0,0,w,h);const dial=(cx,cy,r,mn,mxv,val,step,lab,red)=>{const a0=Math.PI*.78,a1=Math.PI*2.22,A=v=>lerp(a0,a1,clamp((v-mn)/(mxv-mn),0,1.03));const g=x.createRadialGradient(cx,cy,r*.2,cx,cy,r);g.addColorStop(0,'#15171a');g.addColorStop(1,'#0a0b0d');x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.lineWidth=5;x.strokeStyle='#7b7f84';x.stroke();if(red){x.strokeStyle='#d8341f';x.lineWidth=9;x.beginPath();x.arc(cx,cy,r*.9,A(red),a1);x.stroke()}for(let v=mn;v<=mxv;v+=step/2){const a=A(v),big=Math.abs(v/step-Math.round(v/step))<.01;x.strokeStyle=col;x.lineWidth=big?5:2.5;x.beginPath();x.moveTo(cx+Math.cos(a)*r*(big?.80:.86),cy+Math.sin(a)*r*(big?.80:.86));x.lineTo(cx+Math.cos(a)*r*.93,cy+Math.sin(a)*r*.93);x.stroke();if(big){x.fillStyle=col;x.font=`600 ${r*.17}px `+F;x.textAlign='center';x.fillText(Math.round(v),cx+Math.cos(a)*r*.62,cy+Math.sin(a)*r*.62)}}x.fillStyle='rgba(255,255,255,.55)';x.font=`500 ${r*.13}px `+F;x.fillText(lab,cx,cy+r*.36);const a=A(val);x.strokeStyle='#ff4a22';x.lineWidth=8;x.lineCap='round';x.beginPath();x.moveTo(cx-Math.cos(a)*r*.16,cy-Math.sin(a)*r*.16);x.lineTo(cx+Math.cos(a)*r*.84,cy+Math.sin(a)*r*.84);x.stroke();x.fillStyle='#1c1e22';x.beginPath();x.arc(cx,cy,r*.13,0,7);x.fill()};
-   dial(270,196,176,0,mx,sp,20,this.unit=='mph'?'MPH':'km/h');dial(754,196,176,0,7,this.rpm*7.2,1,'x1000 r/min',5.8);dial(512,122,78,0,1,.72,.5,'FUEL');dial(512,292,78,0,1,.48+.03*Math.sin(this.s*.001),.5,'TEMP');x.fillStyle='#050607';x.fillRect(206,306,128,34);x.fillStyle='#dfe3e6';x.font='600 26px ui-monospace,Consolas,monospace';x.textAlign='center';x.fillText(String(Math.floor(48211+this.odo/1000)).padStart(6,'0'),270,324)}
+  if(style=='classic'){
+   const real=Math.abs(this.v)*(this.unit=='mph'?2.23694:3.6);
+   const dials=[[270,196,176,0,mx,real,20,this.unit=='mph'?'MPH':'km/h'],[754,196,176,0,7,this.rpm*7.2,1,'x1000 r/min',5.8],[512,122,78,0,1,.72,.5,'FUEL'],[512,292,78,0,1,.48+.03*Math.sin(this.s*.001),.5,'TEMP']];
+   const A=(v,lo,hi)=>lerp(Math.PI*.78,Math.PI*2.22,clamp((v-lo)/(hi-lo),0,1.03));
+   // the faces never change, so they are painted once and only the needles are redrawn
+   const key=col+this.unit;if(this.faceKey!=key){this.faceKey=key;const f=this.faceC||(this.faceC=document.createElement('canvas'));f.width=w;f.height=h;const q=f.getContext('2d');q.textBaseline='middle';q.fillStyle='#07080a';q.fillRect(0,0,w,h);for(const D of dials)this.dialFace(q,F,col,A,...D);q.fillStyle='#050607';q.fillRect(206,306,128,34)}
+   x.drawImage(this.faceC,0,0);
+   for(const [cx,cy,r,lo,hi,val] of dials){const a=A(val,lo,hi);x.strokeStyle='#ff4a22';x.lineWidth=8;x.lineCap='round';x.beginPath();x.moveTo(cx-Math.cos(a)*r*.16,cy-Math.sin(a)*r*.16);x.lineTo(cx+Math.cos(a)*r*.84,cy+Math.sin(a)*r*.84);x.stroke();x.fillStyle='#1c1e22';x.beginPath();x.arc(cx,cy,r*.13,0,7);x.fill()}
+   x.fillStyle='#dfe3e6';x.font='600 26px ui-monospace,Consolas,monospace';x.textAlign='center';x.fillText(String(Math.floor(48211+this.odo/1000)).padStart(6,'0'),270,324)}
   else if(style=='digital'){x.fillStyle='#030606';x.fillRect(0,0,w,h);x.fillStyle=col;x.textAlign='right';x.font='700 italic 230px ui-monospace,Consolas,monospace';x.globalAlpha=.07;x.fillText('888',520,190);x.globalAlpha=1;x.fillText(sp,520,190);x.font='700 34px '+F;x.textAlign='left';x.fillText(this.unit=='mph'?'MPH':'km/h',540,260);const n=26;for(let i=0;i<n;i++){const on=i/n<this.rpm;x.fillStyle=on?(i>20?'#ff4530':col):'rgba(120,200,190,.10)';const hh=20+i*3.4;x.fillRect(560+i*17,150-hh,12,hh)}x.fillStyle=col;x.font='600 28px '+F;x.fillText('G'+(this.v<-.2?'R':this.gear),560,190);x.fillText(this.cab.inT.toFixed(0)+'°C',640,190);x.fillText('TRIP '+(this.odo/1000).toFixed(1),760,190);x.fillStyle='rgba(120,200,190,.15)';x.fillRect(700,250,250,16);x.fillStyle=col;x.fillRect(700,250,180,16);x.fillText('F',960,258)}
   else{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#0a0c12');g.addColorStop(1,'#040508');x.fillStyle=g;x.fillRect(0,0,w,h);x.strokeStyle='rgba(255,255,255,.10)';x.lineWidth=16;x.beginPath();x.arc(512,300,230,Math.PI*1.03,Math.PI*1.97);x.stroke();x.strokeStyle=col;x.beginPath();x.arc(512,300,230,Math.PI*1.03,Math.PI*(1.03+.94*clamp(sp/mx)));x.stroke();x.fillStyle='#f6f3ee';x.textAlign='center';x.font='300 170px '+F;x.fillText(sp,512,225);x.font='400 32px '+F;x.fillStyle='rgba(255,255,255,.6)';x.fillText(this.unit=='mph'?'mph':'km/h',512,330);x.textAlign='left';x.font='400 30px '+F;x.fillText(st.place||'',40,60,280);x.textAlign='right';x.fillText((this.odo/1000).toFixed(1)+' km',984,60);x.fillText(st.clock||'',984,330);x.textAlign='left';x.fillText(this.cab.inT.toFixed(0)+'° inside',40,330)}
   const L=this.blOn&&(this.blink<0||this.hazard),R=this.blOn&&(this.blink>0||this.hazard);tell(400,28,L,'#46ff6e','◀');tell(624,28,R,'#46ff6e','▶');tell(462,28,this.lit,'#5db4ff','●');tell(562,28,this.cruise&&this.v>5,'#46ff6e','SET');t.needsUpdate=true}

@@ -28,15 +28,16 @@ The owner likes the driving but finds turns jittery, and wants it to feel like G
 - none
 
 ## Paths
-- js/motion.js (planned)
+- js/motion.js
 - js/drive.js
 - js/car.js
 - js/main.js
 - js/traffic.js
 - js/debug.js
 - scripts/check-game.mjs
-- tests/acceptance/feat-007-motion.test.js (planned)
+- tests/acceptance/feat-007-motion.test.js
 - tests/unit/drive.test.js
+- tests/unit/motion.test.js
 
 ## Open questions
 - Does it feel right at the wheel? Only the owner can judge. Suspension and steering can be changed in each setup.
