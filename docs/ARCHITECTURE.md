@@ -13,7 +13,7 @@ Stack: see SPEC.md Tech stack.
 | COMP-01 | Core: maths, road shape, shared shader code (`js/core.js`) | three |
 | COMP-02 | World: places, route, terrain, scenery (`js/world.js`) | COMP-01, three, GLTFLoader |
 | COMP-03 | Sky: skies, weather, sun, rain and snow (`js/sky.js`) | COMP-01, three |
-| COMP-04 | Car: player car, physics, collisions, interior, glass (`js/car.js`) | COMP-01, COMP-11, COMP-17, three |
+| COMP-04 | Car: player car, physics, collisions, interior, glass (`js/car.js`) | COMP-01, COMP-11, COMP-17, COMP-18, three |
 | COMP-05 | Traffic: traffic cars and their lamps (`js/traffic.js`) | COMP-01, three |
 | COMP-06 | Picture: art styles, bloom, grading (`js/post.js`) | COMP-01, three |
 | COMP-07 | Audio: engine, weather sound, radio (`js/audio.js`) | COMP-01 |
@@ -26,6 +26,7 @@ Stack: see SPEC.md Tech stack.
 | COMP-15 | Showroom: the car-picking screen (`js/showroom.js`, `js/carousel.js`) | COMP-01, COMP-06, three |
 | COMP-16 | Menu logic: which scene to show, the route line (`js/menu.js`) | none |
 | COMP-17 | Glass: what builds up on the windscreen and what clears it (`js/glass.js`) | none |
+| COMP-18 | Wheels: steering angles, blur, when a tyre leaves a mark (`js/wheels.js`, pure numbers), and the tyre marks (`js/marks.js`) | COMP-01, three |
 | COMP-10 | Tools: local server, browser check, public build (`scripts/`) | Node, puppeteer-core |
 
 Pure logic that a feature adds goes in its own small module (for example `js/bench.js`), so Vitest can test it without a browser.
