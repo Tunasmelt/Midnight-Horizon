@@ -28,7 +28,7 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | place | One of the six landscapes (`BIOMES` in code) | level, map, biome |
 | route | The ordered list of places in a drive | track, course |
 | chunk | A 160 m stretch of seeded scenery | tile, segment |
-| mode | Journey, Sunset Run or Drift Off | game type |
+| mode | Journey, Sunset Run, Drift Off or Downtown | game type |
 | view | A camera position: cockpit, hood, chase, arcade or cine | mode, angle |
 | art style | A finished look: modern, soft, ps2 or sixteen | theme, filter |
 | technique | One graphics effect with an on/off switch in the debug menu | feature, shader |
@@ -53,6 +53,13 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | assist | Help the player can turn down: steering help, curve help, lane assist | cheat |
 | action | Something the player can do that has a key or button, such as change view | command |
 | HUD | The readouts drawn over the picture while driving | dash, console |
+| event | One way to play Downtown: Cruise, Blitz, Checkpoint or Circuit | mode |
+| course | The start and the gates of one event | route |
+| gate | A lit column in a street that an event asks the player to drive through | stop, checkpoint |
+| rival | A car driven by the game that races the player in an event | traffic car |
+| pedestrian | A person walking in Downtown. Nobody can be hit | NPC |
+| ramp | A slope to jump from | bridge |
+| room | Up to six players who drive Downtown together, found by a code of four letters | event |
 | touch button | A button on the screen for playing without keys: an arrow, a pedal or one along the top | key |
 | pedal | The touch button for going or braking | arrow |
 | console | The pull-up panel for radio, climate, wipers and lights | HUD, menu |
@@ -78,10 +85,12 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-015 Wheels that work (see docs/features/FEAT-015.md)
 - FEAT-016 Eight cars, eight characters (see docs/features/FEAT-016.md)
 - FEAT-017 Made for phones (see docs/features/FEAT-017.md)
+- FEAT-018 Downtown (see docs/features/FEAT-018.md)
 
 ## Non-goals
 - Losing points, damage or any other punishment for a collision
-- Racing against opponents, leaderboards or multiplayer
-- Accounts, a server or tracking
+- Hurting anyone: pedestrians always get away
+- Leaderboards, or races with strangers (ADR-016 allows rivals, and rooms for friends)
+- Accounts, tracking, or a server that stores anything
 - Real car brands or badges
 - React or a build step for the game itself

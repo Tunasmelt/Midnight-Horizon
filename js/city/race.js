@@ -1,0 +1,1 @@
+export const EVENTS = {}, COURSES = {}, grid = () => []; export class Race { constructor(kind) { this.kind = kind; this.racers = new Map(); this.course = { gates: [[0, 0]] }; } add(id) { this.racers.set(id, { id, at: null }); } step() { return []; } count() { return 0; } rank() { return [{}]; } open() { return []; } }

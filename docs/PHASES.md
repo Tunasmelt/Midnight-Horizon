@@ -10,6 +10,7 @@ Phases hold milestones, and each milestone maps to requirements. A phase closes 
 | --- | --- | --- | --- |
 | 0 | Playable baseline | none (ADR-006) | built |
 | 1 | Drives and looks like a finished game | FEAT-005, FEAT-006, FEAT-007, FEAT-008, FEAT-009, FEAT-010, FEAT-011, FEAT-012, FEAT-015, FEAT-016, FEAT-017 | in progress |
+| 1a | A city to play in | FEAT-018, FEAT-019 | in progress |
 | 1b | Know how fast it runs | FEAT-001 | next |
 | 2 | Finish the look | FEAT-013, FEAT-014, FEAT-002 | planned in `docs/WORLD_PLAN.md`, waits for the owner |
 | 3 | More music | FEAT-003 | waits for a spending decision |
@@ -48,6 +49,16 @@ Added 2026-12-26 at the owner's request, ahead of the benchmark.
 | M1.9 New menu and logo, glass per place | REQ-038 to REQ-042 |
 
 Gate: FEAT-005 to FEAT-008 accepted, and the owner has driven every car.
+
+## Phase 1a: a city to play in
+Added 2026-12-27 at the owner's request.
+
+| Milestone | Covers |
+| --- | --- |
+| M1a.1 Downtown with traffic, pedestrians and four events | REQ-059 to REQ-064 |
+| M1a.2 Rooms for friends | REQ-065 to REQ-067 |
+
+Gate: FEAT-018 and FEAT-019 accepted, and the owner has raced a friend.
 
 ## Phase 1b: know how fast it runs
 | Milestone | Covers |

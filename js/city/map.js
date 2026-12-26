@@ -1,0 +1,1 @@
+export const BLOCK = 100, N = 10; export const half = () => 6, open = () => false, way = () => null, inside = () => false, ground = () => 1; export const buildCity = () => ({ solids: [], houses: [], index: new Map() });

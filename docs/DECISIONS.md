@@ -91,3 +91,9 @@ Append-only. Supersede, never edit.
 - Decision: the Vercel project `midnight-express` follows this repo. A push to `main` goes live, any other branch gets a preview address. `vercel.json` sets caching and keeps tests, docs and tools out of the public copy.
 - Alternatives: GitHub Pages, which cannot run the small room server that racing with friends needs.
 - Consequences: merging to `main` is a release. It stays the owner's call.
+
+## ADR-016 — Rivals and friends are welcome, strangers and stored data are not
+- Context: racing opponents, multiplayer and a server were non-goals. On 2026-12-27 the owner asked for a city mode like Midtown Madness and for racing friends in a room.
+- Decision: Downtown has rivals and rooms. A room lives only in memory, has no accounts and stores nothing. A crash still costs nothing but speed, and pedestrians cannot be hit.
+- Alternatives: a separate game, which would split the cars, sound and weather in two.
+- Consequences: "No punishment" stays a non-goal to break. The expressway modes stay as they are.

@@ -28,6 +28,8 @@ Stack: see SPEC.md Tech stack.
 | COMP-17 | Glass: what builds up on the windscreen and what clears it (`js/glass.js`) | none |
 | COMP-18 | Wheels: steering angles, blur, when a tyre leaves a mark (`js/wheels.js`, pure numbers), and the tyre marks (`js/marks.js`) | COMP-01, three |
 | COMP-19 | Touch: where the touch buttons go and what the fingers press (`js/touch.js`). Pure numbers | none |
+| COMP-20 | City rules: map, free driving, traffic, pedestrians, events, rivals (`js/city/map.js`, `bump.js`, `roam.js`, `streets.js`, `people.js`, `race.js`, `rival.js`). Pure numbers | COMP-11 |
+| COMP-21 | City picture: ground, buildings, crowd, gates, map (`js/city/scene.js`, `crowd.js`, `town.js`) | COMP-01, COMP-02, COMP-05, COMP-20, three |
 | COMP-10 | Tools: local server, browser check, public build (`scripts/`) | Node, puppeteer-core |
 
 Pure logic that a feature adds goes in its own small module (for example `js/bench.js`), so Vitest can test it without a browser.
@@ -37,6 +39,9 @@ Pure logic that a feature adds goes in its own small module (for example `js/ben
 2. **Bend.** A vertex shader moves every point onto the road's curve, a sum of sine waves. `bend(material, mode)` adds this to a material. Modes: `BEND` per vertex, `ANCHOR` for a rigid object, `FLIPY` for the player car.
 3. **Draw.** Wet-road reflection, mirror view, world, then the player car.
 4. **Finish.** Bloom, tone curve, grade, art style.
+
+## Downtown
+Downtown is flat and open, so the road bend is switched off (`flat()` in `js/core.js`). The player car keeps `lat` as metres east and `s` as metres north, and `yaw` may be any angle. `js/city/roam.js` runs the usual driving model as if the car pointed straight up the road and turns the result.
 
 ## Rules that are easy to break
 - Every material in the world needs `bend()`, or it floats away on curves.
