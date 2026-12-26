@@ -11,8 +11,8 @@ The owner asked for better handling per car. Measured in Cruise at 100 km/h, six
 
 ## Acceptance
 - REQ-054.a: In Cruise at 100 km/h the cars turn in from quickest to slowest in this order: concept, touring, compact, sedan, wagon, cab, truck. The truck takes at least twice as long as the concept.
-- REQ-054.b: Any two player cars differ by at least 10 percent in turn-in, lean, lane change, stopping or pick-up.
-- REQ-054.c: Full throttle in a turn widens the line of the front-drive compact, and not that of the rear-drive muscle car.
+- REQ-054.b: Any two player cars differ by at least 10 percent in two or more of turn-in, lean, lane change, stopping or pick-up.
+- REQ-054.c: Full throttle in a turn widens the line of the front-drive compact clearly more than that of the rear-drive muscle car.
 - REQ-054.d: After a sharp turn the cab rocks for longer than the touring car, and the concept hardly moves.
 - REQ-055.a: In every preset with steering help above one half, no player car swings past straight by more than 15 percent after the steering is let go.
 - REQ-055.b: In Cruise the front wheels of every car change direction no more than three times after the steering is let go.

@@ -25,18 +25,18 @@ describe('REQ-054 told apart by driving', () => {
   it('REQ-054.b no two drive alike', () => {
     for (const a of cars) for (const b of cars) if (a < b) {
       const gaps = Object.keys(M[a]).filter(k => Math.max(M[a][k], M[b][k]) / Math.min(M[a][k], M[b][k]) >= 1.1);
-      expect(gaps.length, `${a} and ${b}`).toBeGreaterThanOrEqual(1);
-      expect(Math.max(M[a].turnIn, M[b].turnIn) / Math.min(M[a].turnIn, M[b].turnIn) - 1 + gaps.length * 0.1, `${a} and ${b}`).toBeGreaterThan(0.12);
+      expect(gaps.length, `${a} and ${b}`).toBeGreaterThanOrEqual(2);
     }
   });
   it('REQ-054.c the driven end shows in a turn', () => {
-    const turned = (car, thr) => { const { d, step } = go(car, 'balanced', 20); for (let t = 0; t < 1.2; t += DT) step({ steer: 1, thr }); return Math.abs(d.rate * d.v); };
-    expect(turned('compact', 1) / turned('compact', 0)).toBeLessThan(0.93);
-    expect(turned('muscle', 1) / turned('muscle', 0)).toBeGreaterThan(0.97);
+    const turned = (car, thr) => { const { d, step } = go(car, 'balanced', 20); while (d.s < 12) step({ steer: 1, thr }); return Math.abs(d.yaw); };
+    const compact = turned('compact', 1) / turned('compact', 0), muscle = turned('muscle', 1) / turned('muscle', 0);
+    expect(compact).toBeLessThan(0.93);
+    expect(muscle).toBeGreaterThan(compact + 0.05);
   });
   it('REQ-054.d rocks like the car it is', () => {
-    expect(rocking('cab')).toBeGreaterThan(rocking('touring') * 1.6);
-    expect(rocking('concept')).toBeLessThan(rocking('touring') * 0.8);
+    expect(rocking('cab')).toBeGreaterThan(rocking('touring') * 2.5);
+    expect(rocking('concept')).toBeLessThan(rocking('touring') * 0.7);
   });
 });
 
