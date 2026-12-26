@@ -62,5 +62,8 @@ export class Sky{
   this.envT+=dt;if(this.envT>((this.time>0||Math.abs(w.cloud-t.cloud)>.05)?1.1:8)){this.envT=0;this.bakeEnv(L('env')*dark)}
   const spd=car.vWorld||0;this.pU.uKind.value=w.snow>w.rain?1:0;const snow=this.pU.uKind.value;const fall=snow?-1.7:-10.5,vz=spd*(snow?.75:1);this.pU.uVel.value.set(w.wind*(snow?3.5:4),fall,vz);const o=this.pU.uOff.value;o.addScaledVector(this.pU.uVel.value,dt);o.x%=3400;o.y%=1700;o.z%=4600;this.pU.uAmt.value=inTun?0:Math.max(w.rain,w.snow);this.rain.visible=this.pU.uAmt.value>.01&&this.on!==false;
   const a=.10+.5*(1-G.uNight.value)+G.uLampOn.value*.12+this.flash*.6;this.pU.uLight.value.setRGB?0:this.pU.uLight.value.set(a*.95,a,a*1.08)}
- bakeEnv(mul){const n=G.uNight.value,c=this.sun.color,i=this.sun.intensity;this.uGround.value.set(.09,.085,.08).multiplyScalar(.25+i*.6);const rt=this.pm.fromScene(this.envScene,.02,.1,100);if(this.envRT)this.envRT.dispose();this.envRT=rt;this.scene.environment=rt.texture;this.scene.environmentIntensity=mul;this.envTex=rt.texture;this.envMul=mul;this.onEnv&&this.onEnv(rt.texture,mul)}
+ bakeEnv(mul){const n=G.uNight.value,c=this.sun.color,i=this.sun.intensity;
+  // the light on cars and glass only needs working out again when the sky has changed
+  const sky=[this.cur,this.from,this.mix.toFixed(2),n.toFixed(2),i.toFixed(1),mul.toFixed(2),G.uFog.value.x.toFixed(4)].join();if(sky===this.baked)return;this.baked=sky;
+  this.uGround.value.set(.09,.085,.08).multiplyScalar(.25+i*.6);const rt=this.pm.fromScene(this.envScene,.02,.1,100);if(this.envRT)this.envRT.dispose();this.envRT=rt;this.scene.environment=rt.texture;this.scene.environmentIntensity=mul;this.envTex=rt.texture;this.envMul=mul;this.onEnv&&this.onEnv(rt.texture,mul)}
 }

@@ -32,7 +32,10 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | view | A camera position: cockpit, hood, chase, arcade or cine | mode, angle |
 | art style | A finished look: modern, soft, ps2 or sixteen | theme, filter |
 | technique | One graphics effect with an on/off switch in the debug menu | feature, shader |
-| quality tier | Overall graphics level, 1 to 3, that drops when the game runs slowly | art style |
+| graphics mode | How much the game draws: Performance, Balanced, Quality or Ultra, or automatic | art style, quality tier |
+| step | One 1/120 s move of the driving model | frame |
+| frame | One picture on the screen | step |
+| lean | The body tipping sideways in a turn | tilt |
 | station | One radio channel with a frequency and a name | playlist |
 | track | One recorded song | route, road |
 | generated tune | Music composed in code, played when a track can't load | track |
@@ -54,6 +57,8 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-004 Public release (see docs/features/FEAT-004.md)
 - FEAT-005 Driving feel and car setup (see docs/features/FEAT-005.md)
 - FEAT-006 Controls, HUD, menu and logo (see docs/features/FEAT-006.md)
+- FEAT-007 Smooth motion and weight (see docs/features/FEAT-007.md)
+- FEAT-008 Graphics modes and faster drawing (see docs/features/FEAT-008.md)
 
 ## Non-goals
 - Losing points, damage or any other punishment for a collision

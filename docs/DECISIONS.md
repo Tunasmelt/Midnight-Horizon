@@ -43,3 +43,15 @@ Append-only. Supersede, never edit.
 - Decision: simulate front and rear tyres, weight and engine power per car in `js/drive.js`. Steering help sits on top and can be turned down. Tyres grip nearly twice as well as real ones, so lane changes feel quick at cruising speed.
 - Alternatives: raise the old numbers; a physics engine.
 - Consequences: handling is tested without a browser. Real figures can't be copied straight in, because grip is scaled.
+
+## ADR-008 — Draw between steps, and steer by turn rate
+- Context: steps of 1/120 s never line up with a screen. At a steady 100 km/h the picture moved at 51 to 150 km/h from frame to frame at 60 Hz, and the old steering help jolted the car sideways.
+- Decision: draw everything on the road between its last two steps. Steering help first picks a turn rate, then the wheel angle that holds it, with values found by searching all eight cars for the calmest wheel that still changes lane within 0.9 s.
+- Alternatives: one step per frame (the car would drive differently on every screen); more steps a second (less jitter, never none).
+- Consequences: the picture is up to 1/120 s behind the driving. Anything new that moves on the road must remember its last step.
+
+## ADR-009 — Graphics modes as a table, and automatic tries again
+- Context: one hidden three-step level gave no choice, and a machine that dropped once could stay low.
+- Decision: four modes in `js/quality.js`, each asking for at least as much as the one before. Automatic moves down quickly, moves up after a calm while, and waits three times longer after each try that fails. It stops at Quality; Ultra is only by choice.
+- Alternatives: changing only the picture size; guessing from the name of the graphics card.
+- Consequences: a new effect needs a value in the table. On an uncertain machine automatic may dip once or twice before it settles.

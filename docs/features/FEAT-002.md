@@ -14,8 +14,8 @@ Add the three techniques from the owner's game prompt playbook that are still mi
 
 ## Acceptance
 - REQ-004.a: Ambient occlusion, caustics and ray-marched fog are in the technique list, each with a label and an on/off default.
-- REQ-004.b: On quality tier 1 all three are off, whatever the defaults say.
-- REQ-004.c: Switching a technique off by hand keeps it off when the quality tier rises.
+- REQ-004.b: In the Performance graphics mode all three are off, whatever the defaults say.
+- REQ-004.c: Switching a technique off by hand keeps it off when the graphics mode changes.
 - REQ-005.a: Ground under cars, barriers and buildings darkens softly, with no dark outlines against the sky. [review]
 - REQ-006.a: Shallow water at Saltline Coast shows drifting light patterns that fade with distance. [review]
 - REQ-007.a: Lamp and headlight beams in fog have depth, with no visible bands or shimmer while driving. [review]

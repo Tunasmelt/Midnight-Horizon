@@ -6,6 +6,8 @@ const ease = (a, b, rate, dt) => lerp(a, b, 1 - Math.exp(-rate * dt));
 
 // Tyres hold nearly twice as much as real ones, so lane changes feel quick at cruising speed (ADR-007).
 const HOLD = 16;
+// How eagerly steering help follows the heading, the turn rate and the push. Tuned together: see docs/DECISIONS.md, ADR-008.
+const AIM = 3.04, CHASE = 0.197, CATCH = -0.166, SMOOTH = 20.4, TURN = 1.32;
 const LOCK = 0.6;
 const MAX_REVERSE = 7;
 
@@ -24,16 +26,19 @@ export const SETUP = {
   coast: { name: 'Engine braking', low: 'Rolls on', high: 'Slows down', min: 0, max: 2, step: 0.05 },
 };
 
-/** Each car's own values. `base` is the wheelbase, `front` the share of weight on the front wheels. */
+/**
+ * Each car's own values. `base` is the wheelbase, `front` the share of weight on the front wheels,
+ * `tall` the height of its weight above the road: a tall car dips and leans more.
+ */
 export const DRIVE = {
-  sedan: { drive: 'Rear', base: 2.61, front: 0.55, gears: 4, power: 72, top: 48, brakes: 9.2, grip: 1, steering: 1, balance: 0.492, springs: 0.8, coast: 0.7 },
-  wagon: { drive: 'Rear', base: 2.61, front: 0.52, gears: 4, power: 64, top: 46, brakes: 8.8, grip: 0.97, steering: 0.92, balance: 0.488, springs: 0.72, coast: 0.75 },
-  muscle: { drive: 'Rear', base: 2.68, front: 0.56, gears: 4, power: 150, top: 60, brakes: 8.6, grip: 0.96, steering: 0.95, balance: 0.505, springs: 0.95, coast: 0.95 },
-  touring: { drive: 'Front', base: 2.61, front: 0.6, gears: 5, power: 100, top: 55, brakes: 10.2, grip: 1.08, steering: 1.2, balance: 0.494, springs: 1.2, coast: 0.8 },
-  compact: { drive: 'Front', base: 2.48, front: 0.62, gears: 5, power: 64, top: 44, brakes: 9.6, grip: 1.02, steering: 1.25, balance: 0.486, springs: 1, coast: 0.8 },
-  cab: { drive: 'Rear', base: 3, front: 0.54, gears: 3, power: 52, top: 41, brakes: 7.8, grip: 0.9, steering: 0.75, balance: 0.486, springs: 0.55, coast: 0.6 },
-  hauler: { drive: 'Rear', base: 3.55, front: 0.48, gears: 5, power: 36, top: 35, brakes: 6.6, grip: 0.84, steering: 0.62, balance: 0.47, springs: 0.65, coast: 1.1 },
-  concept: { drive: 'All', base: 2.96, front: 0.47, gears: 1, power: 235, top: 72, brakes: 12, grip: 1.2, steering: 1.4, balance: 0.5, springs: 1.6, coast: 1 },
+  sedan: { drive: 'Rear', base: 2.61, front: 0.55, tall: 0.55, gears: 4, power: 72, top: 48, brakes: 9.2, grip: 1, steering: 1, balance: 0.492, springs: 0.8, coast: 0.7 },
+  wagon: { drive: 'Rear', base: 2.61, front: 0.52, tall: 0.6, gears: 4, power: 64, top: 46, brakes: 8.8, grip: 0.97, steering: 0.92, balance: 0.488, springs: 0.72, coast: 0.75 },
+  muscle: { drive: 'Rear', base: 2.68, front: 0.56, tall: 0.52, gears: 4, power: 150, top: 60, brakes: 8.6, grip: 0.96, steering: 0.95, balance: 0.505, springs: 0.95, coast: 0.95 },
+  touring: { drive: 'Front', base: 2.61, front: 0.6, tall: 0.47, gears: 5, power: 100, top: 55, brakes: 10.2, grip: 1.08, steering: 1.2, balance: 0.494, springs: 1.2, coast: 0.8 },
+  compact: { drive: 'Front', base: 2.48, front: 0.62, tall: 0.55, gears: 5, power: 64, top: 44, brakes: 9.6, grip: 1.02, steering: 1.25, balance: 0.486, springs: 1, coast: 0.8 },
+  cab: { drive: 'Rear', base: 3, front: 0.54, tall: 0.7, gears: 3, power: 52, top: 41, brakes: 7.8, grip: 0.9, steering: 0.75, balance: 0.486, springs: 0.55, coast: 0.6 },
+  hauler: { drive: 'Rear', base: 3.55, front: 0.48, tall: 1.05, gears: 5, power: 36, top: 35, brakes: 6.6, grip: 0.84, steering: 0.62, balance: 0.47, springs: 0.65, coast: 1.1 },
+  concept: { drive: 'All', base: 2.96, front: 0.47, tall: 0.38, gears: 1, power: 235, top: 72, brakes: 12, grip: 1.2, steering: 1.4, balance: 0.5, springs: 1.6, coast: 1 },
 };
 const KEYS = Object.keys(SETUP);
 const isTable = v => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -60,7 +65,8 @@ export function setupFor(car, saved = {}) {
 }
 
 export function newDrive(car = 'sedan', v = 0) {
-  return { car, s: 0, lat: 0, v, vy: 0, yaw: 0, rate: 0, steer: 0, wheel: 0, thr: 0, brk: 0, ax: 0, ay: 0, slip: 0, gear: 1, rpm: 0.15, shift: 0, held: v };
+  return { car, s: 0, lat: 0, v, vy: 0, yaw: 0, rate: 0, steer: 0, wheel: 0, thr: 0, brk: 0, ax: 0, ay: 0, slip: 0, gear: 1, rpm: 0.15, shift: 0, held: v, stopped: false,
+    turning: 0, load: 0, pitch: 0, pitching: 0, roll: 0, rolling: 0, heave: 0, heaving: 0 };
 }
 
 /** The heading the driver asks for at full steering. It narrows with speed, so a tap stays gentle on the motorway. */
@@ -77,7 +83,9 @@ const tyre = (angle, hold, stiff) => hold * Math.tanh(angle * stiff * 9.8 / Math
 export function stepDrive(d, input, world, setup, assists, dt) {
   const car = DRIVE[d.car] || DRIVE.sedan;
   const grip = world.grip * setup.grip;
-  d.steer = ease(d.steer, input.steer, (Math.abs(input.steer) < Math.abs(d.steer) || input.steer * d.steer < 0 ? 20 : 15) * setup.steering, dt);
+  // Steering help smooths the turn itself. Without it, the hands on the wheel must do that.
+  const eased = clamp(assists.steerHelp ?? 1);
+  d.steer = ease(d.steer, input.steer, (Math.abs(input.steer) < Math.abs(d.steer) || input.steer * d.steer < 0 ? lerp(20, 12.2, eased) : lerp(15, 60, eased)) * setup.steering, dt);
   d.thr = ease(d.thr, input.thr, input.thr > d.thr ? 14 : 18, dt);
   d.brk = ease(d.brk, input.brk, 20, dt);
   const before = d.v;
@@ -87,6 +95,7 @@ export function stepDrive(d, input, world, setup, assists, dt) {
   d.lat += (d.v * Math.sin(d.yaw) + d.vy * Math.cos(d.yaw)) * dt;
   d.ax = (d.v - before) / dt;
   gearbox(d, setup, car.gears, dt);
+  body(d, world, setup, car, dt);
 }
 
 function pull(d, input, world, setup, car, grip, dt) {
@@ -101,7 +110,9 @@ function pull(d, input, world, setup, car, grip, dt) {
   }
   if (d.v > setup.top) a -= (d.v - setup.top) * 0.8;
   const slowing = brk > 0.02 || hand;
-  const reversing = brk > 0.4 && thr < 0.1 && !hand;
+  // Braking to a stop and holding on keeps the car stopped. Reverse needs the pedal pressed again.
+  if (brk < 0.1) d.stopped = false;
+  const reversing = brk > 0.4 && thr < 0.1 && !hand && !d.stopped;
   if (d.brk > 0.01 && d.v > 0) a -= Math.min(setup.brakes, HOLD * 0.75 * grip) * world.grip * d.brk;
   else if (reversing && d.v <= 0.05) a -= 2.6 * Math.max(0, 1 + d.v / MAX_REVERSE);
   if (hand) a -= 5.5 * world.grip * Math.sign(d.v);
@@ -109,11 +120,15 @@ function pull(d, input, world, setup, car, grip, dt) {
   if (thr > 0.02 || slowing) d.held = Math.max(0, d.v);
   else if (d.v > 0) a += world.cruise && d.v > 5 ? clamp((d.held - d.v) * 0.9, -0.8, 0.9) : -(0.25 + d.v * 0.012) * (0.4 + setup.coast);
   a -= (world.slope || 0) * 1.6;
+  if (d.stopped && !d.v && thr < 0.02) a = 0;
   const was = d.v;
   d.v += a * dt;
   // Coming to rest means staying there: only the throttle or a firm brake sets the car moving again.
   const crossed = was * d.v < 0 || Math.abs(was) < 0.01;
-  if (crossed && thr < 0.02 && (!reversing || was > 0.35)) d.v = 0;
+  if (crossed && thr < 0.02 && (!reversing || was > 0)) {
+    d.v = 0;
+    if (was > 0 && brk > 0.1) d.stopped = true;
+  }
   d.v = clamp(d.v, -MAX_REVERSE, 100);
 }
 
@@ -127,16 +142,28 @@ function turn(d, input, world, setup, assists, car, grip, dt) {
   const help = clamp(assists.steerHelp ?? 1);
   const most = Math.min(LOCK, Math.atan(base * hold * 0.95 / Math.max(speed, 1) ** 2) + 0.03 + 0.07 * setup.steering);
 
+  // Braking puts weight on the front tyres and throttle on the rear ones; a loaded tyre pushes harder.
+  const moved = d.load * car.tall / (base * 9.8);
+  const felt = 0.62 * (1 - help * 0.6);
+  const loadF = clamp(1 - moved / front * felt, 0.6, 1.4);
+  const loadR = clamp(1 + moved / (1 - front) * felt, 0.6, 1.4);
+
   // Without help the steering is the wheel angle. With help it is a heading, and the car finds the wheel angle.
   let wheel = d.steer * most;
   if (v > 1) {
-    const aim = Number.isFinite(input.aim) && Math.abs(input.steer) < 0.04 ? input.aim : d.steer * yawAt(v) * clamp(0.5 + 0.5 * setup.steering * setup.grip, 0.5, 1.4);
-    const quick = 13 * setup.steering * (input.aim === undefined ? 1 : 0.45);
-    const want = clamp((aim - d.yaw) * quick, -hold * 0.92 / Math.max(speed, 6), hold * 0.92 / Math.max(speed, 6));
-    const steered = clamp(Math.atan(base * want / speed) + (want - d.rate) * 0.42 * setup.steering * Math.min(1, 14 / speed) + d.vy / speed * 0.4, -most, most);
-    const free = Number.isFinite(input.aim) && Math.abs(input.steer) < 0.04 ? 1 : help;
-    wheel = lerp(wheel, steered, free);
-  }
+    const guided = Number.isFinite(input.aim) && Math.abs(input.steer) < 0.04;
+    const aim = guided ? input.aim : d.steer * yawAt(v) * clamp(0.5 + 0.5 * setup.steering * setup.grip, 0.5, 1.4);
+    const quick = Math.sqrt(setup.steering), u = Math.max(speed, 3);
+    // How fast to turn, from how far the car still points away from the heading asked for.
+    const limit = hold * TURN / Math.max(speed, 6);
+    const rate = limit * Math.tanh((aim - d.yaw) * AIM * quick / limit);
+    // The wheel angle that holds this turn rate, plus a push to get there, minus what the car is already doing sideways.
+    const push = clamp(v * rate / hold, -0.93, 0.93);
+    const holdsTurn = Math.atan(base * rate / speed) + Math.atanh(push) * hold / 9.8 * (1 / 18 - 1 / 24);
+    const steered = clamp(holdsTurn + (rate - d.rate) * CHASE * quick * Math.min(1, 16 / speed) + d.vy / u * CATCH, -most, most);
+    d.turning = ease(d.turning, steered, SMOOTH * quick, dt);
+    wheel = lerp(wheel, d.turning, guided ? 1 : help);
+  } else d.turning = d.wheel;
   d.wheel = ease(d.wheel, wheel, 38 * setup.steering, dt);
 
   // Balance moves grip between the axles. Hard throttle or the handbrake takes some from the rear.
@@ -147,13 +174,14 @@ function turn(d, input, world, setup, assists, car, grip, dt) {
   if (speed < 0.05) {
     d.vy = 0;
     d.rate = 0;
+    d.ay = 0;
   } else {
     const steps = speed < 12 ? 4 : 2;
     const h = dt / steps;
     for (let i = 0; i < steps; i++) {
       const u = Math.max(speed, 3);
-      const pushF = tyre(d.wheel * Math.sign(v) - Math.atan((d.vy + a * d.rate) / u), holdFront, 18);
-      const pushR = tyre(-Math.atan((d.vy - b * d.rate) / u), holdRear, 24);
+      const pushF = tyre(d.wheel * Math.sign(v) - Math.atan((d.vy + a * d.rate) / u), holdFront, 18) * loadF;
+      const pushR = tyre(-Math.atan((d.vy - b * d.rate) / u), holdRear, 24) * loadR;
       d.ay = pushF * front + pushR * (1 - front);
       d.vy += (d.ay - v * d.rate) * h;
       d.rate += (a * front * pushF - b * (1 - front) * pushR) / (a * b * 1.15) * h;
@@ -164,6 +192,7 @@ function turn(d, input, world, setup, assists, car, grip, dt) {
     const follow = v * Math.tan(d.wheel) / base;
     d.rate = lerp(d.rate, follow, rolling);
     d.vy = lerp(d.vy, follow * b, rolling);
+    d.ay = lerp(d.ay, v * d.rate, rolling);
     // Help also catches a slide.
     d.vy *= Math.exp(-dt * 3 * help);
     d.rate = clamp(d.rate, -2.2, 2.2);
@@ -174,6 +203,25 @@ function turn(d, input, world, setup, assists, car, grip, dt) {
     d.yaw = 0.9 * Math.sign(d.yaw);
     d.rate *= 0.5;
   }
+}
+
+/** The body on its springs: it dips, squats, leans and settles. Nose up, right-turn lean and up are positive. */
+function body(d, world, setup, car, dt) {
+  const soft = 1 / (0.45 + 0.75 * setup.springs);
+  const w = 5.2 + 4 * setup.springs, slow = 2 * w * (0.42 + 0.1 * setup.springs);
+  const limit = (x, most) => most * Math.tanh(x / most);
+  d.load = ease(d.load, clamp(d.ax, -14, 14), 16, dt);
+  const speed = Math.abs(d.v);
+  const pitch = limit(d.load * 0.0074 * car.tall * soft, 0.06);
+  const roll = limit((d.ay + (world.curve || 0) * d.v * speed * 0.5) * 0.0115 * car.tall * soft, 0.1);
+  // The road is never perfectly flat. The springs take the sharpness out of it.
+  const bump = (Math.sin(d.s * 0.43) * 0.6 + Math.sin(d.s * 1.13 + 2) * 0.4) * 0.007 * clamp(speed / 16) * soft;
+  d.pitching += ((pitch - d.pitch) * w * w - d.pitching * slow) * dt;
+  d.pitch += d.pitching * dt;
+  d.rolling += ((roll - d.roll) * w * w - d.rolling * slow) * dt;
+  d.roll += d.rolling * dt;
+  d.heaving += ((bump - d.heave) * w * w - d.heaving * slow) * dt;
+  d.heave += d.heaving * dt;
 }
 
 function gearbox(d, setup, gears, dt) {

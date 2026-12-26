@@ -57,7 +57,7 @@ const ZN=[...rows(-256,640,8),...rows(640,1600,16),...rows(1600,3400,64)].map(d=
 
 /* ---------- instanced pieces ---------- */
 class Pool{constructor(geo,mat,cap,{data=0,depth=null,cast=false,recv=true}={}){this.m=new THREE.InstancedMesh(geo,mat,cap);this.m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3);this.m.frustumCulled=false;this.cap=cap;this.m.castShadow=cast;this.m.receiveShadow=recv;if(depth)this.m.customDepthMaterial=depth;if(data){this.d=new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4);this.m.geometry.setAttribute('iD',this.d)}this.m.count=0}
- fill(chunks,key,base){let n=0;const M=this.m.instanceMatrix.array,C=this.m.instanceColor.array,D=this.d&&this.d.array;for(const c of chunks){const L=c[key];if(!L)continue;for(let i=0;i<L.length&&n<this.cap;i+=16,n++){const cs=Math.cos(L[i+6]),sn=Math.sin(L[i+6]),o=n*16;M[o]=cs*L[i+3];M[o+1]=0;M[o+2]=-sn*L[i+3];M[o+3]=0;M[o+4]=0;M[o+5]=L[i+4];M[o+6]=0;M[o+7]=0;M[o+8]=sn*L[i+5];M[o+9]=0;M[o+10]=cs*L[i+5];M[o+11]=0;M[o+12]=L[i];M[o+13]=L[i+1];M[o+14]=-(L[i+2]-base);M[o+15]=1;C[n*3]=L[i+7];C[n*3+1]=L[i+8];C[n*3+2]=L[i+9];if(D){D[n*4]=L[i+10];D[n*4+1]=L[i+11];D[n*4+2]=L[i+12];D[n*4+3]=L[i+13]}}}
+ fill(chunks,key,base,keep=1){let n=0;const M=this.m.instanceMatrix.array,C=this.m.instanceColor.array,D=this.d&&this.d.array;for(const c of chunks){const L=c[key];if(!L)continue;for(let i=0;i<L.length&&n<this.cap;i+=16){if(keep<1&&L[i+12]>keep)continue;const cs=Math.cos(L[i+6]),sn=Math.sin(L[i+6]),o=n*16;M[o]=cs*L[i+3];M[o+1]=0;M[o+2]=-sn*L[i+3];M[o+3]=0;M[o+4]=0;M[o+5]=L[i+4];M[o+6]=0;M[o+7]=0;M[o+8]=sn*L[i+5];M[o+9]=0;M[o+10]=cs*L[i+5];M[o+11]=0;M[o+12]=L[i];M[o+13]=L[i+1];M[o+14]=-(L[i+2]-base);M[o+15]=1;C[n*3]=L[i+7];C[n*3+1]=L[i+8];C[n*3+2]=L[i+9];if(D){D[n*4]=L[i+10];D[n*4+1]=L[i+11];D[n*4+2]=L[i+12];D[n*4+3]=L[i+13]}n++}}
   this.m.count=n;this.m.instanceMatrix.needsUpdate=true;this.m.instanceColor.needsUpdate=true;if(this.d)this.d.needsUpdate=true;this.full=n>=this.cap}}
 const boxGeo=(seg=1)=>{const g=new THREE.BoxGeometry(1,1,1,1,1,seg);g.translate(0,.5,0);return g};
 
@@ -245,7 +245,7 @@ export class World{
   const T=r.tunnels(s);G.uTun.value.set(T[0][0],T[0][1],T[1][0],T[1][1]);T.forEach(([p,q],i)=>{const on=p<1e5&&p<3000&&q>-400;this.tun[i].visible=on;this.tun[i].position.z=-(p+q)/2;this.port[i*2].visible=this.port[i*2+1].visible=on;this.port[i*2].position.z=-p-1;this.port[i*2+1].position.z=-q-1});
   const cur=BIOMES[A.t>.5?A.b:A.a],seaOn=(BIOMES[r.biome(k)].Q[2]||(r.seq.length>1&&((near?BIOMES[r.biome(k-1)]:BIOMES[r.biome(k+1)]).Q[2])));this.sea.visible=!!seaOn;
   this.sideC.forEach(m=>m.visible=!cur.barrier);this.sideR.forEach(m=>m.visible=!!cur.barrier);this.walls.forEach(m=>m.visible=!!cur.wall);this.cur=cur;
-  if(ci!==this.last){this.last=ci;this.base=ci*CH;const want=[];const old=this.chunks;const nw=new Map;for(let c=ci-2;c<=ci+(this.ahead||10);c++){const x=old.get(c)||buildChunk(r,c,this.seed);nw.set(c,x);want.push(x)}this.chunks=nw;for(const key in this.P)this.P[key].fill(want,key,this.base)}
+  if(ci!==this.last){this.last=ci;this.base=ci*CH;const want=[];const old=this.chunks;const nw=new Map;for(let c=ci-2;c<=ci+(this.ahead||10);c++){const x=old.get(c)||buildChunk(r,c,this.seed);nw.set(c,x);want.push(x)}this.chunks=nw;for(const key in this.P)this.P[key].fill(want,key,this.base,key=='tree'?this.plants??1:1)}
   for(const key in this.P){this.P[key].m.position.z=s-this.base;this.P[key].m.visible=this.vis[key]!==false}
  }
  dispose(){}
