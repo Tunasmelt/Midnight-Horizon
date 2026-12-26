@@ -1,1 +1,35 @@
-export const RIVALS = []; export class Rival {}
+// A rival: finds its way along the streets to its next gate and drives there, a little better or worse than the others.
+import { BLOCK, half, junction, way, ground, neighbours } from './map.js';
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
+export class Rival {
+  constructor({ id, name, T, col, skill = .9, at }) { Object.assign(this, { id, name, T, col, skill, dir: 1, keep: true, rival: true, v: 0, y: 0, tip: 0, hit: 0, vx: 0, vs: 0, a: 0, brake: 0, blink: 0, seed: skill, path: [], side: (skill * 37 % 1 - .5) * 3, stuck: 0 }); this.x = at.x; this.s = at.s; this.yaw = at.yaw; }
+  get len() { return this.T.ln; } get wid() { return this.T.wd; }
+  plan(goal) {
+    const from = junction(this.x + Math.sin(this.yaw) * 30, this.s + Math.cos(this.yaw) * 30), to = junction(goal.x, goal.s); this.goal = goal;
+    const start = neighbours(from).length ? from : junction(this.x, this.s); this.path = (way(start, to) || [to]).map(([i, j]) => ({ x: i * BLOCK, s: j * BLOCK, i, j }));
+  }
+  step(dt, goal, cars, going) {
+    if (this.hit > 0) { this.hit -= dt; this.x += this.vx * dt; this.s += this.vs * dt; const k = Math.exp(-dt * 2.2); this.vx *= k; this.vs *= k; this.yaw += (this.turning || 0) * dt; this.v = Math.max(0, this.vx * Math.sin(this.yaw) + this.vs * Math.cos(this.yaw)); this.y = Math.max(0, ground(this.x, this.s)); return; }
+    if (!going || !goal) { this.v = Math.max(0, this.v - 7 * dt); this.move(dt); this.brake = 1; return; }
+    if (this.goal !== goal) this.plan(goal);
+    // Drop the junctions already reached.
+    while (this.path.length > 1 && Math.hypot(this.path[0].x - this.x, this.path[0].s - this.s) < 14) this.path.shift();
+    if (this.path.length > 1) { const [a, b] = this.path, ab = [b.x - a.x, b.s - a.s], l = Math.hypot(...ab), t = ((this.x - a.x) * ab[0] + (this.s - a.s) * ab[1]) / l; if (t > 6) this.path.shift(); }
+    const p = this.path[0], q = this.path[1], dx = p.x - this.x, ds = p.s - this.s, d = Math.hypot(dx, ds);
+    // Aim at a point on the right half of the street, further ahead when fast.
+    const lookAt = 9 + this.v * .55, u = [dx / (d || 1), ds / (d || 1)]; let tx, ts;
+    if (d > lookAt || !q) { tx = this.x + u[0] * Math.min(lookAt, d); ts = this.s + u[1] * Math.min(lookAt, d); } else { const e = Math.hypot(q.x - p.x, q.s - p.s) || 1; tx = p.x + (q.x - p.x) / e * (lookAt - d); ts = p.s + (q.s - p.s) / e * (lookAt - d); }
+    let lane = this.side; // round slower cars
+    const f = [Math.sin(this.yaw), Math.cos(this.yaw)]; let slow = 1e9;
+    for (const c of cars) { if (c === this) continue; const cx = c.x - this.x, cs = c.s - this.s, along = cx * f[0] + cs * f[1]; if (along < 1 || along > 8 + this.v * 1.1) continue; const side = cx * f[1] - cs * f[0], w = ((c.T?.wd ?? c.wid) + this.wid) / 2 + .5; if (Math.abs(side) > w + 1.6) continue; lane += (side > 0 ? -1 : 1) * (w + 1.2 - Math.abs(side)) * clamp(18 / along, .4, 1.4); if (Math.abs(side) < w && along < 5 + this.v * .5) slow = Math.min(slow, Math.max(3, c.v * Math.cos(c.yaw - this.yaw) + along * .7)); }
+    const road = Math.abs(u[0]) > Math.abs(u[1]) ? half(p.j) : half(p.i); lane = clamp(lane, -road + 1.6, road - 1.6); tx += u[1] * lane; ts -= u[0] * lane;
+    const turn = angle(Math.atan2(tx - this.x, ts - this.s) - this.yaw), rate = clamp(2 * Math.max(this.v, 3) * Math.sin(turn) / Math.max(4, Math.hypot(tx - this.x, ts - this.s)), -1.7, 1.7);
+    let want = 27 * this.skill; if (q) { const bend = Math.abs(angle(Math.atan2(q.x - p.x, q.s - p.s) - Math.atan2(dx, ds))); if (bend > .4 && d > 1) want = Math.min(want, Math.sqrt(115 * this.skill + 2 * 7.5 * Math.max(0, d - 11))); }
+    if (Math.abs(turn) > .6) want = Math.min(want, 9); want = Math.min(want, slow);
+    const a = clamp((want - this.v) * 2.2, -9, 5.4 * this.skill * (1 - (this.v / 34) ** 2)); this.a = a; this.v = Math.max(0, this.v + a * dt); this.brake = a < -1.2 ? 1 : 0;
+    this.yaw += rate * dt; this.move(dt);
+    this.stuck = this.v < 1.2 ? this.stuck + dt : 0; if (this.stuck > 3) { this.stuck = 0; this.x = p.x; this.s = p.s; if (q) this.yaw = Math.atan2(q.x - p.x, q.s - p.s); this.goal = null; }
+  }
+  move(dt) { this.x += Math.sin(this.yaw) * this.v * dt; this.s += Math.cos(this.yaw) * this.v * dt; this.y = Math.max(0, ground(this.x, this.s)); }
+}
+export const RIVALS = [['Marlowe', .97, [.62, .32, .05]], ['Ines', .93, [.03, .2, .5]], ['Otto', .88, [.5, .02, .05]], ['Priya', .9, [.05, .3, .16]], ['Dex', .84, [.7, .68, .6]]];

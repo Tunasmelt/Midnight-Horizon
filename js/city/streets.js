@@ -1,1 +1,119 @@
-export const light = () => 'red'; export class Streets { constructor() { this.cars = []; } fill() {} step() {} }
+// Traffic cars in the city: they keep right, stop at lights, follow each other and turn at junctions. Pure numbers.
+import { BLOCK, N, half, lanes, neighbours, open, ground, rng, RIVER } from './map.js';
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const CYCLE = 24, GREEN = 9.5, AMBER = 1.7;
+/** The light a driver sees: 'green', 'amber' or 'red'. */
+export function light(i, j, north, time) {
+  const t = (((time + (i * 7 + j * 5)) % CYCLE) + CYCLE) % CYCLE, u = north ? t : (t + CYCLE / 2) % CYCLE;
+  return u < GREEN ? 'green' : u < GREEN + AMBER ? 'amber' : 'red';
+}
+const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
+const offset = (k, lane) => (lanes(k) > 1 ? 2 + lane * 3.2 : 2.9);
+const stopAt = k => half(k) + 5.5;
+
+/** One piece of driving: straight along a street, or a turn through a junction. */
+function straight(a, b, lane) {
+  const north = a[0] === b[0], dir = north ? b[1] - a[1] : b[0] - a[0], k = north ? a[0] : a[1], o = offset(k, lane) * dir;
+  const from = north ? half(a[1]) + 5.5 : half(a[0]) + 5.5, to = BLOCK - stopAt(north ? b[1] : b[0]);
+  const at = t => { const r = (from + t) * dir; return north ? [a[0] * BLOCK + o, a[1] * BLOCK + r] : [a[0] * BLOCK + r, a[1] * BLOCK - o]; };
+  const yaw = north ? (dir > 0 ? 0 : Math.PI) : dir * Math.PI / 2;
+  return { kind: 'road', a, b, lane, north, len: to - from, at, yaw: () => yaw };
+}
+function bend(from, next) {
+  const p = from.at(from.len), q = next.at(0), y0 = from.yaw(), y1 = next.yaw(), turn = Math.atan2(Math.sin(y1 - y0), Math.cos(y1 - y0));
+  if (Math.abs(turn) < 0.1) { const len = Math.hypot(q[0] - p[0], q[1] - p[1]); return { kind: 'junction', b: from.b, turn: 0, len, at: t => [p[0] + (q[0] - p[0]) * t / len, p[1] + (q[1] - p[1]) * t / len], yaw: () => y0 }; }
+  const c = Math.abs(Math.cos(y0)) > 0.5 ? [p[0], q[1]] : [q[0], p[1]], n = 12, at = u => [0, 1].map(e => (1 - u) ** 2 * p[e] + 2 * u * (1 - u) * c[e] + u * u * q[e]);
+  let len = 0; for (let i = 0; i < n; i++) { const a = at(i / n), b = at((i + 1) / n); len += Math.hypot(a[0] - b[0], a[1] - b[1]); }
+  return { kind: 'junction', b: from.b, turn, len, at: t => at(clamp(t / len)), yaw: t => { const u = clamp(t / len), x = 2 * (1 - u) * (c[0] - p[0]) + 2 * u * (q[0] - c[0]), s = 2 * (1 - u) * (c[1] - p[1]) + 2 * u * (q[1] - c[1]); return Math.atan2(x, s); } };
+}
+
+export class Streets {
+  /** types: [{ id, w, wd, ln }] as in js/traffic.js. */
+  constructor(types, seed = 3) { this.types = types; this.R = rng(seed); this.cars = []; this.time = 0; this.count = 0; }
+  pick() { let t = this.R() * this.types.reduce((a, x) => a + x.w, 0); for (const x of this.types) if ((t -= x.w) < 0) return x; return this.types[0]; }
+  next(road) {
+    const { a, b } = road, list = neighbours(b).filter(n => !(n[0] === a[0] && n[1] === a[1])), to = list.length ? list[Math.floor(this.R() * list.length)] : a;
+    const k = b[0] === to[0] ? b[0] : b[1]; return straight(b, to, Math.floor(this.R() * lanes(k)));
+  }
+  make(a, b, t, o = {}) {
+    const k = a[0] === b[0] ? a[0] : a[1], T = o.T || this.pick(), road = straight(a, b, o.lane ?? Math.floor(this.R() * lanes(k)));
+    const c = { T, id: ++this.count, dir: 1, road, t: clamp(t, 0, road.len), v: 8, top: 9.5 + this.R() * 4, ox: 0, os: 0, x: 0, s: 0, y: 0, tip: 0, yaw: 0, vx: 0, vs: 0, spin: 0, hit: 0, a: 0, brake: 0, blink: 0, seed: this.R(), wait: 0, col: o.col || [[.75, .75, .74], [.05, .05, .06], [.32, .33, .35], [.55, .03, .03], [.03, .09, .26], [.6, .57, .48], [.05, .17, .13], [.62, .32, .05], [.13, .25, .36]][Math.floor(this.R() * 9)] };
+    c.then = this.next(road); this.put(c); return c;
+  }
+  /** Keeps about `want` cars around a spot: none closer than `clear` when they appear, none further than `far`. */
+  fill(x, s, want, { clear = 75, far = 230, parked = 0 } = {}) {
+    this.cars = this.cars.filter(c => c.keep || Math.hypot(c.x - x, c.s - s) < far + 25 && !(c.wait > 14 && Math.hypot(c.x - x, c.s - s) > 60));
+    let moving = 0, still = 0; for (const c of this.cars) if (!c.keep) c.parked ? still++ : moving++;
+    for (let tries = 0; moving < want && tries < 24; tries++) {
+      const a = [Math.floor(this.R() * (N + 1)), Math.floor(this.R() * (N + 1))], list = neighbours(a); if (!list.length) continue;
+      const mx = a[0] * BLOCK, ms = a[1] * BLOCK; if (Math.hypot(mx - x, ms - s) > far + 40) continue;
+      const c = this.make(a, list[Math.floor(this.R() * list.length)], this.R() * 70), d = Math.hypot(c.x - x, c.s - s);
+      if (d < clear || d > far || this.crowded(c, 3)) continue;
+      this.cars.push(c); moving++;
+    }
+    for (let tries = 0; still < parked && tries < 16; tries++) {
+      const wide = [0, 5, 8, 10], k = wide[Math.floor(this.R() * 4)], j = Math.floor(this.R() * N), north = this.R() < 0.5, side = this.R() < 0.5 ? -1 : 1, r = 20 + this.R() * 60;
+      if (j === RIVER || !open(north ? k : j, north ? j : k, north)) continue;
+      const T = this.pick(); if (T.wd > 2.1) continue;
+      const c = { ...this.make([5, 0], [5, 1], 0, { T }), parked: true, v: 0, x: north ? k * BLOCK + side * 7.8 : j * BLOCK + r, s: north ? j * BLOCK + r : k * BLOCK + side * 7.8, yaw: north ? (side > 0 ? 0 : Math.PI) : (side > 0 ? -Math.PI / 2 : Math.PI / 2) };
+      const d = Math.hypot(c.x - x, c.s - s); if (d < clear || d > far || this.crowded(c, 1.2)) continue;
+      this.cars.push(c); still++;
+    }
+  }
+  crowded(c, room) { return this.cars.some(q => q !== c && Math.hypot(q.x - c.x, q.s - c.s) < (q.T.ln + c.T.ln) / 2 + room); }
+  put(c) { const [x, s] = c.road.at(c.t); c.x = x + c.ox; c.s = s + c.os; c.yaw = c.road.yaw(c.t) + c.spin; c.y = Math.max(0, ground(c.x, c.s)); }
+
+  /** others: anything else on the road, { x, s, yaw, v, len, wid }. */
+  step(dt, others = []) {
+    this.time += dt; this.tick = (this.tick || 0) + 1;
+    for (const c of this.cars) {
+      if (c.keep) continue;
+      c.id % 6 === this.tick % 6 && (c.gap = this.ahead(c, others));
+      if (c.hit > 0) { // knocked: slides on its own, then finds its lane again
+        c.hit -= dt; c.x += c.vx * dt; c.s += c.vs * dt; const k = Math.exp(-dt * 2.4); c.vx *= k; c.vs *= k; c.spin += (c.turning || 0) * dt; c.turning = (c.turning || 0) * Math.exp(-dt * 3);
+        if (c.parked) { c.yaw += (c.turning || 0) * dt; continue; }
+        const [x, s] = c.road.at(c.t); c.ox = c.x - x; c.os = c.s - s; c.yaw = c.road.yaw(c.t) + c.spin; c.v = 0; c.y = Math.max(0, ground(c.x, c.s)); continue;
+      }
+      if (c.parked) continue;
+      const road = c.road, left = road.len - c.t, g = c.gap || { d: 1e9, v: 0 };
+      let want = c.top; if (road.kind === 'junction' && road.turn) want = 6.2;
+      let stop = 1e9;
+      if (road.kind === 'road') {
+        const sign = light(road.b[0], road.b[1], road.north, this.time);
+        if (sign === 'red' || sign === 'amber' && left > c.v * c.v / 7) stop = left;
+        if (left < 9 + c.v && stop > left && !this.clear(c)) stop = left;
+        const turn = Math.sin((c.then.yaw() - road.yaw())); c.blink = left < 32 ? Math.abs(turn) > .5 ? Math.sign(turn) : 0 : 0;
+        if (Math.abs(turn) > .5) want = Math.min(want, Math.sqrt(38 + Math.max(0, left) * 4));
+      }
+      const close = (d, v) => { const s0 = 2.2 + c.v * 1.1 + c.v * (c.v - v) / 5; return (Math.max(s0, 1.5) / Math.max(d, .4)) ** 2; };
+      let a = 2.2 * (1 - (c.v / want) ** 4 - Math.max(g.d < 60 ? close(g.d, g.v) : 0, stop < 50 ? close(stop + 1.2, 0) : 0));
+      a = clamp(a, -8, 2.2); c.a = a; c.v = Math.max(0, c.v + a * dt); c.brake += ((a < -.9 || c.v < .3 ? 1 : 0) - c.brake) * Math.min(1, dt * 9);
+      c.wait = c.v < .3 && stop > 5 ? c.wait + dt : 0;
+      c.t += c.v * dt;
+      if (c.t >= road.len) { c.t -= road.len; if (road.kind === 'road') { c.from = road.yaw(); c.fromB = road.b; c.road = bend(road, c.then); } else { c.road = c.then; c.then = this.next(c.road); c.from = undefined; } }
+      const back = Math.min(1, dt * .8 * clamp(c.v / 3)); c.ox -= c.ox * back; c.os -= c.os * back; c.spin -= c.spin * back * 1.6;
+      this.put(c);
+    }
+    // Two traffic cars never stand in each other.
+    for (let i = this.tick % 3; i < this.cars.length; i += 3) for (const b of this.cars) { const a = this.cars[i]; if (a === b || a.keep || b.keep) continue; const dx = b.x - a.x, ds = b.s - a.s, d = Math.hypot(dx, ds), need = Math.min(a.T.wd, b.T.wd) + .3; if (d < need && d > .01) { const p = (need - d) / 2; for (const [c, q] of [[a, -1], [b, 1]]) if (!c.parked) { c.ox += q * dx / d * p; c.os += q * ds / d * p; } } }
+  }
+  /** May this car enter the junction ahead of it? Not while somebody crosses its path, and turning left gives way. */
+  clear(c) {
+    const b = c.road.b, y = c.road.yaw(), mine = angle(c.then.yaw() - y), x0 = b[0] * BLOCK, s0 = b[1] * BLOCK;
+    for (const q of this.cars) {
+      if (q === c || q.keep || q.parked || Math.abs(q.x - x0) > 45 || Math.abs(q.s - s0) > 45) continue;
+      const from = q.from ?? q.road.yaw(), facing = Math.cos(from - y);
+      if (q.road.kind === 'junction' && q.road.b === q.fromB && q.road.b[0] === b[0] && q.road.b[1] === b[1]) { if (facing > .5) continue; if (facing < -.5 && !mine && !q.road.turn) continue; return false; }
+      if (mine < -.5 && q.road.kind === 'road' && q.road.b[0] === b[0] && q.road.b[1] === b[1] && facing < -.5 && q.v > 2 && q.road.len - q.t < 8 + q.v * 2.2) return false;
+    }
+    return true;
+  }
+  /** Distance to the first thing in the way, and its speed. */
+  ahead(c, others) {
+    let d = 1e9, v = 0; const f = [Math.sin(c.yaw), Math.cos(c.yaw)];
+    const see = (x, s, yaw, qv, len, wid, polite) => { const dx = x - c.x, ds = s - c.s, along = dx * f[0] + ds * f[1]; if (along < .5 || along > 60) return; const side = Math.abs(dx * f[1] - ds * f[0]), face = Math.cos(yaw - c.yaw), across = Math.abs(Math.sin(yaw - c.yaw)); if (side > (c.T.wd + wid) / 2 + .25 + across * len * .35) return; if (face < -.6 && !polite) return; const g = along - (c.T.ln + len * Math.abs(face) + wid * across) / 2; if (g < d) { d = Math.max(.1, g); v = Math.max(0, qv * face); } };
+    for (const q of this.cars) if (q !== c && Math.abs(q.x - c.x) < 62 && Math.abs(q.s - c.s) < 62) see(q.x, q.s, q.yaw, q.v, q.T.ln, q.T.wd, false);
+    for (const q of others) see(q.x, q.s, q.yaw, q.v, q.len, q.wid, true);
+    return { d, v };
+  }
+}
