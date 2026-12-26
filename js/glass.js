@@ -52,7 +52,12 @@ export class Glass {
       this.all[k] = toward(this.all[k], to, time, dt);
       // Mist and frost sit on the inside or freeze back at once, so the wipers only help a little.
       if (wipers) this.swept[k] = toward(this.swept[k], this.all[k] * (inside ? 0.6 : 0.06), 0.9, dt);
-      else this.swept[k] = toward(this.swept[k], this.all[k] * (inside ? 1 : 0.6), time * (inside ? 1 : 4), dt);
+      else {
+        // Dirt builds up slowly where the blades have been, but washes off there as fast as anywhere.
+        const back = this.all[k] * (inside ? 1 : 0.6);
+        this.swept[k] = toward(this.swept[k], back, time * (inside || back < this.swept[k] ? 1 : 4), dt);
+      }
+      this.swept[k] = Math.min(this.swept[k], this.all[k]);
     }
   }
   /** The share of the view that still comes through the middle of the glass. */

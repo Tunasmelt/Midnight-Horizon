@@ -19,4 +19,5 @@ Append-only, newest last, with IDs.
 - 2026-12-27: Audit of FEAT-003, FEAT-009 and FEAT-010: all twelve findings fixed, including a car left behind in the showroom, a car that won't load trapping the player there, a station that stayed silent after one failed download, and being put back in front of fast traffic. `npm run test:game` now covers them.
 - 2026-12-27: FEAT-011. New logo and mark, a menu over live scenes with a route line to start from, reworked pause, settings and loading screens (REQ-038 to REQ-040).
 - 2026-12-27: FEAT-012. The windscreen shows the place: road film, salt, dust, frost, snow, pollen and mist, cleared by wipers, rain and defog (REQ-041, REQ-042).
+- 2026-12-27: Audit of FEAT-011 and FEAT-012: ten findings, all fixed, including a wiped arc that ended up dirtier than the glass around it and text cut off on phones.
 - 2026-12-27: Lyrics rewritten in `docs/SONGS.md`. Epidemic Sound shortlist in `docs/EPIDEMIC_SHORTLIST.md`. Plan for skies and places in `docs/WORLD_PLAN.md`, FEAT-013 and FEAT-014 drafted.

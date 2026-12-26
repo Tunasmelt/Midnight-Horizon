@@ -125,6 +125,9 @@ try {
     g.ui.pick('journey'); document.querySelectorAll('#stops button')[4].click(); game.frame(1 / 30);
     ok('a stop starts the drive there', g.mode === 'journey' && g.world.cur.id === 'alpine' && !g.route.inTunnel(p.s)); g.toMenu();
     const marks = {}; for (const id of ['neon', 'harbour', 'mesa', 'coast', 'alpine', 'forest']) { game.scene({ mode: 'journey', place: id, view: 'cockpit', style: 'modern', s: 2650 }); game.frame(1 / 30); marks[id] = [...p.wsU.uMa.value.toArray(), ...p.wsU.uMb.value.toArray()].map(v => v.toFixed(1)).join(); }
+    p.cab.fan = 0; p.cab.defog = false; p.control('defog'); ok('defog starts the fan', p.cab.fan > 0); p.control('defog');
+    g.view('chase'); g.tech.glassMarks = 0; game.frame(1 / 30); const clean = p.m.wsOut.opacity; g.tech.glassMarks = 1; game.frame(1 / 30); ok('the marks switch works from outside', p.m.wsOut.opacity > clean);
+    g.toMenu(); g.ui.pick('arcade'); document.activeElement.blur(); g.ui.steerFocus({ code: 'ArrowDown' }); ok('keys start at the marked choice', document.activeElement.id === 'go-arcade');
     ok('six places, six windscreens', new Set(Object.values(marks)).size === 6); g.toMenu();
     ok('stations need tracks', g.audio && document.querySelectorAll('[data-preset]').length === 15);
     return bad;
