@@ -17,7 +17,7 @@ Phases hold milestones, and each milestone maps to requirements. A phase closes 
 
 ## Every gate runs
 1. `npm test`: all green
-2. `npm run test:game`: 23/23 edge cases, 30 scenes, 0 errors
+2. `npm run test:game`: 23/23 edge cases, all wheels square, 30 scenes, 0 errors
 3. `node .claude/harness/harness.mjs regress`
 4. The phase's line in `docs/SECURITY.md`
 

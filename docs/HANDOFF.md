@@ -3,7 +3,8 @@
 The Stop hook rewrites the auto block below. Read it at session start; never @-import it.
 
 ## Notes
-- 2026-12-26: Baseline and docs in place. No feature has been started.
-- Next: switch to a branch (`git switch -c feat/feat-001`), then run `/slice-loop`. It starts with FEAT-001.
+- 2026-12-26: FEAT-005 and FEAT-006 built on `feat/driving-and-interface`. Waiting for the owner to drive every car and accept.
+- Next after that: FEAT-001 on a new branch.
+- Harness state (`.harness/`) is not in git, so a fresh clone shows every feature as draft.
 - Blocked: FEAT-003 needs a yes to spend. FEAT-004 needs a choice of host.
 - Not yet checked: frame rate on a real graphics card, the radio by ear, a real phone, a gamepad.

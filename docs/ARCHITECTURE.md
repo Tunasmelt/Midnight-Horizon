@@ -34,6 +34,8 @@ Pure logic that a feature adds goes in its own small module (for example `js/ben
 ## Rules that are easy to break
 - Every material in the world needs `bend()`, or it floats away on curves.
 - Flat things on the road must bend per vertex, or they flicker against it on hills.
+- `js/drive.js` moves the car; `js/car.js` handles collisions and drawing. Tests set `s`, `lat`, `v` and `yaw` on the player car directly, so the model reads them back at every step.
+- Wheels hang from `chassis`, not `body`, so they stay on the road while the body leans.
 - All scenery comes from one seed. Never call `Math.random()` for it.
 - Tunnels hide the change between places. Keep `TUN` longer than the sight line.
 - Skip the reflection and mirror passes until shadow maps exist, or WebGL reports a sampler mismatch.
