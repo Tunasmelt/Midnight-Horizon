@@ -63,6 +63,16 @@ describe('REQ-042 clearing it', () => {
   });
 });
 
+describe('reported faults', () => {
+  it('ISS-1 the windscreen no longer looks the same after driving on, with nothing switched on', () => {
+    const g = settled('coast', 'clear'), before = { ...g.all };
+    for (const b of BIOMES.filter(b => b.id !== 'coast')) {
+      g.go(b.id, b.weather); run(g, 60, { rain: WEATHER[b.weather].rain });
+      expect(Math.max(...MARKS.map(k => Math.abs(g.all[k] - before[k]))), b.id).toBeGreaterThan(0.2);
+    }
+  });
+});
+
 describe('edge cases', () => {
   it('EC-1 leaves plain glass for a place or weather it does not know', () => {
     const g = settled('moon', 'lava'); run(g, 1, {});
