@@ -7,20 +7,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Silkscreen:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0d14'/%3E%3Ccircle cx='10' cy='12' r='4' fill='%23ffdc9c'/%3E%3Ccircle cx='23' cy='12' r='4' fill='%23ffdc9c'/%3E%3Cpath d='M4 24h7M13 24h7M22 24h7' stroke='%23ffb54a' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="assets/mark.svg">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body data-ui="load">
 <canvas id="view" aria-label="Driving view"></canvas>
 
-<div id="load"><h1><img class="logo" src="assets/logo.svg" alt="Midnight Express" width="924" height="386"></h1><p id="lmsg">Warming up the engine</p><div class="track"><i id="bar"></i></div><p id="pct">0%</p></div>
+<div id="load"><h1><img class="logo" src="assets/logo.svg" alt="Midnight Express" width="1069" height="350"></h1><p id="lmsg">Warming up the engine</p><div class="track"><i id="bar"></i></div><p id="pct">0%</p></div>
 
 <main id="menu" class="panel" hidden>
-  <h1><img class="logo" src="assets/logo.svg" alt="Midnight Express" width="924" height="386"></h1>
-  <button id="goOn" class="sign go" hidden><b>Keep going</b><span id="goOnSub"></span></button>
-  <div id="modes"></div>
-  <nav><button id="garageBtn">Showroom</button><button id="setBtn">Settings</button></nav>
-  <p id="ride"></p><p id="total"></p>
+  <h1><img class="logo" src="assets/logo.svg" alt="Midnight Express" width="1069" height="350"></h1>
+  <nav id="modes" class="list" aria-label="Drive"><button id="goOn" data-item="resume" hidden><b>Keep going</b><span id="goOnSub"></span></button></nav>
+  <p id="about"></p>
+  <nav class="list small" aria-label="Car and settings"><button id="garageBtn"><b>Showroom</b><em id="ride"></em></button><button id="setBtn"><b>Settings</b></button></nav>
+  <div id="line"><p id="lineNote"></p><ol id="stops"></ol></div>
+  <p id="total"></p>
 </main>
 
 <section id="garage" class="panel low" hidden>
@@ -87,7 +88,7 @@
 
 <section id="pause" class="panel" hidden>
   <h2>Pulled over</h2>
-  <nav class="stack"><button id="resume" class="main">Keep driving</button><button id="pRoad">Back on the road</button><button id="pCar">Change car</button><button id="setBtn2">Settings</button><button id="setupBtn">Car setup</button><button id="keysBtn">Controls</button><button id="dbgBtn">Debug menu</button><button id="quit">Main menu</button></nav>
+  <nav class="list small"><button id="resume" class="first">Keep driving</button><button id="pRoad">Back on the road</button><button id="pCar">Change car</button><button id="setBtn2">Settings</button><button id="setupBtn">Car setup</button><button id="keysBtn">Controls</button><button id="dbgBtn">Debug menu</button><button id="quit">Main menu</button></nav>
   <div class="chips" data-presets="short" role="group" aria-label="Driving preset"></div>
   <dl id="keyList"></dl>
 </section>

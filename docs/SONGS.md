@@ -2,63 +2,73 @@
 
 Twenty original songs written for five new stations. One is recorded. To add a recording: save it as `assets/radio/<file>.mp3` (128 kbps, about -17 LUFS) and add `{ "file": "<file>", "title": "<title>" }` to its station in `assets/radio/tracks.json`. The radio picks it up by itself.
 
+How the words are written: someone is talking to someone. Names, objects and small mistakes instead of moods. Lines can run long, stop short or miss a rhyme. No neon, mirrors, static, hearts or "tonight" unless a real person would say it.
+
 ## 90.7 Velvet: R&B after hours
 
 ### The Long Way Home
-- File: `velvet-1` (recorded)
+- File: `velvet-1` (recorded with the first words; the words below are for a new recording)
 - Length 100 s, 72 BPM, Eb minor
-- Style: Smooth contemporary R&B, warm female lead vocal with soft stacked harmonies, silky electric piano, deep round sub bass, finger snaps, trap-soul hi-hats, late night, intimate, polished modern production
+- Style: Smooth contemporary R&B, warm female lead vocal with soft stacked harmonies, silky electric piano, deep round sub bass, finger snaps, trap-soul hi-hats, late night, intimate, polished modern production, conversational phrasing, sung close to the microphone like talking to one person, a little behind the beat, breaths left in, small natural imperfections
 
 ```text
 [Verse]
-Streetlights running on the hood tonight
-Your hand on the window, hold the light
-No place to be and nobody to call
-Just you and the river and the city wall
+You kicked your shoes off right around the bridge
+Got your feet up on my dash like you pay rent here
+You said, "I'm not asleep, I'm just resting my eyes"
+You said, "Don't miss the turn"
+I missed the turn
 
 [Pre-Chorus]
-Slow down, slow down, let it come to you
+And I'm not even sorry
+No, I'm not even a little bit sorry
 
 [Chorus]
-Take the long way, take the long way home
-Every mile a little softer than the last one
-Take the long way, we are not alone
-Got the whole night riding till the dark is done
+I took the long way, baby
+You didn't say a word, so I kept on going
+I took the long way, maybe
+I just like you quiet with the heater on
+Twenty more minutes
+Give me twenty more minutes
 
 [Verse]
-Radio low like a secret we share
-Rain on the glass and the wind in your hair
+Now you're singing harmony, you're getting it wrong
+And I'd let you ruin every single song
 
 [Chorus]
-Take the long way, take the long way home
-Every mile a little softer than the last one
+I took the long way, baby
+You didn't say a word, so I kept on going
+Twenty more minutes
+Give me twenty more minutes
 ```
 
 ### Passenger Side
 - File: `velvet-2`
 - Length 100 s, 84 BPM, F minor
-- Style: Nineties style R&B slow jam, smooth male tenor lead with rich gospel harmonies, warm Rhodes, slap bass, new jack swing drums, sparkling synth bells, romantic, lush vintage production
+- Style: Nineties style R&B slow jam, smooth male tenor lead with rich gospel harmonies, warm Rhodes, slap bass, new jack swing drums, sparkling synth bells, romantic, lush vintage production, conversational phrasing, sung close to the microphone like talking to one person, a little behind the beat, breaths left in, small natural imperfections
 
 ```text
 [Verse]
-I saved you the passenger side
-Clean seats and a Sunday drive
-You bring the quiet, I bring the time
-Watch the whole coast fall in line
+I cleaned the car out, that's how you know
+Found a fork and a parking ticket from two years ago
+You're coming down the stairs with your hair still wet
+Talking 'bout "we late?" Girl, we ain't left yet
 
 [Chorus]
-Passenger side, passenger side
-Nothing to prove and nothing to hide
-Lean on back, enjoy the ride
-You look like home on the passenger side
+That's your side, that's your side
+Seat's still leaned back how you like
+I gave my cousin a ride last night
+Made him sit in the back
+'Cause that's your side
 
 [Verse]
-Mirror full of yesterday
-Turn it down and let it fade
+You ate my fries, said you didn't want none
+You do that every time, and I still just order one
 
 [Chorus]
-Passenger side, passenger side
-Nothing to prove and nothing to hide
+That's your side, that's your side
+Seat's still leaned back how you like
+Ain't nobody touched it, that's your side
 ```
 
 ### Satin Dashboard
@@ -69,27 +79,32 @@ Nothing to prove and nothing to hide
 ### Two A.M. Static
 - File: `velvet-4`
 - Length 100 s, 78 BPM, C# minor
-- Style: Moody alternative R&B, airy female falsetto, reverb-soaked guitar, dark synth pads, heavy sub bass, sparse half-time drums, melancholic but warm, modern atmospheric production
+- Style: Moody alternative R&B, airy female falsetto, reverb-soaked guitar, dark synth pads, heavy sub bass, sparse half-time drums, melancholic but warm, modern atmospheric production, conversational phrasing, sung close to the microphone like talking to one person, a little behind the beat, breaths left in, small natural imperfections
 
 ```text
 [Verse]
-Two a.m. static, your name in the noise
-I keep the engine on just for the voice
-City gone violet, signs gone to rain
-I keep on driving through your side of the lane
+It's ten past two and I'm out of milk
+That's what I'd tell you if you asked me
+I'm four streets over from your mother's house
+I don't know why. I don't know why
 
 [Chorus]
-Oh, I hear you in the static
-Fading in, fading out, automatic
-Oh, I leave it on the static
-Just in case, just in case
+I'm not gonna call you
+I'm just gonna drive past slow
+Your kitchen light's on
+Why's your kitchen light on?
+I'm not gonna call you
+I just wanna know you're home
 
 [Bridge]
-Turn, turn, turn the dial
+Okay
+Okay, I'm going
 
 [Chorus]
-Oh, I hear you in the static
-Fading in, fading out, automatic
+I'm not gonna call you
+I got as far as your name on the phone
+Your kitchen light's on
+And I'm going, I'm going home
 ```
 
 ## 95.9 Block 96: Hip-hop
@@ -97,30 +112,30 @@ Fading in, fading out, automatic
 ### Low Beams
 - File: `block-1`
 - Length 100 s, 88 BPM, D minor
-- Style: Laid-back boom bap hip-hop, confident male rapper with a smooth low voice, dusty jazz piano loop, upright bass, crunchy drum break, light vinyl scratches, golden era feel, warm mix
+- Style: Laid-back boom bap hip-hop, confident male rapper with a smooth low voice, dusty jazz piano loop, upright bass, crunchy drum break, light vinyl scratches, golden era feel, warm mix, conversational phrasing, sung close to the microphone like talking to one person, a little behind the beat, breaths left in, small natural imperfections
 
 ```text
 [Verse]
-Low beams, low key, rolling with the tide
-Seat back, eyes up, eighteen lanes wide
-Never in a hurry, let the hurry pass by
-I got a full tank and a half-lit sky
-Check the mirror, all of that is history
-Every exit sign is another little mystery
-Coffee in the holder and the heat on low
-Ask me where I'm going and I tell you I don't know
+Look, my uncle sold me this for six hundred and a favour
+Still ain't told me what the favour is, he said he'd tell me later
+Heater got two settings and they're both kinda wrong
+Tape stuck in the deck, so I only got the one song
+But I know every word of it, my daughter know it too
+Five years old in the back like, "Daddy, do the voice," so I do
+Dropped her off at seven, she forgot her other shoe
+Now it's riding shotgun with me, size eleven, baby blue
 
 [Chorus]
-Low beams, slow down, let the city talk
-Wheels hum the bassline, wipers keep the clock
-Low beams, slow down, nothing left to chase
-Road keeps on giving when you give it some space
+So I take it slow, I ain't late for nothing
+Got a shoe on the seat and the engine humming
+Take it slow, man, it'll get there when it gets there
+Somebody's waiting up, and that's enough, I swear
 
 [Verse]
-Toll booth lady got a wink and a nod
-Bridge lights blinking like applause from the squad
-Took the wrong turn, found the right view
-Sat on the hood till the dark turned blue
+Pops drove nights for thirty years and never said it hurt
+Just came in smelling like the cold and hung up his shirt
+I used to think he was quiet, now I'm driving and I get it
+Some things you only work out when you're sitting in it
 ```
 
 ### Concrete Garden
@@ -131,26 +146,26 @@ Sat on the hood till the dark turned blue
 ### Midnight Shift
 - File: `block-3`
 - Length 100 s, 140 BPM, F# minor
-- Style: Melodic modern trap, half-time feel, smooth autotuned male vocal, gliding 808 bass, crisp rolling hi-hats, plucked guitar loop, dreamy pads, nocturnal and calm
+- Style: Melodic modern trap, half-time feel, smooth autotuned male vocal, gliding 808 bass, crisp rolling hi-hats, plucked guitar loop, dreamy pads, nocturnal and calm, conversational phrasing, sung close to the microphone like talking to one person, a little behind the beat, breaths left in, small natural imperfections
 
 ```text
 [Chorus]
-Midnight shift, I'm on the midnight shift
-Neon on the paint and it's hitting like a gift
-Midnight shift, I'm on the midnight shift
-Let the whole world sleep while I drift, drift, drift
+I'm on nights again, I'm on nights again
+Eating cereal at five with the blinds pulled in
+I'm on nights again, tell my friends I said hi
+I'll be up when you're down, I'll be down by and by
 
 [Verse]
-Clocked in when the sun clocked out
-Quiet kind of rich, don't talk about
-Ten miles of glow, not a soul in sight
-Moon in the sunroof, riding polite
-Mama said slow and I heard it that time
-Everything I need fit in the left lane line
+Vending machine took my dollar, then it gave me two
+First good thing all week, so I got one for Drew
+He been here since ninety-eight, he don't talk that much
+Showed me a picture of his boat, said, "Two more years, then I'm up"
+My girl leave me notes on the fridge, I leave 'em back
+We been married on a Post-it, but I'm happy, that's a fact
 
 [Chorus]
-Midnight shift, I'm on the midnight shift
-Neon on the paint and it's hitting like a gift
+I'm on nights again, I'm on nights again
+Eating cereal at five with the blinds pulled in
 ```
 
 ### Paper Lanterns
@@ -163,25 +178,29 @@ Neon on the paint and it's hitting like a gift
 ### Keep It Rolling
 - File: `warehouse-1`
 - Length 100 s, 122 BPM, A minor
-- Style: Soulful deep house, powerful female diva vocal, classic organ stabs, warm rolling bassline, four on the floor kick, open hi-hats, congas, uplifting late night club energy
+- Style: Soulful deep house, powerful female diva vocal, classic organ stabs, warm rolling bassline, four on the floor kick, open hi-hats, congas, uplifting late night club energy, conversational phrasing, sung close to the microphone like talking to one person, a little behind the beat, breaths left in, small natural imperfections
 
 ```text
 [Verse]
-Lights go by like a heartbeat now
-Don't know when and I don't know how
+My sister said, "You're coming out, go wash your face"
+I said, "I've got work." She said, "You hate that place"
 
 [Chorus]
-Keep it rolling, keep it rolling on
-Till the night is morning, till the dark is gone
-Keep it rolling, keep it rolling on
-I can feel it, I can feel it strong
+So don't you take me home yet
+Don't you take me home
+I only just stopped thinking
+Don't you take me home
 
 [Break]
-Rolling, rolling, rolling on
+One more
+She said one more
+That was four ago
 
 [Chorus]
-Keep it rolling, keep it rolling on
-Till the night is morning, till the dark is gone
+So don't you take me home yet
+Don't you take me home
+My feet are killing me, I'm fine
+Don't you take me home
 ```
 
 ### Loading Bay
@@ -197,22 +216,22 @@ Till the night is morning, till the dark is gone
 ### Lift
 - File: `warehouse-4`
 - Length 100 s, 126 BPM, G minor
-- Style: French touch filter house, looped disco strings and funk guitar, playful vocoder vocal hook, punchy side-chained kick, bouncy bass, bright and joyful
+- Style: French touch filter house, looped disco strings and funk guitar, playful vocoder vocal hook, punchy side-chained kick, bouncy bass, bright and joyful, conversational phrasing, sung close to the microphone like talking to one person, a little behind the beat, breaths left in, small natural imperfections
 
 ```text
 [Chorus]
-Lift me up and take me over
-Lift me up, a little closer
+Hey, you, scoot over
+I'm getting in, scoot over
 
 [Break]
-Lift, lift, lift
+Scoot, scoot, scoot
 
 [Chorus]
-Lift me up and take me over
-Lift me up, a little closer
+Hey, you, scoot over
+There's room for one more, scoot over
 
 [Break]
-Over, over, over
+Who's got the snacks?
 ```
 
 ## 103.1 Parade: Pop
@@ -220,84 +239,95 @@ Over, over, over
 ### Windows Down
 - File: `parade-1`
 - Length 100 s, 112 BPM, C major
-- Style: Bright modern pop, cheerful female lead vocal, layered chorus, clean funky guitar, bouncy synth bass, claps, sparkling synths, sunny road trip energy, radio-ready production
+- Style: Bright modern pop, cheerful female lead vocal, layered chorus, clean funky guitar, bouncy synth bass, claps, sparkling synths, sunny road trip energy, radio-ready production, conversational phrasing, sung close to the microphone like talking to one person, a little behind the beat, breaths left in, small natural imperfections
 
 ```text
 [Verse]
-Packed a bag with nothing in it
-Left the house in under a minute
-Salt in the air and the map on the floor
-Haven't felt this light before
+Jamie's got the map and it's upside down
+Priya's asleep and she's missed three towns
+There's sand in the seats from the last time we went
+And none of us remembered the poles for the tent
 
 [Pre-Chorus]
-Hey, hey, can you feel it now?
+And somebody's gonna cry about it later
+But not now, not now
 
 [Chorus]
-Windows down, sing it out loud
-We got the sun and we got the sound
-Windows down, feet off the ground
-Nobody's ever gonna slow us down
+Put the windows down
+I can't hear you, put the windows down
+You're singing the wrong words, sing them loud
+We're not lost, we're just not there now
+Put the windows down
 
 [Verse]
-Turn it up when the good part comes
-Drum on the wheel with both your thumbs
+Four quid of petrol and a bag of ice
+You said, "This is stupid." You said it twice
+You were smiling
 
 [Chorus]
-Windows down, sing it out loud
-We got the sun and we got the sound
+Put the windows down
+I can't hear you, put the windows down
+We're not lost, we're just not there now
 ```
 
 ### Polaroid Summer
 - File: `parade-2`
 - Length 100 s, 104 BPM, E major
-- Style: Nostalgic eighties inspired synth-pop, warm male vocal, gated drums, chorus guitar, glossy analog synth hook, dreamy backing vocals, bittersweet and hopeful
+- Style: Nostalgic eighties inspired synth-pop, warm male vocal, gated drums, chorus guitar, glossy analog synth hook, dreamy backing vocals, bittersweet and hopeful, conversational phrasing, sung close to the microphone like talking to one person, a little behind the beat, breaths left in, small natural imperfections
 
 ```text
 [Verse]
-You in the light with your sunglasses on
-Half of a song from a summer gone
-Shake it and wait till the colours arrive
-That was the year that we learned to drive
+Found you in a shoebox under the bed
+Squinting at the camera with your nose gone red
+My dad's old jumper down to your knees
+Somebody's thumb, and a bit of the sea
 
 [Chorus]
-Polaroid summer, you never fade
-Caught in the corner of a light-leaked day
-Polaroid summer, still in the frame
-I hear the ocean when I say your name
+And I don't miss you, not like that
+I've got a good life, I've got a cat
+But that was a summer, wasn't it?
+God, that was a summer, wasn't it?
 
 [Verse]
-Tape on the dash and the date in blue
-Every road I take has a little of you
+You taught me to drive in the supermarket lot
+You said, "Clutch, clutch, clutch!" and I forgot
+I heard you had a daughter, I heard she's got your laugh
+I hope that you've still got the other half
 
 [Chorus]
-Polaroid summer, you never fade
-Caught in the corner of a light-leaked day
+And I don't miss you, not like that
+I put it on the fridge, next to the cat
+But that was a summer, wasn't it?
+God, that was a summer, wasn't it?
 ```
 
 ### Electric Hearts
 - File: `parade-3`
 - Length 100 s, 118 BPM, B minor
-- Style: Dance-pop, energetic female vocal, pulsing synth bass, four on the floor drums, catchy vocal chops, big shiny chorus, night-time neon mood, modern polished mix
+- Style: Dance-pop, energetic female vocal, pulsing synth bass, four on the floor drums, catchy vocal chops, big shiny chorus, night-time neon mood, modern polished mix, conversational phrasing, sung close to the microphone like talking to one person, a little behind the beat, breaths left in, small natural imperfections
 
 ```text
 [Verse]
-We were just two signs on the same street
-Blinking out of time, never on beat
-Then the power went and the sky went wide
-And I saw you on the other side
+The power went out in the whole of the block
+You came down the stairs with a torch and one sock
+Two years we've been neighbours, I'd never said hi
+You said, "I've got ice cream and it's going to die"
 
 [Chorus]
-Electric hearts, we light up the dark
-One little touch and a thousand sparks
-Electric hearts, wherever we are
-Glow like a city from inside a car
+So don't fix it, don't fix it
+Leave the lights off a little bit
+I'm better in the dark, I'm quicker with it
+Don't fix it, don't fix it yet
 
 [Break]
-Oh, oh, electric
+Mint or vanilla?
+Both, both, both
 
 [Chorus]
-Electric hearts, we light up the dark
-One little touch and a thousand sparks
+So don't fix it, don't fix it
+Leave the lights off a little bit
+I know your name now and I'm sticking with it
+Don't fix it, don't fix it yet
 ```
 
 ### Paper Planes at Dusk
@@ -315,25 +345,28 @@ One little touch and a thousand sparks
 ### Mirrorball Mile
 - File: `gold-2`
 - Length 100 s, 116 BPM, A minor
-- Style: Classic late seventies disco, joyful female group vocals, sweeping strings, octave bass, four on the floor drums, funky rhythm guitar, warm vintage production
+- Style: Classic late seventies disco, joyful female group vocals, sweeping strings, octave bass, four on the floor drums, funky rhythm guitar, warm vintage production, conversational phrasing, sung close to the microphone like talking to one person, a little behind the beat, breaths left in, small natural imperfections
 
 ```text
 [Verse]
-Put your good shoes on the pedal tonight
-Whole road dancing in the mirrorball light
+Auntie Jo's in the good shoes, she's got the car keys
+She said, "Get in, get in, it's a wedding, not a funeral, please"
 
 [Chorus]
-One more mile, one more mirrorball mile
-Spin me around and we'll stay for a while
-One more mile, one more mirrorball mile
-Everybody looks good in the light of a smile
+And we're gonna be late, late, late
+And they're gonna have to wait, wait, wait
+Somebody hold the cake, cake, cake
+We're coming, we're coming, we're coming
 
 [Break]
-Round and round, round and round
+Mind the cake
+Mind the cake!
 
 [Chorus]
-One more mile, one more mirrorball mile
-Spin me around and we'll stay for a while
+And we're gonna be late, late, late
+And they're gonna have to wait, wait, wait
+She's dancing at the lights, she's got the brake on
+We're coming, we're coming, we're coming
 ```
 
 ### Harbour Soul
