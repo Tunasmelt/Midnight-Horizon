@@ -84,7 +84,7 @@ class Game{
  recover(){
   const p=this.player,spot=clearSpot(p.lat,p.s,p.len,Array.from({length:ROAD.n},(_,i)=>ROAD.laneX(i)),this.traffic.cars.filter(c=>c.dir>0),clamp(p.v,0,28));
   this.traffic.cars=this.traffic.cars.filter(c=>!spot.move.includes(c));
-  const v=clamp(p.v,0,28);p.place(p.s,0,v);p.lat=spot.lat;p.contact=0;this.trauma=0;this.camInit=true;this.fade=.55;
+  const v=clamp(p.v,0,28);p.place(p.s,0,v);p.lat=spot.lat;p.marks.lift();p.contact=0;this.trauma=0;this.camInit=true;this.fade=.55;
  }
  autodrive(on=!this.auto){
   if(this.mode!='journey')return;

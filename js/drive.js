@@ -201,6 +201,8 @@ function turn(d, input, world, setup, assists, car, grip, dt) {
     const follow = v * Math.tan(d.wheel) / base;
     d.rate = lerp(d.rate, follow, rolling);
     d.vy = lerp(d.vy, follow * b, rolling);
+    // A tyre that only rolls, or backs up, is turning and not sliding.
+    d.slip *= v > 0 ? 1 - rolling : 0;
     d.ay = lerp(d.ay, v * d.rate, rolling);
     // Help also catches a slide.
     d.vy *= Math.exp(-dt * 3 * help);

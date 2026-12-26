@@ -94,7 +94,7 @@ export class Player{
    w.look=[];for(const q of w.sp.children){const U=q.material.userData.U;if(U){U.uRing.value=ring;U.uTyre.value=w.r;w.look.push(U)}}
    // Open spokes let you see through, so a thin disc closes the gaps once they run together.
    if(mdl.id=='concept'){let far=0,rim=0;for(const q of w.sp.children)if(q.geometry.type!='LatheGeometry'){q.geometry.computeBoundingBox();const B=q.geometry.boundingBox;far=Math.max(far,out>0?B.max.x:-B.min.x);rim=Math.max(rim,B.max.y)}
-    const mat=this.wheelMaterial(new THREE.MeshStandardMaterial({roughness:.7,metalness:.1,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide})),U=mat.userData.U;U.uRing.value=ring.map((c,i)=>(i<3?ring[4]:c).clone().multiplyScalar(.38).addScalar(.01));U.uTyre.value=w.r;U.uBlur.value=1;
+    const mat=this.wheelMaterial(new THREE.MeshStandardMaterial({roughness:.9,metalness:0,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide})),U=mat.userData.U;U.uRing.value=ring.map((c,i)=>(i<3?ring[4]:c).clone().multiplyScalar(.13).addScalar(.006));U.uTyre.value=w.r;U.uBlur.value=1;
     const g=new THREE.CircleGeometry(rim*.985,40);g.rotateY(Math.PI/2);g.translate(out*(far+.002),0,0);w.disc=new THREE.Mesh(g,mat);w.disc.visible=false;w.disc.renderOrder=2;w.g.add(w.disc)}
   }}
  /** Round stand-ins, so the tyres have a shadow where they stand. */
@@ -144,7 +144,7 @@ export class Player{
   // exhaust, hot-spots for clicking
   m.eye=V(st[0]+C.eye[0],st[1]+C.eye[1],st[2]+C.eye[2]);if(m.eye.y>gl.y1-.02)m.eye.y=gl.y1-.02}
  findMirror(m,s){const X=m.M.dim[0]/2-.17,lo=[9,9,9],hi=[-9,-9,-9];let n=0;for(const q of m.ext){const P=q.geometry.getAttribute('position');for(let i=0;i<P.count;i++){const x=P.getX(i)*s,y=P.getY(i),z=P.getZ(i);if(x>X&&y>m.gl.y0-.1&&y<m.gl.y1&&z>-1.3&&z<.25){n++;const v=[P.getX(i),y,z];for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],v[k]);hi[k]=Math.max(hi[k],v[k])}}}}return n>6&&hi[2]-lo[2]<.5?{lo,hi}:null}
- async use(id,paint=null){const m=await this.load(id);if(this.m){this.body.remove(this.m.grp);this.chassis.remove(this.m.under);this.w.scene.remove(this.m.shadow)}this.m=m;this.id=id;this.body.add(m.grp);this.chassis.add(m.under);this.w.scene.add(m.shadow);this.C=m.C;this.d=newDrive(id,this.v||0);this.was=null;this.useSetup();this.len=m.M.len;this.wid=m.M.dim[0]>2.1&&id!='hauler'?2:m.M.dim[0]*.94;this.recolor(m,paint);this.paintC=paint;this.uDirty=true;this.dirty=3;this.setView(this.view||'cockpit');return m}
+ async use(id,paint=null){const m=await this.load(id);this.marks.lift();if(this.m){this.body.remove(this.m.grp);this.chassis.remove(this.m.under);this.w.scene.remove(this.m.shadow)}this.m=m;this.id=id;this.body.add(m.grp);this.chassis.add(m.under);this.w.scene.add(m.shadow);this.C=m.C;this.d=newDrive(id,this.v||0);this.was=null;this.useSetup();this.len=m.M.len;this.wid=m.M.dim[0]>2.1&&id!='hauler'?2:m.M.dim[0]*.94;this.recolor(m,paint);this.paintC=paint;this.uDirty=true;this.dirty=3;this.setView(this.view||'cockpit');return m}
  setView(v){this.view=v;this.uDirty=true;this.t0=1;const m=this.m;if(!m)return;const inside=v=='cockpit';m.wsMesh.material=inside?m.wsIn:m.wsOut;m.wsMesh.renderOrder=inside?-5:3;for(const g of m.glass){g.opacity=inside?.13:.5;g.envMapIntensity=inside?.35:1.4}m.ck.visible=true;m.grp.visible=true}
  place(s,lane,v=24){this.s=s;this.lat=ROAD.laneX(clamp(lane,0,ROAD.n-1));this.v=v;this.set=v;this.yaw=this.vx=this.steer=0;this.a=0;this.d=newDrive(this.id||'sedan',v);this.was=null}
  /** Remember where everything was before a step, draw between then and now, then put the real numbers back. */
@@ -197,7 +197,7 @@ export class Player{
    const [x,,z]=W[k].c,a=this.effects.marks?rubber({v:this.v,tread,slip:front?0:D.slip,snow,wet}):0;
    const t=tracks[k]={x:this.lat+x*co+z*si,s:this.s-(z*co-x*si),a,w:m.id=='hauler'&&!front?.42:.17};
    if(dt>0&&a>.3&&snow<.05&&wet<.4&&this.t.puffs.length<140&&Math.random()<dt*a*24)this.t.puffs.push({s:t.s,x:t.x+(Math.random()-.5)*.2,y:.12,v:this.v*.3,t:0,k:.5,a:.3*a})}
-  if(dt>0)this.marks.update(dt,this.s,tracks,snow);
+  if(!this.effects.marks){if(this.marks.until)this.marks.clear()}else if(dt>0)this.marks.update(dt,this.s,tracks,snow);
   if(m.spin)m.spin.rotation.z=damp(m.spin.rotation.z,-this.steer*(m.id=='concept'?1.3:2.1)-curvature(this.s)*sp*3.2,9,dt);
   // lamps
   const auto=G.uNight.value>.17||G.uFog.value.x>.0014||st.inTun;this.lit=this.lights=='on'||(this.lights=='auto'&&auto);const lit=this.lit?1:0;this.hands=follow(this.handsF||(this.handsF={at:0,speed:0}),this.steer,.22,dt);G.uHead.value.set(this.lat,lit*1.5,Math.sin(this.yaw)-this.hands*.03);for(const q of m.head)q.emissiveIntensity=lit*7;const br=this.brk>.06&&this.v>-.2||st.hand;for(const q of m.tail)q.emissiveIntensity=lit*1.4+(br?6:0);const bl=(this.blink||this.hazard)&&Math.sin(time*9)>0;for(const q of m.blink)q.emissiveIntensity=bl?4:.0;this.braking=br;this.blOn=bl;
