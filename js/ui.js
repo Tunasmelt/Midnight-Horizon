@@ -1,5 +1,5 @@
 // Menus, HUD, the pull-up console and settings. Plain DOM over the canvas.
-import {ROAD,clamp} from './core.js';import {BIOMES} from './world.js';import {HOURS,WEATHER} from './sky.js';import {CARS,PAINTS} from './car.js';import {STYLES} from './post.js';import {STATIONS} from './audio.js';import {MODES} from './main.js';
+import {ROAD,clamp} from './core.js';import {BIOMES} from './world.js';import {HOURS,WEATHER} from './sky.js';import {CARS,PAINTS} from './car.js';import {STYLES} from './post.js';import {STATIONS} from './audio.js';import {MODES} from './main.js';import {setupFor} from './drive.js';
 const $=id=>document.getElementById(id),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.textContent=h;return e};
 export class UI{
  constructor(g){this.g=g;this.tw=0;this.pl=0;this.build()}
@@ -22,7 +22,7 @@ export class UI{
   // touch
   for(const [id,k] of [['tL','left'],['tR','right'],['tG','gas'],['tB','brake']]){const b=$(id);const s=v=>e=>{e.preventDefault();g.touch=g.touch||{};g.touch[k]=v};b.addEventListener('pointerdown',s(true));for(const q of['pointerup','pointercancel','pointerleave'])b.addEventListener(q,s(false))}$('tV').onclick=()=>g.cycleView();$('tC').onclick=()=>this.console();$('tP').onclick=()=>g.pause()}
  sync(){this.sels.forEach(([s,get])=>s.value=get());this.rngs.forEach(f=>f());this.carText()}
- carText(){const g=this.g,C=CARS[g.set.car]||CARS.sedan;$('cName').textContent=C.name;$('cKind').textContent=C.kind;const b=(id,v)=>$(id).style.width=clamp(v*100,6,100)+'%';b('b1',C.vmax/64);b('b2',C.acc/6.5);b('b3',(C.grip-.7)/.45);b('b4',C.soft/1.6);[...$('paints').children].forEach((x,i)=>x.setAttribute('aria-pressed',i==g.set.paint))}
+ carText(){const g=this.g,C=CARS[g.set.car]||CARS.sedan;$('cName').textContent=C.name;$('cKind').textContent=C.kind;const b=(id,v)=>$(id).style.width=clamp(v*100,6,100)+'%';const S=setupFor(g.set.car,g.player.tune);b('b1',S.top/80);b('b2',Math.sqrt(S.power/250));b('b3',(S.grip-.6)/.7);b('b4',(S.brakes-5)/8);[...$('paints').children].forEach((x,i)=>x.setAttribute('aria-pressed',i==g.set.paint))}
  show(id){for(const k of['menu','garage','settings','pause','finish'])$(k).hidden=k!==id;document.body.dataset.ui=id||'game'}
  menu(){this.sync();this.g.garage=false;this.show('menu');$('hud').dataset.mode='menu';$('drawer').classList.remove('open')}
  garage(on){this.g.garage=on;this.carText();this.show(on?'garage':'menu')}
