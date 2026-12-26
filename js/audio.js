@@ -10,7 +10,8 @@ const TUNES={
  blue:{bpm:104,kind:'jazz',root:46,prog:[[0,4,7,11,14],[-3,1,4,7,11],[2,5,9,12,16],[-5,-1,2,5,9]],loud:2}};
 /** Filled from assets/radio/tracks.json before the game starts. A station without tracks is left out. */
 export const STATIONS=[];
-export async function loadStations(){const list=await fetch('assets/radio/tracks.json').then(r=>r.json());STATIONS.splice(0,99,...stationsWith(list.stations).map(s=>({...(TUNES[s.id]||TUNES.lowlight),...s})))}
+const FIRST=[['lowlight','88.1','Lowlight','Dusty beats','Rain on the Bonnet'],['chrome','93.5','Chrome FM','Synth after dark','Neon Mile'],['salt','97.7','Salt & Sand','Slow desert guitar','Mesa Waltz'],['meridian','101.3','Meridian','Weather for the ears','Above the Cloud'],['blue','104.9','Blue Hour','Late trio','Closing Time']].map(([id,freq,name,tag,title])=>({id,freq,name,tag,tracks:[{file:id,title}]}));
+export async function loadStations(){let list={stations:FIRST};try{const got=await fetch('assets/radio/tracks.json').then(r=>r.json());if(stationsWith(got.stations).length)list=got}catch{/* the first five stations still play */}STATIONS.splice(0,99,...stationsWith(list.stations).map(s=>({...(TUNES[s.id]||TUNES.lowlight),...s})))}
 export class Audio{
  constructor(){this.ok=false;this.vol=.8;this.rv=.7;this.on=true;this.st=0;this.R=rng(31);this.level=0;this.user=null;this.lists=new Map}
  /** picks the station by name, so a saved choice survives new stations */
@@ -30,13 +31,14 @@ export class Audio{
  tune(i,quiet){this.st=((i%STATIONS.length)+STATIONS.length)%STATIONS.length;this.step=0;if(!this.ok)return;const S=STATIONS[this.st];this.stopOwn();this.start_(S,quiet);const t=this.c.currentTime;this.next=t+(quiet?.2:.55);this.voices&&this.voices.gain.setTargetAtTime(0,t,.03);const k=S.loud;const v=this.c.createGain();v.gain.value=k;v.connect(this.mix);const s=this.c.createGain();s.gain.value=k;s.connect(this.verb);const d=this.c.createGain();d.gain.value=1;d.connect(this.dl);this.voices=v;this.vS=s;this.vD=d;if(!quiet&&this.on){this.stat.gain.setValueAtTime(.16,t);this.stat.gain.setTargetAtTime(0,t+.34,.05)}}
  /** Recorded music. Tuning in joins a track part-way, as on a real radio; after that each track runs into the next. */
  list(S){let p=this.lists.get(S.id);if(!p)this.lists.set(S.id,p=new Playlist(S.tracks));return p}
- start_(S,quiet){this.real='wait';clearTimeout(this.rto);this.rto=setTimeout(()=>{if(this.real=='wait')this.real=null},12000);const p=this.list(S);this.put(S,p.now&&!quiet?p.now:p.next(),{after:quiet?.1:.5,join:true})}
+ start_(S,quiet){this.real='wait';clearTimeout(this.rto);this.rto=setTimeout(()=>{if(this.real=='wait')this.real=null},12000);if(!this.list(S).good?.length)this.lists.delete(S.id);const p=this.list(S);this.put(S,p.now&&!quiet?p.now:p.next(),{after:quiet?.1:.5,join:true})}
  sound(file){this.bufs=this.bufs||new Map;let b=this.bufs.get(file);if(!b){b=fetch(`assets/radio/${file}.mp3`).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(d=>this.c.decodeAudioData(d));this.bufs.set(file,b);if(this.bufs.size>3)this.bufs.delete(this.bufs.keys().next().value)}return b}
  fadeOut(o,time){const t=this.c.currentTime;o.g.gain.cancelScheduledValues(t);o.g.gain.setTargetAtTime(0,t,time/3);o.s.stop(t+time*1.6)}
  put(S,track,{after=0,join=false,fade=.35}={}){
   const id=this.tk=(this.tk||0)+1,c=this.c,asked=c.currentTime,old=this.src;
+  if(old&&(join||!track)){this.fadeOut(old,.1);this.src=null}
   if(!track){this.real=null;return}
-  if(join&&old){this.fadeOut(old,.1);this.src=null}
+  this.coming=track.title;
   this.sound(track.file).then(b=>{
    if(id!=this.tk||this.user)return;
    const at=Math.max(c.currentTime,asked+after),s=c.createBufferSource(),g=c.createGain(),from=join&&b.duration>40?(c.currentTime*7+S.bpm)%(b.duration*.6):0;

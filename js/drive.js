@@ -270,9 +270,11 @@ export function wheelTurn(v, radius, dt) {
 }
 
 /** The middle of the nearest lane with room for the car. When all are full, the nearest one, and which cars have to make way. */
-export function clearSpot(lat, s, length, lanes, cars) {
+export function clearSpot(lat, s, length, lanes, cars, v = 0) {
   const near = [...lanes].sort((a, b) => Math.abs(a - lat) - Math.abs(b - lat));
-  const inWay = x => cars.filter(c => Math.abs(c.x - x) < 2.6 && Math.abs(c.s - s) < length + 7);
+  // A faster car coming from behind needs room to slow down.
+  const room = c => length + 7 + (c.s < s ? Math.max(0, (c.v || 0) - v) ** 2 / 9 : 0);
+  const inWay = x => cars.filter(c => Math.abs(c.x - x) < 2.6 && Math.abs(c.s - s) < room(c));
   const free = near.find(x => !inWay(x).length);
   return free === undefined ? { lat: near[0], move: inWay(near[0]) } : { lat: free, move: [] };
 }

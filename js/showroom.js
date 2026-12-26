@@ -32,6 +32,13 @@ export class Showroom {
     sc.add(lights, wall);
     sc.background = new THREE.Color(0.006, 0.007, 0.01);
 
+    this.reflections();
+    this.lights();
+    this.ground();
+  }
+  /** Also needed again after the graphics card resets. */
+  reflections() {
+    const sc = this.scene, tube = (w, h, d, x, y, z, m) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); return q; };
     // What the paint reflects: a dark room with long soft boxes, seen by the paint only.
     const studio = new THREE.Scene, flat = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), side: THREE.DoubleSide });
     studio.add(new THREE.Mesh(new THREE.BoxGeometry(24, 10, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.035, 0.04, 0.05), side: THREE.BackSide })));
@@ -40,6 +47,9 @@ export class Showroom {
     this.env = this.game.sky.pm.fromScene(studio, 0.015, 0.1, 60);
     sc.environment = this.env.texture;
     sc.environmentIntensity = 0.8;
+  }
+  lights() {
+    const sc = this.scene;
 
     const key = this.key = new THREE.SpotLight(0xfff1dc, 170, 26, 0.62, 0.7, 1.7);
     key.position.set(2.4, 8.5, 3.4);
@@ -52,6 +62,9 @@ export class Showroom {
     rim.position.set(-5, 5, -7);
     sc.add(key, key.target, rim, rim.target, new THREE.HemisphereLight(0xbfcfe6, 0x1a1512, 0.22));
 
+  }
+  ground() {
+    const sc = this.scene;
     // Polished floor: a mirror picture of the room, sharper close by and fading towards the walls.
     this.floorU = { uMir: { value: null }, uSz: { value: new THREE.Vector2(1, 1) } };
     const blob = document.createElement('canvas');
@@ -77,7 +90,7 @@ export class Showroom {
     this.orbit.y.at = this.orbit.yaw = Math.PI - 1.25;
     this.show('front');
     await this.fetch(id);
-    this.around();
+    if (this.game.garage) this.around();
   }
   /** The neighbours load quietly, so the next step is ready. */
   async around() { for (const d of [1, -1, 2, -2]) await this.fetch(this.ids[(this.walk.index + d + this.ids.length) % this.ids.length]); }
@@ -89,7 +102,7 @@ export class Showroom {
       this.cars.set(id, { id, m, stand });
       this.scene.add(stand);
       if (this.game.garage) this.dress(id);
-    } catch (e) { this.game.dbg.note(`Car ${id}: ${e.message || e}`); } finally { this.waiting.delete(id); }
+    } catch (e) { if (id === this.id && this.game.garage) this.game.ui.toast('That car did not load. Pick another, or try it again.', 4); this.game.dbg.note(`Car ${id}: ${e.message || e}`); } finally { this.waiting.delete(id); }
   }
   /** Put the car's own parts on its stand, as they look from outside. */
   dress(id) {

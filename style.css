@@ -144,3 +144,4 @@ body[data-ui=garage] #garage{background:linear-gradient(90deg,rgba(5,6,10,.88),r
 @media(max-width:820px){body[data-ui=garage] #garage{background:linear-gradient(transparent,rgba(5,6,10,.88) 14%)}}
 @media(max-width:820px){#garage header{order:0}#garage nav{order:1}#garage #paints{order:2}#garage .chips[data-presets]{order:3}#cFacts{display:none}#garage .sw{width:38px;min-height:38px}#looks button{padding:4px 11px;font-size:15px}}
 #tR2{right:98px;top:12px}
+@media(max-height:520px) and (min-width:821px),(max-height:520px) and (orientation:landscape){#cPrev,#cNext{top:56%}}
