@@ -82,6 +82,49 @@ try {
   console.log(`wiring: ${wiring.length ? `${wiring.length} failed` : 'all good'}`);
   failed += wiring.length;
 
+  // Controls, presets, the saved drive, the showroom and the radio, in the running game.
+  const comforts = await page.evaluate(async () => {
+    const g = __g, p = g.player, bad = [], ok = (name, v) => { if (!v) bad.push(name); }, wait = ms => new Promise(f => setTimeout(f, ms));
+    game.scene({ mode: 'journey', place: 'coast', view: 'chase', style: 'modern', s: 2650 });
+    const lane0 = p.lat, power = p.setup.power;
+    g.usePreset('sport'); ok('a preset changes the car', p.setup.power > power && p.steerHelp < 1);
+    g.usePreset('cruise'); ok('and another changes it back', p.setup.power === power && p.assist);
+    p.yaw = 0.6; p.lat += 1.4; g.recover(); game.frame(1 / 60);
+    ok('put back in a lane, pointing ahead', Math.abs(p.yaw) < 0.02 && Math.abs(p.lat - lane0) < 8 && g.traffic.cars.every(c => c.dir < 0 || Math.abs(c.s - p.s) > (c.T.ln + p.len) / 2 || Math.abs(c.x - p.lat) > 1.8));
+    g.autodrive(true); game.advance(0.1); ok('drives by itself', !!g.auto); for (let i = 0; i < 240; i++) game.frame(1 / 60); ok('and keeps moving', p.v > 5);
+    g.keys.left = true; game.frame(1 / 30); g.keys.left = false; ok('steering takes the wheel back', !g.auto);
+    p.odo = 5200; g.keepTest = true; g.keepDrive(); const at = p.s; g.toMenu(); await g.resumeDrive(); g.keepTest = false;
+    ok('the last drive comes back', g.mode === 'journey' && Math.abs(p.s - at) < 1 && Math.abs(p.odo - 5200) < 1);
+    g.pause(true); const v = p.v, s = p.s;
+    await g.ui.garage(true); ok('showroom opens from the pause menu', g.garage && document.body.dataset.ui === 'garage');
+    const seen = [];
+    for (let i = 0; i < 8; i++) { g.ui.stepCar(1); for (let k = 0; k < 40 && !g.room.cars.has(g.room.id); k++) await wait(50); for (let k = 0; k < 20; k++) g.tick(1 / 20, 1 / 20); seen.push(g.room.id); }
+    game.frame(1 / 30); ok('shows all eight cars and comes round', new Set(seen).size === 8 && seen.at(-1) === 'sedan');
+    g.ui.stepCar(-1); g.ui.stepCar(-1); g.room.show('inside'); game.frame(1 / 30);
+    await g.ui.garage(false); ok('the picked car is on the road where the old one was', p.id === 'hauler' && p.m.grp.parent === p.body && Math.abs(p.s - s) < 1 && Math.abs(p.v - v) < 0.5);
+    ok('back at the pause menu', document.body.dataset.ui === 'pause'); g.pause(false);
+    for (let i = 0; i < 10; i++) game.frame(1 / 30);
+    await g.car('sedan'); g.toMenu();
+    // What the audit of these features found.
+    const place = g.set.place; await g.ui.garage(true); g.ui.settings(true, 'setup'); const pick = document.getElementById('sPlace'); pick.value = 'mesa'; pick.dispatchEvent(new Event('change')); g.ui.settings(false); await g.ui.garage(false); g.begin('journey'); game.frame(1 / 30);
+    ok('a new place from the showroom keeps the car whole', p.m.grp.parent === p.body && g.world.cur.id === 'mesa' && !g.garage);
+    g.toMenu(); g.set.place = place;
+    await g.ui.garage(true); g.begin('journey'); ok('a mode started from the showroom has its car', p.m.grp.parent === p.body && !g.garage); g.toMenu();
+    const load = p.load.bind(p), had = g.room.cars.get('cab'); g.room.cars.delete('cab'); p.load = id => (id === 'cab' ? Promise.reject(new Error('offline')) : load(id));
+    await g.ui.garage(true); g.room.pick('cab'); g.ui.newCar(); await wait(50); await g.ui.garage(false); p.load = load; if (had) g.room.cars.set('cab', had);
+    ok('a car that does not load is left behind', g.set.car === 'sedan' && !g.garage && p.m.grp.parent === p.body);
+    g.begin('journey'); g.traffic.clear(); p.v = 0; for (let i = 0; i < 9; i++) for (const back of [14, 25, 40]) { const c = g.traffic.spawn(p.s - back, 1, i); if (c) c.v = c.vd = 27; }
+    g.recover(); const hits = p.hits; for (let i = 0; i < 600; i++) g.step(1 / 120); ok('put back clear of fast traffic', p.hits === hits);
+    g.keys.go = true; g.autodrive(true); game.advance(0.05); for (let i = 0; i < 5; i++) game.frame(1 / 60); ok('held accelerator does not cancel self-driving', !!g.auto); g.keys.go = false; for (let i = 0; i < 3; i++) game.frame(1 / 60); g.keys.go = true; game.frame(1 / 30); g.keys.go = false; ok('pressing it again does', !g.auto);
+    g.nextPreset(); g.pause(true); ok('pause menu shows the present preset', document.querySelector(`#pause [data-preset=${g.set.preset}]`).getAttribute('aria-pressed') === 'true');
+    await g.ui.garage(true); g.styleSet('ps2'); ok('the showroom keeps its own look', g.post.style === 'modern'); await g.ui.garage(false); ok('a style picked there is used on the road', g.post.style === 'ps2'); g.styleSet('modern'); g.usePreset('cruise'); g.toMenu();
+    ok('stations need tracks', g.audio && document.querySelectorAll('[data-preset]').length === 15);
+    return bad;
+  });
+  for (const w of comforts) console.log(`FAIL  ${w}`);
+  console.log(`controls, presets, showroom: ${comforts.length ? `${comforts.length} failed` : 'all good'}`);
+  failed += comforts.length;
+
   const drawn = await page.evaluate(() => {
     let n = 0;
     const small = document.createElement('canvas'), dark = []; small.width = 32; small.height = 18;

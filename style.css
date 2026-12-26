@@ -117,3 +117,31 @@ body[data-view=cockpit] :is(#trip,#radioNow){display:none!important}
 [data-mode=arcade] #trip{width:calc(290px*var(--k));font-size:calc(14px*var(--k))}
 @media(pointer:coarse){#toast{left:12px;transform:none;max-width:calc(100vw - 140px);text-align:left}}
 @media(max-width:700px){.panel.wide{padding-right:20px;background:rgba(5,6,10,.9)}}
+
+/* ---- presets, showroom, touch ---- */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:40px;padding:5px 14px;border-radius:20px}
+.sign.go{max-width:430px;background:#8a4a0c;box-shadow:0 0 0 4px #8a4a0c}.sign.go:hover{background:#a65a12}
+#total{font-size:15px;opacity:.75;margin-top:-14px}#total:empty{display:none}
+body[data-ui=garage] #garage{width:min(400px,100%);align-content:safe center;padding-bottom:92px;gap:16px;background:linear-gradient(90deg,rgba(5,6,10,.72),rgba(5,6,10,.4) 70%,transparent);overflow:visible auto}
+#garage header h2{font-size:42px}
+#looks,#cLights,#cPrev,#cNext,#cars{position:fixed;z-index:5}
+#looks{top:18px;right:18px;justify-content:flex-end;max-width:60vw}
+#cLights{top:70px;right:18px;min-height:40px;padding:5px 14px;border-radius:20px}
+#cPrev,#cNext{top:46%;width:60px;height:60px;padding:0 0 6px;border-radius:50%;font-size:36px;line-height:1}
+#cPrev{left:408px}#cNext{right:18px}
+#cars{left:0;right:0;bottom:0;display:flex;gap:8px;padding:14px 18px;overflow-x:auto;justify-content:safe center;background:linear-gradient(transparent,rgba(5,6,10,.8))}
+#cars button{flex:none}
+body[data-ui=garage] #view{cursor:grab}body[data-ui=garage] #view:active{cursor:grabbing}
+@media(max-width:820px){body[data-ui=garage] #garage{top:auto;width:100%;max-height:56vh;padding:16px 16px 86px;background:linear-gradient(transparent,rgba(5,6,10,.86) 14%);overflow-y:auto}#garage header h2{font-size:30px}#cPrev{left:10px}#cPrev,#cNext{top:24%}#cNext{right:10px}#garage dl{display:none}#looks{max-width:none;left:10px;right:10px;top:10px;justify-content:center}#cLights{top:auto;bottom:calc(56vh + 8px);right:10px}}
+#tPad{position:absolute;left:0;bottom:0;width:46vw;height:46vh;pointer-events:auto;touch-action:none}
+#tPad::before{content:"";position:absolute;left:26px;bottom:44px;width:200px;height:8px;border-radius:4px;background:rgba(238,245,239,.35)}
+#tKnob{position:absolute;left:96px;bottom:18px;width:60px;height:60px;border-radius:50%;background:rgba(238,245,239,.55);border:3px solid var(--line)}
+#tR2{right:12px;top:168px}
+[data-touch=drag] :is(#tL,#tR){display:none}[data-touch=buttons] #tPad{display:none}
+#garage nav{flex-wrap:nowrap}#garage nav button{padding-inline:13px;white-space:nowrap}
+body[data-ui=garage] #garage{background:linear-gradient(90deg,rgba(5,6,10,.88),rgba(5,6,10,.7) 62%,transparent)}
+@media(max-width:820px){body[data-ui=garage] #garage{background:linear-gradient(transparent,rgba(5,6,10,.88) 14%)}}
+@media(max-width:820px){#garage header{order:0}#garage nav{order:1}#garage #paints{order:2}#garage .chips[data-presets]{order:3}#cFacts{display:none}#garage .sw{width:38px;min-height:38px}#looks button{padding:4px 11px;font-size:15px}}
+#tR2{right:98px;top:12px}
+@media(max-height:520px) and (min-width:821px),(max-height:520px) and (orientation:landscape){#cPrev,#cNext{top:56%}}

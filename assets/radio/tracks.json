@@ -1,0 +1,104 @@
+{
+ "stations": [
+  {
+   "id": "lowlight",
+   "freq": "88.1",
+   "name": "Lowlight",
+   "tag": "Dusty beats",
+   "tracks": [
+    {
+     "file": "lowlight",
+     "title": "Rain on the Bonnet"
+    }
+   ]
+  },
+  {
+   "id": "velvet",
+   "freq": "90.7",
+   "name": "Velvet",
+   "tag": "R&B after hours",
+   "tracks": [
+    {
+     "file": "velvet-1",
+     "title": "The Long Way Home"
+    }
+   ]
+  },
+  {
+   "id": "chrome",
+   "freq": "93.5",
+   "name": "Chrome FM",
+   "tag": "Synth after dark",
+   "tracks": [
+    {
+     "file": "chrome",
+     "title": "Neon Mile"
+    }
+   ]
+  },
+  {
+   "id": "block",
+   "freq": "95.9",
+   "name": "Block 96",
+   "tag": "Hip-hop",
+   "tracks": []
+  },
+  {
+   "id": "salt",
+   "freq": "97.7",
+   "name": "Salt & Sand",
+   "tag": "Slow desert guitar",
+   "tracks": [
+    {
+     "file": "salt",
+     "title": "Mesa Waltz"
+    }
+   ]
+  },
+  {
+   "id": "warehouse",
+   "freq": "99.5",
+   "name": "Warehouse",
+   "tag": "House",
+   "tracks": []
+  },
+  {
+   "id": "meridian",
+   "freq": "101.3",
+   "name": "Meridian",
+   "tag": "Weather for the ears",
+   "tracks": [
+    {
+     "file": "meridian",
+     "title": "Above the Cloud"
+    }
+   ]
+  },
+  {
+   "id": "parade",
+   "freq": "103.1",
+   "name": "Parade",
+   "tag": "Pop",
+   "tracks": []
+  },
+  {
+   "id": "blue",
+   "freq": "104.9",
+   "name": "Blue Hour",
+   "tag": "Late trio",
+   "tracks": [
+    {
+     "file": "blue",
+     "title": "Closing Time"
+    }
+   ]
+  },
+  {
+   "id": "gold",
+   "freq": "107.3",
+   "name": "Gold Mile",
+   "tag": "Funk, soul and grooves",
+   "tracks": []
+  }
+ ]
+}

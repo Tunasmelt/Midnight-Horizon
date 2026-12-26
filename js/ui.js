@@ -1,5 +1,5 @@
 // Menus, HUD, the pull-up console and settings. Plain DOM over the canvas.
-import {GRAPHICS} from './quality.js';import {ROAD,clamp} from './core.js';import {BIOMES} from './world.js';import {HOURS,WEATHER} from './sky.js';import {CARS,PAINTS} from './car.js';import {STYLES} from './post.js';import {STATIONS} from './audio.js';import {MODES} from './main.js';import {setupFor,SETUP,DRIVE,newDrive,stepDrive} from './drive.js';import {ACTIONS,bindKey,defaultKeys,keyName} from './controls.js';import {hudReading} from './hud.js';
+import {GRAPHICS} from './quality.js';import {ROAD,clamp} from './core.js';import {BIOMES} from './world.js';import {HOURS,WEATHER} from './sky.js';import {CARS,PAINTS} from './car.js';import {STYLES} from './post.js';import {MODES} from './main.js';import {presetSetup} from './presets.js';import {setupFor,SETUP,DRIVE,newDrive,stepDrive} from './drive.js';import {ACTIONS,LAYOUTS,layoutOf,bindKey,defaultKeys,keyName,dragSteer} from './controls.js';import {PRESETS} from './presets.js';import {LOOKS} from './showroom.js';import {hudReading} from './hud.js';
 const $=id=>document.getElementById(id),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.textContent=h;return e};
 export class UI{
  constructor(g){this.g=g;this.tw=0;this.pl=0;this.build()}
@@ -7,27 +7,34 @@ export class UI{
  ready(){$('load').classList.add('gone');setTimeout(()=>$('load').remove(),900)}
  fatal(e){$('load').classList.remove('gone');$('pct').textContent='';$('lmsg').textContent=/webgl/i.test(String(e))?'This needs WebGL 2, and the browser did not provide it. Try Chrome, Edge or Firefox with hardware acceleration on.':'It stopped while loading: '+(e.message||e)+'. Reload to try again.'}
  build(){const g=this.g;const md=$('modes');for(const [id,m] of Object.entries(MODES)){const b=el('button','sign');b.id='go-'+id;b.append(el('b',0,m.name),el('span',0,m.line));b.onclick=()=>g.begin(id);md.append(b)}
-  $('garageBtn').onclick=()=>this.garage(true);$('setBtn').onclick=()=>this.settings(true);$('setBtn2').onclick=()=>this.settings(true);$('setupBtn').onclick=()=>this.settings(true,'setup');$('keysBtn').onclick=()=>this.settings(true,'controls');$('gSetup').onclick=()=>this.settings(true,'setup');$('gBack').onclick=()=>this.garage(false);$('sBack').onclick=()=>this.settings(false);$('resume').onclick=()=>g.pause(false);$('quit').onclick=()=>g.toMenu();$('again').onclick=()=>g.begin('arcade');$('home').onclick=()=>g.toMenu();$('dbgBtn').onclick=()=>{g.dbg.toggle()};
-  const ids=Object.keys(CARS);const step=async d=>{if(this.busy)return;this.busy=true;const i=ids.indexOf(g.set.car);$('cName').textContent='…';try{await g.car(ids[(i+d+ids.length)%ids.length])}catch{this.toast('That car did not load. Try again.')}finally{this.busy=false}this.carText();this.setupText()};$('suPrev').onclick=()=>step(-1);$('suNext').onclick=()=>step(1);$('cPrev').onclick=()=>step(-1);$('cNext').onclick=()=>step(1);PAINTS.forEach(([n,c],i)=>{const b=el('button','sw');b.title=n;b.setAttribute('aria-label','Paint: '+n);b.style.background=c?`rgb(${c.map(v=>Math.round(255*Math.pow(v,1/2.2))).join()})`:'conic-gradient(#8a7a58,#1c5a62,#8c1d14,#8a7a58)';b.onclick=()=>{g.paint(i);this.carText()};$('paints').append(b)});
+  $('garageBtn').onclick=()=>this.garage(true);$('setBtn').onclick=()=>this.settings(true);$('setBtn2').onclick=()=>this.settings(true);$('setupBtn').onclick=()=>this.settings(true,'setup');$('keysBtn').onclick=()=>this.settings(true,'controls');$('gSetup').onclick=()=>this.settings(true,'setup');$('gBack').onclick=()=>this.garage(false);$('sBack').onclick=()=>this.settings(false);$('resume').onclick=()=>g.pause(false);$('quit').onclick=()=>g.toMenu();$('goOn').onclick=()=>g.resumeDrive();$('pCar').onclick=()=>this.garage(true);$('pRoad').onclick=()=>{g.pause(false);g.recover()};$('fullBtn').onclick=()=>g.fullscreen();$('again').onclick=()=>g.begin('arcade');$('home').onclick=()=>g.toMenu();$('dbgBtn').onclick=()=>{g.dbg.toggle()};
+  const step=d=>this.stepCar(d);$('suPrev').onclick=()=>step(-1);$('suNext').onclick=()=>step(1);$('cPrev').onclick=()=>step(-1);$('cNext').onclick=()=>step(1);
+  for(const [id,c] of Object.entries(CARS)){const b=el('button',0,c.name);b.dataset.car=id;b.onclick=()=>{g.room.pick(id);this.newCar()};$('cars').append(b)}
+  for(const [id,[name]] of Object.entries(LOOKS)){const b=el('button',0,name);b.dataset.look=id;b.onclick=()=>{g.room.show(id);this.lookText(id)};$('looks').append(b)}
+  $('cLights').onclick=()=>{g.room.lamps=!g.room.lamps;$('cLights').setAttribute('aria-pressed',g.room.lamps)};$('gGo').onclick=async()=>{await this.garage(false);if(g.mode=='menu')g.begin('journey');else g.pause(false)};
+  PAINTS.forEach(([n,c],i)=>{const b=el('button','sw');b.title=n;b.setAttribute('aria-label','Paint: '+n);b.style.background=c?`rgb(${c.map(v=>Math.round(255*Math.pow(v,1/2.2))).join()})`:'conic-gradient(#8a7a58,#1c5a62,#8c1d14,#8a7a58)';b.onclick=()=>{if(g.garage){g.set.paint=i;g.room.repaint();g.save()}else g.paint(i);this.carText()};$('paints').append(b)});
   const sel=(id,opts,get,put)=>{const s=$(id);for(const [v,n] of opts){const o=el('option',0,n);o.value=v;s.append(o)}s.value=get();s.onchange=()=>{put(s.value);g.save()};(this.sels||(this.sels=[])).push([s,get])};
-  sel('sPlace',[['route','Travel through all of them'],...BIOMES.map(b=>[b.id,b.name])],()=>g.set?.place||'route',v=>{g.set.place=v;if(g.mode=='menu')g.toMenu(),this.settings(true);else if(g.mode!='arcade'){const r=g.routeFor(g.mode);g.route=r;g.world.setRoute(r);g.traffic.clear();g.traffic.populate(g.player.s);g.biomeId=-1;g.applyPlace(true);g.fade=1}});
+  sel('sPlace',[['route','Travel through all of them'],...BIOMES.map(b=>[b.id,b.name])],()=>g.set?.place||'route',v=>{g.set.place=v;if(g.garage&&g.mode=='menu')g.placeChanged=true;else if(g.mode=='menu')g.toMenu(),this.settings(true);else if(g.mode!='arcade'){const r=g.routeFor(g.mode);g.route=r;g.world.setRoute(r);g.traffic.clear();g.traffic.populate(g.player.s);g.biomeId=-1;g.applyPlace(true);g.fade=1}});
   sel('sHour',Object.entries(HOURS),()=>g.set?.hour||'auto',v=>{g.set.hour=v;g.force=null;g.applyPlace(false);g.sky.time=Math.min(g.sky.time,3)});sel('sWeather',[['auto','As the place prefers'],...Object.entries(WEATHER).map(([k,w])=>[k,w.name])],()=>g.set?.weather||'auto',v=>{g.set.weather=v;g.force=null;g.applyPlace(false)});
   sel('sStyle',[['auto','Matched to the mode'],...Object.entries(STYLES).map(([k,s])=>[k,s.name+'. '+s.note])],()=>g.set?.style||'auto',v=>{g.set.style=v;g.styleSet(v=='auto'?(MODES[g.mode]?.style||'soft'):v)});sel('sQuality',[['auto','Automatic. Keeps it smooth'],...Object.entries(GRAPHICS).map(([k,q])=>[k,q.name+'. '+q.note])],()=>g.set?.quality||'auto',v=>g.graphics(v));sel('sFps',[['0','As fast as the screen'],['60','60 a second'],['30','30 a second. Cooler and quieter']],()=>String(g.set?.fps||0),v=>g.frameRate(+v));sel('sGauge',[['auto','Matched to the car'],['classic','Analogue dials'],['digital','Eighties digital'],['modern','Modern screen']],()=>g.player?.gauge||'auto',v=>g.player.gauge=v);sel('sUnit',[['kmh','km/h'],['mph','mph']],()=>g.set?.unit||'kmh',v=>{g.set.unit=g.player.unit=v;g.player.uDirty=true;this.setupText()});
   const rng=(id,get,put,f)=>{const s=$(id),o=$(id+'V');const sh=()=>o.textContent=f(+s.value);s.oninput=()=>{sh()};s.onchange=()=>{put(+s.value);g.save();sh()};(this.rngs||(this.rngs=[])).push(()=>{s.value=get();sh()})};
   rng('sLanes',()=>g.set.lanes,v=>g.lanes(v),v=>v*2+' lanes');rng('sTraffic',()=>g.set.traffic,v=>{g.set.traffic=v;g.traffic.density=v;if(v<.05)g.traffic.clear()},v=>v<.05?'Empty road':v<.7?'Light':v<1.3?'Normal':'Busy');rng('sVol',()=>g.set.vol,v=>{g.set.vol=v;g.audio.vol=v},v=>Math.round(v*100)+'%');
-  const chk=(id,get,put)=>{const s=$(id);s.onchange=()=>{put(s.checked);g.save()};this.rngs.push(()=>s.checked=get())};chk('sAssist',()=>g.set.assist,v=>{g.set.assist=v;g.player.assist=v;this.feelText()});chk('sCruise',()=>g.set.cruise,v=>{g.set.cruise=v;g.player.cruise=v});chk('sShake',()=>g.set.shake,v=>g.set.shake=v);
+  const chk=(id,get,put)=>{const s=$(id);s.onchange=()=>{put(s.checked);g.save()};this.rngs.push(()=>s.checked=get())};const mine=()=>{g.set.preset='own';g.useDriving();this.presetText();this.setupText()};chk('sAssist',()=>g.set.assist,v=>{g.set.assist=v;mine()});rng('sLook',()=>g.set.look,v=>{g.set.look=v},v=>Math.round(v*100)+'%');sel('sTouch',[['drag','Slide a thumb'],['buttons','Arrow buttons']],()=>g.set?.touch||'drag',v=>{g.set.touch=v;document.body.dataset.touch=v});chk('sCruise',()=>g.set.cruise,v=>{g.set.cruise=v;g.player.cruise=v});chk('sShake',()=>g.set.shake,v=>g.set.shake=v);
   sel('sHud',[['full','Everything'],['minimal','Speed only'],['off','Nothing']],()=>g.set?.hud||'full',v=>{g.set.hud=v});
   const pct=v=>v<.03?'Off':Math.round(v*100)+'%';
-  rng('sHelp',()=>g.set.steerHelp,v=>{g.set.steerHelp=v;g.useDriving();this.feelText()},pct);rng('sCurve',()=>g.set.curveHelp,v=>{g.set.curveHelp=v;g.useDriving();this.feelText()},pct);
+  rng('sHelp',()=>g.set.steerHelp,v=>{g.set.steerHelp=v;mine()},pct);rng('sCurve',()=>g.set.curveHelp,v=>{g.set.curveHelp=v;mine()},pct);
   rng('sDead',()=>g.set.dead,v=>{g.set.dead=v},pct);rng('sStick',()=>g.set.stick,v=>{g.set.stick=v},v=>v<1.15?'Even':v<1.9?'Gentle middle':'Very gentle middle');rng('sRumble',()=>g.set.rumble,v=>{g.set.rumble=v},pct);rng('sHudSize',()=>g.set.hudSize,v=>{g.set.hudSize=v},v=>Math.round(v*100)+'%');
-  this.buildTabs();this.buildFeels();this.buildSetup();this.buildKeys();
+  this.buildTabs();this.buildPresets();this.buildSetup();this.buildKeys();
   // console drawer
-  const C=$('ctl');const grp=(n,items)=>{const d=el('fieldset');d.append(el('legend',0,n));for(const [id,t] of items){const b=el('button',0,t);b.dataset.c=id;b.onclick=()=>g.control(id);d.append(b)}C.append(d);return d};const rd=grp('Radio',[['power','Power'],['prev','Previous'],['next','Next'],['vol-','Quieter'],['vol+','Louder']]);const now=el('output');now.id='now';rd.append(now);const f=el('label','file','Play your own track');const fi=el('input');fi.type='file';fi.accept='audio/*';fi.id='ownTrack';fi.onchange=()=>{if(fi.files[0])g.audio.file(fi.files[0])};f.append(fi);rd.append(f);
+  const C=$('ctl');const grp=(n,items)=>{const d=el('fieldset');d.append(el('legend',0,n));for(const [id,t] of items){const b=el('button',0,t);b.dataset.c=id;b.onclick=()=>g.control(id);d.append(b)}C.append(d);return d};const rd=grp('Radio',[['power','Power'],['prev','Previous station'],['next','Next station'],['track','Next track'],['vol-','Quieter'],['vol+','Louder']]);const now=el('output');now.id='now';rd.append(now);const f=el('label','file','Play your own music');const fi=el('input');fi.type='file';fi.accept='audio/*';fi.multiple=true;fi.id='ownTrack';fi.onchange=()=>{g.audio.files(fi.files);this.syncConsole()};f.append(fi);rd.append(f);
   const cl=grp('Climate',[['temp-','Cooler'],['temp+','Warmer'],['fan-','Fan down'],['fan+','Fan up'],['ac','A/C'],['mode','Airflow'],['defog','Defog']]);const ct=el('output');ct.id='cab';cl.append(ct);grp('Wipers',[['wip0','Off'],['wip1','Intermittent'],['wip2','Slow'],['wip3','Fast'],['wip4','Automatic']]);grp('Lights and dials',[['lights','Headlights'],['hazard','Hazards'],['dome','Cabin light'],['unit','km/h or mph']]);
   // touch
-  for(const [id,k] of [['tL','left'],['tR','right'],['tG','gas'],['tB','brake']]){const b=$(id);const s=v=>e=>{e.preventDefault();g.touch=g.touch||{};g.touch[k]=v};b.addEventListener('pointerdown',s(true));for(const q of['pointerup','pointercancel','pointerleave'])b.addEventListener(q,s(false))}$('tV').onclick=()=>g.cycleView();$('tC').onclick=()=>this.console();$('tP').onclick=()=>g.pause()}
- sync(){this.sels.forEach(([s,get])=>s.value=get());this.rngs.forEach(f=>f());this.carText();this.feelText();this.setupText();this.keyText()}
- carText(){const g=this.g,C=CARS[g.set.car]||CARS.sedan;$('cName').textContent=C.name;$('cKind').textContent=C.kind;$('ride').textContent='In the garage: '+C.name;$('cFacts').textContent=this.facts(g.set.car);const b=(id,v)=>$(id).style.width=clamp(v*100,6,100)+'%';const S=setupFor(g.set.car,g.player.setups);b('b1',S.top/80);b('b2',Math.sqrt(S.power/250));b('b3',(S.grip-.6)/.7);b('b4',(S.brakes-5)/8);[...$('paints').children].forEach((x,i)=>x.setAttribute('aria-pressed',i==g.set.paint))}
+  for(const [id,k] of [['tL','left'],['tR','right'],['tG','gas'],['tB','brake']]){const b=$(id);const s=v=>e=>{e.preventDefault();g.touch=g.touch||{};g.touch[k]=v};b.addEventListener('pointerdown',s(true));for(const q of['pointerup','pointercancel','pointerleave'])b.addEventListener(q,s(false))}const pad=$('tPad'),knob=$('tKnob');let from=null;const push=e=>{if(from==null)return;const v=dragSteer(e.clientX-from,90);g.touch=g.touch||{};g.touch.steer=v;knob.style.transform=`translateX(${v*70}px)`},off=()=>{from=null;if(g.touch)g.touch.steer=0;knob.style.transform=''};pad.addEventListener('pointerdown',e=>{e.preventDefault();from=e.clientX;pad.setPointerCapture(e.pointerId);push(e)});pad.addEventListener('pointermove',push);pad.addEventListener('pointerup',off);pad.addEventListener('pointercancel',off);$('tR2').onclick=()=>g.recover();
+  $('tV').onclick=()=>g.cycleView();$('tC').onclick=()=>this.console();$('tP').onclick=()=>g.pause()}
+ sync(){this.sels.forEach(([s,get])=>s.value=get());this.rngs.forEach(f=>f());this.carText();this.presetText();this.setupText();this.keyText();document.body.dataset.touch=this.g.set.touch;const d=this.g.set.drive;$('goOn').hidden=!d;if(d)$('goOnSub').textContent=`${CARS[d.car].name}, ${d.km.toFixed(1)} km in`;$('total').textContent=this.g.set.km>=1?`${Math.round(this.g.set.km).toLocaleString()} km driven so far`:''}
+ /** the car being looked at: in the showroom, the one in the middle */
+ get car(){return this.g.garage?this.g.room.id:this.g.set.car}
+ carText(){const g=this.g,C=CARS[this.car]||CARS.sedan;$('cName').textContent=C.name;$('cKind').textContent=C.kind;$('ride').textContent='Your car: '+C.name;for(const b of $('cars').children)b.setAttribute('aria-pressed',b.dataset.car==this.car);$('cFacts').textContent=this.facts(this.car);const b=(id,v)=>$(id).style.width=clamp(v*100,6,100)+'%';const S=presetSetup(setupFor(this.car,g.set.setups),g.set.preset);b('b1',S.top/80);b('b2',Math.sqrt(S.power/250));b('b3',(S.grip-.6)/.7);b('b4',(S.brakes-5)/8);[...$('paints').children].forEach((x,i)=>x.setAttribute('aria-pressed',i==g.set.paint))}
  // ---------- settings: tabs, driving help, car setup, controls ----------
  buildTabs(){
   this.tabs=[['drive','Driving'],['setup','Car setup'],['controls','Controls'],['trip','Trip'],['screen','Screen and sound'],['credits','Credits']];
@@ -36,32 +43,32 @@ export class UI{
  }
  tab(id){this.at=id;this.waiting=null;for(const [k] of this.tabs){$('tab-'+k).hidden=k!=id;$('go-tab-'+k).setAttribute('aria-selected',k==id)}$('settings').scrollTop=0;this.keyText()}
  nextTab(d){if($('settings').hidden)return;const i=this.tabs.findIndex(t=>t[0]==this.at);this.tab(this.tabs[(i+d+this.tabs.length)%this.tabs.length][0]);$('go-tab-'+this.at).focus()}
- buildFeels(){
-  this.feels=[['Relaxed','The car keeps its lane and follows the road.',{steerHelp:1,curveHelp:.85,assist:true}],['Balanced','You steer, the car tidies up after you.',{steerHelp:1,curveHelp:.7,assist:false}],['Raw','Your hands only. The tail can step out.',{steerHelp:.15,curveHelp:.2,assist:false}]];
-  for(const [name,line,v] of this.feels){const b=el('button',0,name);b.append(el('small',0,line));b.onclick=()=>{Object.assign(this.g.set,v);this.g.useDriving();this.g.save();this.sync()};$('feels').append(b)}
+ /** The same preset buttons in the settings, the showroom and the pause menu. */
+ buildPresets(){
+  for(const box of document.querySelectorAll('[data-presets]'))for(const [id,p] of Object.entries(PRESETS)){const b=el('button',0,p.name);b.dataset.preset=id;if(box.dataset.presets=='full')b.append(el('small',0,p.note));else b.title=p.note;b.onclick=()=>{this.g.usePreset(id);this.sync()};box.append(b)}
  }
- feelText(){[...$('feels').children].forEach((b,i)=>b.setAttribute('aria-pressed',Object.entries(this.feels[i][2]).every(([k,v])=>this.g.set[k]===v)))}
+ presetText(){const now=this.g.set.preset;for(const b of document.querySelectorAll('[data-preset]'))b.setAttribute('aria-pressed',b.dataset.preset==now);$('presetNote').textContent=now=='own'?'You are using your own mix.':'Change anything below and it becomes your own mix.'}
  buildSetup(){
   const g=this.g;this.sliders={};
   for(const [k,s] of Object.entries(SETUP)){
    const l=el('label',0,s.name+' '),o=el('output'),i=el('input'),e=el('span','ends');
    Object.assign(i,{type:'range',min:s.min,max:s.max,step:s.step});
    e.append(el('span',0,s.low),el('span',0,s.high));l.append(o,i,e);$('suGrid').append(l);
-   i.oninput=()=>{const car=g.set.car,mine=g.set.setups[car]||(g.set.setups[car]={});mine[k]=+i.value;if(Math.abs(mine[k]-DRIVE[car][k])<s.step*.6)delete mine[k];if(!Object.keys(mine).length)delete g.set.setups[car];g.useDriving();this.setupText()};
+   i.oninput=()=>{const car=this.car,mine=g.set.setups[car]||(g.set.setups[car]={});mine[k]=+i.value;if(Math.abs(mine[k]-DRIVE[car][k])<s.step*.6)delete mine[k];if(!Object.keys(mine).length)delete g.set.setups[car];g.useDriving();this.setupText()};
    i.onchange=()=>g.save();
    this.sliders[k]={l,o,i,s};
   }
-  $('suReset').onclick=()=>{delete g.set.setups[g.set.car];g.useDriving();g.save();this.setupText()};
+  $('suReset').onclick=()=>{delete g.set.setups[this.car];g.useDriving();g.save();this.setupText()};
  }
  setupText(){
   const g=this.g;if(!this.sliders||!g.set)return;
-  const car=g.set.car,now=setupFor(car,g.set.setups),own=DRIVE[car];
+  const car=this.car,now=setupFor(car,g.set.setups),own=DRIVE[car];
   for(const [k,{l,o,i,s}] of Object.entries(this.sliders)){i.value=now[k];const d=now[k]-own[k];o.textContent=Math.abs(d)<s.step*.6?'Factory':k=='balance'?(d>0?'More tail':'More nose'):(d>0?'+':'−')+Math.round(Math.abs(d)/own[k]*100)+'%';l.toggleAttribute('data-changed',Math.abs(d)>=s.step*.6)}
   $('suFacts').textContent=`${CARS[car].name}. ${this.facts(car)}`;$('suReset').disabled=!g.set.setups[car];
  }
  /** Drives the car on paper, so the numbers always match the setup. */
  facts(car){
-  const g=this.g,setup=setupFor(car,g.set.setups),mph=g.set.unit=='mph',k=mph?2.23694:3.6,goal=(mph?60:100)/k,dt=1/60,none={thr:0,brk:0,steer:0,hand:false},road={grip:1,curve:0,slope:0};
+  const g=this.g,setup=presetSetup(setupFor(car,g.set.setups),g.set.preset),mph=g.set.unit=='mph',k=mph?2.23694:3.6,goal=(mph?60:100)/k,dt=1/60,none={thr:0,brk:0,steer:0,hand:false},road={grip:1,curve:0,slope:0};
   let d=newDrive(car,0),t=0;while(d.v<goal&&t<60){stepDrive(d,{...none,thr:1},road,setup,{},dt);t+=dt}
   const up=t;d=newDrive(car,goal);for(t=0;d.v>.1&&t<30;t+=dt)stepDrive(d,{...none,brk:1},road,setup,{},dt);
   const stop=mph?Math.round(d.s*3.281)+' ft':Math.round(d.s)+' m',drives={Front:'Front-wheel drive',Rear:'Rear-wheel drive',All:'All-wheel drive'}[DRIVE[car].drive];
@@ -74,13 +81,14 @@ export class UI{
    const b=el('button',0,name),k=el('kbd');b.append(k);b.disabled=id=='pause';b.onclick=()=>{this.waiting=id;this.keyText()};box.append(b);this.keyBtns[id]={b,k};
   }
   $('keys').append(...Object.values(groups));
+  for(const [id,l] of Object.entries(LAYOUTS)){const b=el('button',0,l.name);b.dataset.layout=id;b.append(el('small',0,l.note));b.onclick=()=>{this.waiting=null;this.g.set.keys={...l.keys};this.g.save();this.keyText()};$('layouts').append(b)}
   $('keyReset').onclick=()=>{this.waiting=null;Object.assign(this.g.set,{keys:defaultKeys(),dead:.12,stick:1.6,rumble:.6});this.g.save();this.sync()};
  }
  keyText(note){
-  if(!this.keyBtns||!this.g.set)return;const keys=this.g.set.keys;
+  if(!this.keyBtns||!this.g.set)return;const keys=this.g.set.keys,lay=layoutOf(keys);for(const b of $('layouts').children)b.setAttribute('aria-pressed',b.dataset.layout==lay);
   for(const [id,{b,k}] of Object.entries(this.keyBtns)){k.textContent=this.waiting==id?'Press a key':keyName(keys[id]||'');b.classList.toggle('wait',this.waiting==id)}
   $('keyHelp').textContent=this.waiting?`Press the new key for “${ACTIONS[this.waiting][0]}”, or Esc to leave it.`:note||'Choose an action, then press its new key. Arrow keys also drive.';
-  const show=[['go','left','brake','right'],'hand','view',['lookLeft','lookRight','lookBack'],'console',['nextStation','prevStation'],'lights','wipers','horn','photo','debug'];
+  const show=[['go','left','brake','right'],'hand','view',['lookLeft','lookRight','lookBack'],'recover','autodrive','preset','console',['nextStation','prevStation'],'nextTrack','lights','horn','photo'];
   $('keyList').replaceChildren(...show.flatMap(a=>{const ids=[].concat(a),dt=el('dt'),name={go:'Drive and steer',lookLeft:'Look around',nextStation:'Change station'}[ids[0]]||ACTIONS[ids[0]][0];ids.forEach(i=>dt.append(el('kbd',0,keyName(keys[i]||'')),' '));return[dt,el('dd',0,name)]}));
  }
  /** While a new key is awaited, the next key press belongs to it. */
@@ -107,7 +115,7 @@ export class UI{
    return;
   }
   e.preventDefault?.();
-  const all=[...p.querySelectorAll('button:not(:disabled),select,input,a')].filter(q=>q.offsetParent),mid=q=>{const b=q.getBoundingClientRect();return[dir[1]?b.left:b.left+Math.min(b.width/2,120),b.top+b.height/2]};
+  const all=[...p.querySelectorAll('button:not(:disabled),select,input,a')].filter(q=>q.getClientRects().length),mid=q=>{const b=q.getBoundingClientRect();return[dir[1]?b.left:b.left+Math.min(b.width/2,120),b.top+b.height/2]};
   if(!p.contains(now)||!all.includes(now)){(p.querySelector('.main')||all[0])?.focus();return}
   const [x,y]=mid(now);let best=null,least=1e9;
   for(const q of all){if(q==now)continue;const [a,b]=mid(q),along=(a-x)*dir[0]+(b-y)*dir[1],off=Math.abs((a-x)*dir[1])+Math.abs((b-y)*dir[0]);if(along<6)continue;const cost=along+off*(dir[1]?.6:3);if(cost<least){least=cost;best=q}}
@@ -115,12 +123,27 @@ export class UI{
  }
  press(){const p=this.panel(),q=document.activeElement;if(!p)return;if(!p.contains(q)){(p.querySelector('.main')||p.querySelector('button')).focus();return}q.click()}
  /** Escape, Start or B: one step back, or pause while driving. */
- back(onlyBack){const g=this.g;if(!$('settings').hidden)this.settings(false);else if(!$('garage').hidden)this.garage(false);else if(g.mode!='menu'&&!g.over&&!(onlyBack&&!g.paused))g.pause()}
+ back(onlyBack){const g=this.g;if(!$('settings').hidden)this.settings(false);else if(!$('garage').hidden){if(g.room?.inside){g.room.show('front');this.lookText('front')}else this.garage(false)}else if(g.mode!='menu'&&!g.over&&!(onlyBack&&!g.paused))g.pause()}
  show(id){for(const k of['menu','garage','settings','pause','finish'])$(k).hidden=k!==id;document.body.dataset.ui=id||'game'}
- menu(){this.sync();this.g.garage=false;this.show('menu');$('hud').dataset.mode='menu';$('drawer').classList.remove('open')}
- garage(on){this.g.garage=on;this.carText();this.show(on?'garage':'menu')}
- settings(on,tab){if(on){this.from=!$('garage').hidden?'garage':this.g.mode=='menu'?'menu':'pause';this.sync();this.tab(tab||this.at)}this.waiting=null;this.show(on?'settings':this.from||'menu');if(!on)this.carText()}
- enter(m){this.show(null);$('hud').dataset.mode=m;const tc=matchMedia('(pointer:coarse)').matches;this.tips={journey:tc?'Hold Go to pull away. Drag to look around, tap the dash to use it.':(k=>`${k('go')} and ${k('brake')} to drive, ${k('left')} and ${k('right')} to steer. Drag to look around, ${k('console')} for the console.`)(a=>keyName(this.g.set.keys[a])),arcade:'Reach each tunnel before the clock runs out. Nothing here takes points away.',trance:'Sit back. Touch the wheel at any time to take over.'}[m];this.toast(this.tips,6);document.activeElement&&document.activeElement.blur()}
+ menu(){this.sync();this.show('menu');$('hud').dataset.mode='menu';$('drawer').classList.remove('open')}
+ settingsOpen(){return !$('settings').hidden}
+ async garage(on){
+  const g=this.g;
+  if(on){this.back_=g.mode=='menu'?'menu':'pause';this.carText();this.presetText();this.show('garage');$('gGo').textContent=g.mode=='menu'?'Drive it':'Back to the road';this.lookText('front');await g.openGarage();this.carText()}
+  else{if(this.closing)return;this.closing=true;try{await g.closeGarage()}catch{this.toast('That car did not load, so you keep the old one.',4)}finally{this.closing=false}this.show(this.back_||'menu');this.sync()}
+ }
+ /** Walks to the next car in the showroom, or swaps the car from the setup tab. */
+ async stepCar(d){
+  const g=this.g,ids=Object.keys(CARS);
+  if(g.garage){g.room.step(d);this.newCar();return}
+  if(this.busy)return;this.busy=true;
+  try{await g.car(ids[(ids.indexOf(g.set.car)+d+ids.length)%ids.length])}catch{this.toast('That car did not load. Try again.')}finally{this.busy=false}
+  this.carText();this.setupText();
+ }
+ newCar(){if($('looks').querySelector('[data-look=inside]').getAttribute('aria-pressed')=='true')this.lookText('front');this.carText();this.setupText();document.querySelector(`#cars [data-car=${this.car}]`).scrollIntoView({block:'nearest',inline:'center'})}
+ lookText(id){for(const b of $('looks').children)b.setAttribute('aria-pressed',b.dataset.look==id)}
+ settings(on,tab){if(on){this.from=this.g.garage?'garage':this.g.mode=='menu'?'menu':'pause';this.sync();this.tab(tab||this.at)}this.waiting=null;this.show(on?'settings':this.from||'menu');if(!on)this.carText()}
+ enter(m){this.show(null);$('hud').dataset.mode=m;const tc=matchMedia('(pointer:coarse)').matches;this.tips={journey:tc?'Hold Go to pull away. Drag to look around, tap the dash to use it.':(k=>`${k('go')} and ${k('brake')} to drive, ${k('left')} and ${k('right')} to steer. ${k('recover')} puts you back on the road, ${k('autodrive')} lets the car drive.`)(a=>keyName(this.g.set.keys[a])),arcade:'Reach each tunnel before the clock runs out. Nothing here takes points away.',trance:'Sit back. Touch the wheel at any time to take over.'}[m];this.toast(this.tips,6);document.activeElement&&document.activeElement.blur()}
  pause(on){this.show(on?'pause':null)}
  finish(){$('fScore').textContent=Math.round(this.g.score).toLocaleString();$('fStage').textContent=this.g.stage;$('fDist').textContent=(this.g.player.odo/1000).toFixed(1)+' km';this.show('finish')}
  view(v){document.body.dataset.view=v}

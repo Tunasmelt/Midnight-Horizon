@@ -1,5 +1,5 @@
 // The player's car: driving model, collisions, working cockpit, and every camera.
-import * as THREE from 'three';import {G,ROAD,bend,clamp,lerp,damp,sstep,mod,slopeX,slopeY,curvature,prog,BEND_GLSL} from './core.js';import {newDrive,stepDrive,setupFor,axleTurn,wheelTurn} from './drive.js';import {between,follow} from './motion.js';
+import * as THREE from 'three';import {G,ROAD,bend,clamp,lerp,damp,sstep,mod,slopeX,slopeY,curvature,prog,BEND_GLSL} from './core.js';import {newDrive,stepDrive,setupFor,axleTurn,wheelTurn} from './drive.js';import {presetSetup} from './presets.js';import {between,follow} from './motion.js';
 export const CARS={
  sedan:{name:'Meridian 80',kind:'Midsize sedan, 1984',mass:1.3,paint:[.36,.33,.27],trim:[1.75,1.45,1.15],eng:[4,46,.5],style:'classic',eye:[0,.285,.50],dash:'#ffb35c'},
  wagon:{name:'Overland Estate',kind:'Family wagon, 1983',mass:1.5,paint:[.03,.14,.17],trim:[1.5,1.3,1.1],eng:[6,40,.55],style:'classic',eye:[0,.285,.50],dash:'#9fe08a'},
@@ -111,7 +111,7 @@ export class Player{
   // exhaust, hot-spots for clicking
   m.eye=V(st[0]+C.eye[0],st[1]+C.eye[1],st[2]+C.eye[2]);if(m.eye.y>gl.y1-.02)m.eye.y=gl.y1-.02}
  findMirror(m,s){const X=m.M.dim[0]/2-.17,lo=[9,9,9],hi=[-9,-9,-9];let n=0;for(const q of m.ext){const P=q.geometry.getAttribute('position');for(let i=0;i<P.count;i++){const x=P.getX(i)*s,y=P.getY(i),z=P.getZ(i);if(x>X&&y>m.gl.y0-.1&&y<m.gl.y1&&z>-1.3&&z<.25){n++;const v=[P.getX(i),y,z];for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],v[k]);hi[k]=Math.max(hi[k],v[k])}}}}return n>6&&hi[2]-lo[2]<.5?{lo,hi}:null}
- async use(id,paint=null){const m=await this.load(id);if(this.m){this.body.remove(this.m.grp);this.chassis.remove(this.m.under);this.w.scene.remove(this.m.shadow)}this.m=m;this.id=id;this.body.add(m.grp);this.chassis.add(m.under);this.w.scene.add(m.shadow);this.C=m.C;this.d=newDrive(id,this.v||0);this.useSetup();this.len=m.M.len;this.wid=m.M.dim[0]>2.1&&id!='hauler'?2:m.M.dim[0]*.94;this.recolor(m,paint);this.paintC=paint;this.uDirty=true;this.dirty=3;this.setView(this.view||'cockpit');return m}
+ async use(id,paint=null){const m=await this.load(id);if(this.m){this.body.remove(this.m.grp);this.chassis.remove(this.m.under);this.w.scene.remove(this.m.shadow)}this.m=m;this.id=id;this.body.add(m.grp);this.chassis.add(m.under);this.w.scene.add(m.shadow);this.C=m.C;this.d=newDrive(id,this.v||0);this.was=null;this.useSetup();this.len=m.M.len;this.wid=m.M.dim[0]>2.1&&id!='hauler'?2:m.M.dim[0]*.94;this.recolor(m,paint);this.paintC=paint;this.uDirty=true;this.dirty=3;this.setView(this.view||'cockpit');return m}
  setView(v){this.view=v;this.uDirty=true;this.t0=1;const m=this.m;if(!m)return;const inside=v=='cockpit';m.wsMesh.material=inside?m.wsIn:m.wsOut;m.wsMesh.renderOrder=inside?-5:3;for(const g of m.glass){g.opacity=inside?.13:.5;g.envMapIntensity=inside?.35:1.4}m.ck.visible=true;m.grp.visible=true}
  place(s,lane,v=24){this.s=s;this.lat=ROAD.laneX(clamp(lane,0,ROAD.n-1));this.v=v;this.set=v;this.yaw=this.vx=this.steer=0;this.a=0;this.d=newDrive(this.id||'sedan',v);this.was=null}
  /** Remember where everything was before a step, draw between then and now, then put the real numbers back. */
@@ -124,7 +124,7 @@ export class Player{
   for(const k of SEEN_D){R['d_'+k]=this.d[k];this.d[k]=between(w['d_'+k],this.d[k],part)}
  }
  hide(){const R=this.real;if(!R)return;this.real=null;for(const k of SEEN)this[k]=R[k];for(const k of SEEN_D)this.d[k]=R['d_'+k]}
- useSetup(){this.setup=setupFor(this.id,this.setups)}
+ useSetup(){this.setup=presetSetup(setupFor(this.id,this.setups),this.preset)}
  emit(type,o){this.events.push({type,...o})}
  /** one fixed step */
  step(dt,inp,grip,route){
@@ -175,7 +175,7 @@ export class Player{
  dialFace(x,F,col,A,cx,cy,r,lo,hi,_,step,lab,red){
   const g=x.createRadialGradient(cx,cy,r*.2,cx,cy,r);g.addColorStop(0,'#15171a');g.addColorStop(1,'#0a0b0d');x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.lineWidth=5;x.strokeStyle='#7b7f84';x.stroke();
   if(red){x.strokeStyle='#d8341f';x.lineWidth=9;x.beginPath();x.arc(cx,cy,r*.9,A(red,lo,hi),Math.PI*2.22);x.stroke()}
-  for(let v=lo;v<=hi;v+=step/2){const a=A(v,lo,hi),big=Math.abs(v/step-Math.round(v/step))<.01;x.strokeStyle=col;x.lineWidth=big?5:2.5;x.beginPath();x.moveTo(cx+Math.cos(a)*r*(big?.80:.86),cy+Math.sin(a)*r*(big?.80:.86));x.lineTo(cx+Math.cos(a)*r*.93,cy+Math.sin(a)*r*.93);x.stroke();if(big){x.fillStyle=col;x.font=`600 ${r*.17}px `+F;x.textAlign='center';x.fillText(Math.round(v),cx+Math.cos(a)*r*.62,cy+Math.sin(a)*r*.62)}}
+  for(let v=lo;v<=hi;v+=step/2){const a=A(v,lo,hi),big=Math.abs(v/step-Math.round(v/step))<.01;x.strokeStyle=col;x.lineWidth=big?5:2.5;x.beginPath();x.moveTo(cx+Math.cos(a)*r*(big?.80:.86),cy+Math.sin(a)*r*(big?.80:.86));x.lineTo(cx+Math.cos(a)*r*.93,cy+Math.sin(a)*r*.93);x.stroke();if(big){x.fillStyle=col;x.font=`600 ${r*(v>99?.135:.17)}px `+F;x.textAlign='center';x.fillText(Math.round(v),cx+Math.cos(a)*r*.62,cy+Math.sin(a)*r*.62)}}
   x.textAlign='center';x.fillStyle='rgba(255,255,255,.55)';x.font=`500 ${r*.13}px `+F;x.fillText(lab,cx,cy+r*.36)}
  drawGauges(st){const {x,w,h,t}=this.gc,col=this.C.dash,style=this.gaugeStyle();const sp=this.speedText(),mx=this.unit=='mph'?140:220;x.setTransform(1,0,0,1,0,0);x.textBaseline='middle';
   const F='"Segoe UI","Helvetica Neue",Arial,sans-serif';const tell=(X,Y,on,c,s)=>{x.fillStyle=on?c:'rgba(255,255,255,.07)';x.font='700 26px '+F;x.textAlign='center';x.fillText(s,X,Y)};

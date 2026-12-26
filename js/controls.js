@@ -7,27 +7,32 @@ export const ACTIONS = {
   right: ['Steer right', 'Driving', 'KeyD'],
   hand: ['Handbrake', 'Driving', 'Space'],
   horn: ['Horn', 'Driving', 'KeyH'],
-  view: ['Change view', 'Looking', 'KeyC'],
+  recover: ['Back on the road', 'Driving', 'KeyR'],
+  autodrive: ['Drive by itself', 'Driving', 'KeyT'],
+  preset: ['Next driving preset', 'Driving', 'KeyY'],
+  view: ['Change view', 'Looking', 'KeyV'],
   lookLeft: ['Look left', 'Looking', 'KeyQ'],
   lookRight: ['Look right', 'Looking', 'KeyE'],
-  lookBack: ['Look back', 'Looking', 'KeyX'],
+  lookBack: ['Look back', 'Looking', 'KeyC'],
   photo: ['Hide everything', 'Looking', 'KeyP'],
   console: ['Car console', 'Car', 'Tab'],
   lights: ['Headlights', 'Car', 'KeyL'],
   hazard: ['Hazard lights', 'Car', 'KeyK'],
-  blinkLeft: ['Left indicator', 'Car', 'Comma'],
-  blinkRight: ['Right indicator', 'Car', 'Period'],
+  blinkLeft: ['Left indicator', 'Car', 'KeyZ'],
+  blinkRight: ['Right indicator', 'Car', 'KeyX'],
   wipers: ['Wipers', 'Car', 'KeyF'],
   defog: ['Defog', 'Car', 'KeyB'],
-  nextStation: ['Next station', 'Radio', 'KeyR'],
-  prevStation: ['Previous station', 'Radio', 'KeyT'],
+  nextTrack: ['Next track', 'Radio', 'KeyN'],
+  nextStation: ['Next station', 'Radio', 'Period'],
+  prevStation: ['Previous station', 'Radio', 'Comma'],
   radio: ['Radio on or off', 'Radio', 'KeyM'],
-  louder: ['Louder', 'Radio', 'BracketRight'],
-  quieter: ['Quieter', 'Radio', 'BracketLeft'],
+  louder: ['Louder', 'Radio', 'Equal'],
+  quieter: ['Quieter', 'Radio', 'Minus'],
   modern: ['Modern', 'Art style', 'Digit1'],
   soft: ['Soft pixels', 'Art style', 'Digit2'],
   ps2: ['PS2', 'Art style', 'Digit3'],
   sixteen: ['16-bit', 'Art style', 'Digit4'],
+  fullscreen: ['Full screen', 'Game', 'KeyO'],
   debug: ['Debug menu', 'Game', 'F2'],
   pause: ['Pause', 'Game', 'Escape'],
 };
@@ -67,3 +72,25 @@ export function shapeStick(x, dead, curve) {
 
 const NAMES = { Space: 'Space', Tab: 'Tab', Escape: 'Esc', Comma: ',', Period: '.', BracketLeft: '[', BracketRight: ']', Backquote: '`', Slash: '/', Semicolon: ';', Quote: "'", Minus: '-', Equal: '=', Backslash: '\\', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', ShiftLeft: 'Left Shift', ShiftRight: 'Right Shift', Enter: 'Enter', Backspace: 'Backspace' };
 export const keyName = code => NAMES[code] || code.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ');
+
+/** Ready-made sets of keys. Modern is what a new player gets. */
+export const LAYOUTS = {
+  modern: { name: 'Modern', note: 'Everything within reach of W A S D', keys: defaultKeys() },
+  classic: { name: 'Classic', note: 'The keys from the first version', keys: { ...defaultKeys(), view: 'KeyC', lookBack: 'KeyX', blinkLeft: 'Comma', blinkRight: 'Period', nextStation: 'KeyR', prevStation: 'KeyT', louder: 'BracketRight', quieter: 'BracketLeft', recover: 'KeyG', autodrive: 'KeyY', preset: 'KeyU' } },
+  left: { name: 'Right hand on the arrows', note: 'Drive with the arrow keys, everything else around them', keys: { ...defaultKeys(), go: 'ArrowUp', brake: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', hand: 'ShiftRight', horn: 'Enter', recover: 'Backspace', view: 'Slash', lookLeft: 'Semicolon', lookRight: 'Quote', lookBack: 'KeyL', lights: 'KeyJ', blinkLeft: 'BracketLeft', blinkRight: 'BracketRight', autodrive: 'KeyU', preset: 'KeyI' } },
+};
+/** The layout these keys match, or null when the player has made their own. */
+export const layoutOf = keys => Object.keys(LAYOUTS).find(id => Object.keys(ACTIONS).every(a => LAYOUTS[id].keys[a] === keys[a])) || null;
+
+/** The last drive, or null if anything in it is damaged. */
+export function loadDrive(d, { modes, cars }) {
+  if (!d || typeof d !== 'object' || !modes.includes(d.mode) || !cars.includes(d.car)) return null;
+  const ok = v => Number.isFinite(v) && v >= 0;
+  return ok(d.s) && ok(d.lane) && ok(d.km) ? { mode: d.mode, car: d.car, s: d.s, lane: d.lane, km: d.km } : null;
+}
+
+/** A thumb dragged sideways, as steering. Gentle near the middle, full at `reach` pixels. */
+export function dragSteer(dx, reach) {
+  const x = Math.min(1, Math.abs(dx) / reach);
+  return x ? Math.sign(dx) * x ** 1.35 : 0;
+}

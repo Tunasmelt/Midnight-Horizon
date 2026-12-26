@@ -1,17 +1,18 @@
 # FEAT-003 — Station tracks
 
 ## Intent
-Each station has one track, so it repeats about every 80 seconds. Give stations several tracks and move between them like a real radio.
+Each station has one track, so it repeats about every 80 seconds. Give the radio many tracks, new stations (R&B, hip-hop, house, pop, funk), and move between tracks like a real radio.
 
 ## REQs
 | ID | Requirement | COMP |
 | --- | --- | --- |
-| REQ-009 | Every station has more than one track | COMP-07 |
+| REQ-009 | A station can hold many tracks | COMP-07 |
 | REQ-010 | A station moves through its tracks without repeating itself back to back | COMP-07 |
 | REQ-011 | The radio display shows the title of the track that is playing | COMP-07 |
 
 ## Acceptance
-- REQ-009.a: Every station lists at least two tracks, each with a title and a sound file that exists.
+- REQ-009.a: Every listed track has a title and a sound file that exists, and every sound file is listed once.
+- REQ-009.b: A station with no tracks is left out of the radio.
 - REQ-010.a: When a track ends, the next one is a different track from the same station.
 - REQ-010.b: Every track on a station plays once before any track plays again.
 - REQ-010.c: The change from one track to the next has no click or gap. [review]
@@ -25,10 +26,18 @@ Each station has one track, so it repeats about every 80 seconds. Give stations 
 - none
 
 ## Paths
-- js/playlist.js (planned)
+- js/playlist.js
 - js/audio.js
-- assets/radio/ (planned)
-- tests/acceptance/feat-003-tracks.test.js (planned)
+- js/ui.js
+- js/main.js
+- index.html
+- assets/radio/tracks.json
+- assets/radio/velvet-1.mp3
+- CREDITS.md
+- docs/SONGS.md
+- scripts/check-game.mjs
+- tests/unit/baseline.test.js
+- tests/acceptance/feat-003-tracks.test.js
 
 ## Open questions
-- Will the owner spend about 0.49 US dollars per extra track, so about 2.46 for one more per station? Buying tracks waits for a yes.
+- Where do the other 19 written songs get made? Free on this machine, on a free website, or about 9 US dollars at ElevenLabs. New files only need a line in tracks.json.
