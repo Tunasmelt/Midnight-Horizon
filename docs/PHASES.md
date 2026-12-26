@@ -9,14 +9,15 @@ Phases hold milestones, and each milestone maps to requirements. A phase closes 
 | Phase | Goal | Features | Status |
 | --- | --- | --- | --- |
 | 0 | Playable baseline | none (ADR-006) | built |
-| 1 | Know how fast it runs | FEAT-001 | next |
-| 2 | Finish the look | FEAT-002 | waits for Phase 1 numbers |
+| 1 | Drives and looks like a finished game | FEAT-005, FEAT-006 | in progress |
+| 1b | Know how fast it runs | FEAT-001 | next |
+| 2 | Finish the look | FEAT-002 | waits for Phase 1b numbers |
 | 3 | More music | FEAT-003 | waits for a spending decision |
 | 4 | Let others play | FEAT-004 | waits for a hosting decision |
 
 ## Every gate runs
 1. `npm test`: all green
-2. `npm run test:game`: 23/23 edge cases, 30 scenes, 0 errors
+2. `npm run test:game`: 23/23 edge cases, all wheels square, wiring good, 30 scenes, 0 errors
 3. `node .claude/harness/harness.mjs regress`
 4. The phase's line in `docs/SECURITY.md`
 
@@ -29,12 +30,25 @@ Phases hold milestones, and each milestone maps to requirements. A phase closes 
 
 Still open from this phase: nobody has yet measured it on a real graphics card or listened to the radio in the game.
 
-## Phase 1: know how fast it runs
+## Phase 1: drives and looks like a finished game
+Added 2026-12-26 at the owner's request, ahead of the benchmark.
+
 | Milestone | Covers |
 | --- | --- |
-| M1.1 Frame times are summarised correctly | REQ-001 |
-| M1.2 A benchmark run can be started from the debug menu | REQ-002 |
-| M1.3 The owner runs it on the RTX 4050 and records the result here | REQ-003 |
+| M1.1 Wheels fixed | REQ-015 |
+| M1.2 A driving model per car | REQ-016, REQ-017 |
+| M1.3 Car setup screen | REQ-018 |
+| M1.4 Controls that can be changed | REQ-019 |
+| M1.5 HUD, menu and logo | REQ-020 to REQ-022 |
+
+Gate: FEAT-005 and FEAT-006 accepted, and the owner has driven every car.
+
+## Phase 1b: know how fast it runs
+| Milestone | Covers |
+| --- | --- |
+| M1b.1 Frame times are summarised correctly | REQ-001 |
+| M1b.2 A benchmark run can be started from the debug menu | REQ-002 |
+| M1b.3 The owner runs it on the RTX 4050 and records the result here | REQ-003 |
 
 Gate: FEAT-001 accepted, and a decision written down: optimise first, or go to Phase 2.
 

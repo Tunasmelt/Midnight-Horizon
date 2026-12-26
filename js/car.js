@@ -1,23 +1,23 @@
 // The player's car: driving model, collisions, working cockpit, and every camera.
-import * as THREE from 'three';import {G,ROAD,bend,clamp,lerp,damp,sstep,mod,slopeX,slopeY,curvature,prog,BEND_GLSL} from './core.js';
+import * as THREE from 'three';import {G,ROAD,bend,clamp,lerp,damp,sstep,mod,slopeX,slopeY,curvature,prog,BEND_GLSL} from './core.js';import {newDrive,stepDrive,setupFor,axleTurn,wheelTurn} from './drive.js';
 export const CARS={
- sedan:{name:'Meridian 80',kind:'Midsize sedan, 1984',vmax:46,acc:3.1,grip:1,mass:1.3,soft:1,paint:[.36,.33,.27],trim:[1.75,1.45,1.15],eng:[4,46,.5],style:'classic',eye:[0,.285,.50],dash:'#ffb35c'},
- wagon:{name:'Overland Estate',kind:'Family wagon, 1983',vmax:44,acc:2.8,grip:.98,mass:1.5,soft:1.2,paint:[.03,.14,.17],trim:[1.5,1.3,1.1],eng:[6,40,.55],style:'classic',eye:[0,.285,.50],dash:'#9fe08a'},
- muscle:{name:'Carrow 429',kind:'Big-block coupe, 1971',vmax:56,acc:5,grip:.93,mass:1.6,soft:1.1,paint:[.45,.05,.02],trim:[1.35,1.25,1.2],eng:[8,34,.95],style:'classic',eye:[0,.31,.50],dash:'#ffe2b0'},
- touring:{name:'Kaido GT',kind:'Touring sedan, 1986',vmax:52,acc:4,grip:1.08,mass:1.2,soft:.8,paint:[.42,.015,.02],trim:[1.4,1.4,1.55],eng:[4,56,.6],style:'digital',eye:[0,.285,.47],dash:'#59e3c2'},
- compact:{name:'Pico 95',kind:'City runabout, 1995',vmax:42,acc:2.9,grip:1.03,mass:1,soft:.9,paint:[.02,.22,.26],trim:[1.5,1.5,1.55],eng:[4,60,.42],style:'classic',eye:[0,.27,.46],dash:'#ff9a4a'},
- cab:{name:'Checker Nightline',kind:'Retired taxi, 1962',vmax:40,acc:2.5,grip:.92,mass:1.7,soft:1.5,paint:null,trim:[1.6,1.3,1.05],eng:[6,36,.6],style:'classic',eye:[0,.29,.52],dash:'#ffd27a'},
- hauler:{name:'Lowland Boxer',kind:'Cab-over delivery truck, 1990',vmax:34,acc:1.7,grip:.9,mass:3.2,soft:1.6,paint:[.62,.6,.56],trim:[1.5,1.45,1.35],eng:[4,28,1],style:'classic',eye:[0,.33,.55],dash:'#ffb35c'},
- concept:{name:'Halcyon One',kind:'Centre-seat concept',vmax:64,acc:6.5,grip:1.15,mass:1.2,soft:.6,paint:[.30,.012,.02],trim:[1,1,1],eng:[0,90,.4],style:'modern',eye:[0,.225,.44],dash:'#ff9d3c'}};
+ sedan:{name:'Meridian 80',kind:'Midsize sedan, 1984',mass:1.3,paint:[.36,.33,.27],trim:[1.75,1.45,1.15],eng:[4,46,.5],style:'classic',eye:[0,.285,.50],dash:'#ffb35c'},
+ wagon:{name:'Overland Estate',kind:'Family wagon, 1983',mass:1.5,paint:[.03,.14,.17],trim:[1.5,1.3,1.1],eng:[6,40,.55],style:'classic',eye:[0,.285,.50],dash:'#9fe08a'},
+ muscle:{name:'Carrow 429',kind:'Big-block coupe, 1971',mass:1.6,paint:[.45,.05,.02],trim:[1.35,1.25,1.2],eng:[8,34,.95],style:'classic',eye:[0,.31,.50],dash:'#ffe2b0'},
+ touring:{name:'Kaido GT',kind:'Touring sedan, 1986',mass:1.2,paint:[.42,.015,.02],trim:[1.4,1.4,1.55],eng:[4,56,.6],style:'digital',eye:[0,.285,.47],dash:'#59e3c2'},
+ compact:{name:'Pico 95',kind:'City runabout, 1995',mass:1,paint:[.02,.22,.26],trim:[1.5,1.5,1.55],eng:[4,60,.42],style:'classic',eye:[0,.27,.46],dash:'#ff9a4a'},
+ cab:{name:'Checker Nightline',kind:'Retired taxi, 1962',mass:1.7,paint:null,trim:[1.6,1.3,1.05],eng:[6,36,.6],style:'classic',eye:[0,.29,.52],dash:'#ffd27a'},
+ hauler:{name:'Lowland Boxer',kind:'Cab-over delivery truck, 1990',mass:3.2,paint:[.62,.6,.56],trim:[1.5,1.45,1.35],eng:[4,28,1],style:'classic',eye:[0,.33,.55],dash:'#ffb35c'},
+ concept:{name:'Halcyon One',kind:'Centre-seat concept',mass:1.2,paint:[.30,.012,.02],trim:[1,1,1],eng:[0,90,.4],style:'modern',eye:[0,.225,.44],dash:'#ff9d3c'}};
 export const PAINTS=[['Factory',null],['Bone',[.7,.66,.56]],['Ink',[.012,.014,.02]],['Oxblood',[.28,.012,.016]],['Petrol',[.012,.13,.16]],['Marigold',[.72,.33,.02]],['Moss',[.07,.13,.05]],['Fog',[.32,.36,.4]],['Rose',[.55,.16,.2]],['Midnight',[.012,.025,.11]]];
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 
 /** mirror glass measured on the models: |x| from, |x| to, y from, y to, z */
 const SIDE={wagon:[.70,.915,.875,1.005,-.405],muscle:[.865,1.02,.88,1.005,-.255],cab:[.87,1.01,1.06,1.18,-.575],hauler:[1.185,1.385,1.455,1.835,-2.275],concept:[.40,.56,.83,.905,-.80]};
 export class Player{
- constructor(world,traffic){this.w=world;this.t=traffic;this.scene=new THREE.Scene;this.root=new THREE.Group;this.scene.add(this.root);this.body=new THREE.Group;this.root.add(this.body);this.models={};
-  Object.assign(this,{dryT:99,s:0,lat:0,v:0,yaw:0,vx:0,steer:0,len:4.9,wid:1.8,odo:0,a:0,thr:0,brk:0,rpm:.2,gear:1,assist:true,cruise:true,ghost:false,topCap:1,hits:0,contact:0,slip:0,trauma:0,vWorld:0,set:0});
-  this.pitch=0;this.roll=0;this.heave=0;this.wheelRot=0;this.events=[];
+ constructor(world,traffic){this.w=world;this.t=traffic;this.scene=new THREE.Scene;this.root=new THREE.Group;this.scene.add(this.root);this.body=new THREE.Group;this.root.add(this.body);this.chassis=new THREE.Group;this.root.add(this.chassis);this.models={};
+  Object.assign(this,{dryT:99,s:0,lat:0,v:0,yaw:0,vx:0,steer:0,len:4.9,wid:1.8,odo:0,a:0,thr:0,brk:0,rpm:.2,gear:1,assist:true,cruise:true,ghost:false,steerHelp:1,curveHelp:.85,setups:{},hits:0,contact:0,slip:0,trauma:0,vWorld:0,set:0});
+  this.pitch=0;this.roll=0;this.heave=0;this.events=[];
   // light rig for the car only: sun with its own tight shadow map, passing street lamps, dash glow
   this.sun=new THREE.DirectionalLight(0xffffff,2);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);const c=this.sun.shadow.camera;c.left=c.bottom=-3.6;c.right=c.top=3.6;c.near=1;c.far=30;this.sun.shadow.bias=-.0008;this.sun.shadow.normalBias=.012;this.root.add(this.sun,this.sun.target);
   this.lamps=[0,1,2].map(()=>{const l=new THREE.PointLight(0xffffff,0,60,1.6);this.root.add(l);return l});this.dashL=new THREE.PointLight(0xffaa66,0,1.6,1.8);this.body.add(this.dashL);this.fill=new THREE.HemisphereLight(0xffffff,0x222222,.05);this.scene.add(this.fill);
@@ -25,7 +25,7 @@ export class Player{
   this.wip={mode:4,tau:99,prev:99,sw:1.2,T:99,active:false};this.cab={temp:21,fan:2,ac:true,mode:'face',defog:false,fogged:0,frost:0,inT:18};this.unit='kmh';this.gauge='auto';this.lights='auto';this.hazard=false;this.blink=0;this.dome=false}
  canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return{c,x:c.getContext('2d'),t,w,h}}
  async load(id){if(this.models[id])return this.models[id];prog.t++;const [g,meta]=await Promise.all([this.w.L.loadAsync(`assets/${id}.glb`),this.meta||(this.meta=fetch('assets/cars.json').then(r=>r.json()))]);prog.n++;prog.cb&&prog.cb(prog.n/prog.t);return this.models[id]=this.assemble(id,g.scene,meta[id])}
- assemble(id,sc,M){const C=CARS[id],grp=new THREE.Group;const mdl={id,M,C,grp,wheels:{},paint:[],tail:[],head:[],blink:[],glass:[],int:[],ext:[]};const ms=[];sc.traverse(o=>{if(o.isMesh)ms.push(o)});
+ assemble(id,sc,M){const C=CARS[id],grp=new THREE.Group;const mdl={id,M,C,grp,under:new THREE.Group,wheels:{},paint:[],tail:[],head:[],blink:[],glass:[],int:[],ext:[]};const ms=[];sc.traverse(o=>{if(o.isMesh)ms.push(o)});
   for(const m of ms){let n=m;while(n&&!(n.userData&&n.userData.name)&&!/¦/.test(n.name))n=n.parent;const name=(n&&(n.userData.name||n.name))||m.name,role=name.split('¦')[0];const src=m.material;let mat;m.updateWorldMatrix(true,false);
    const base=()=>new THREE.MeshStandardMaterial({map:src.map,normalMap:src.normalMap,color:src.color,roughness:src.roughnessMap?1:Math.max(.25,src.roughness),metalness:src.metalnessMap?.8:Math.min(.6,src.metalness),roughnessMap:src.roughnessMap,metalnessMap:src.metalnessMap,side:THREE.DoubleSide,emissive:src.emissive,emissiveMap:src.emissiveMap,emissiveIntensity:.6});
    if(role=='paint'){mat=new THREE.MeshPhysicalMaterial({map:src.map,color:0xffffff,roughness:.42,metalness:.35,clearcoat:1,clearcoatRoughness:.035,side:THREE.DoubleSide,envMapIntensity:1.15});const k=this.meanLum(src.map);const U={uPt:{value:new THREE.Vector4(.5,.5,.5,1)},uMean:{value:k}};mat.userData.U=U;bend(mat,'FLIPY',{key:'paint',noHook:true,uniforms:U,fpars:'uniform vec4 uPt;uniform float uMean;',color:'{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 c=uPt.rgb*clamp(l/uMean,.35,1.7);diffuseColor.rgb=mix(diffuseColor.rgb,c,uPt.a);}'});mdl.paint.push(mat)}
@@ -34,10 +34,10 @@ export class Player{
    else{mat=base();if(role=='int'||role=='steer'){mat.color.setRGB(C.trim[0]*src.color.r,C.trim[1]*src.color.g,C.trim[2]*src.color.b);mat.envMapIntensity=.75;mat.roughness=Math.max(.7,mat.roughness)}
     if(role=='head'||role=='tail'||role=='blink'){mat.emissive.set(role=='head'?0xfff0d0:role=='tail'?0xff1408:0xff7a08);mat.emissiveMap=src.map;mat.emissiveIntensity=0;mdl[role].push(mat)}bend(mat,'FLIPY',{key:'c',noHook:true})}
    const mesh=new THREE.Mesh(m.geometry,mat||new THREE.MeshBasicMaterial);mesh.name=role;mesh.castShadow=role!='glass'&&role!='windshield'&&role!='lens';mesh.receiveShadow=mesh.castShadow;if(role=='windshield')mdl.wsMesh=mesh;
-   if(/^wheel_/.test(role)){const k=role.slice(6);let w=mdl.wheels[k];if(!w){w=mdl.wheels[k]={g:new THREE.Group,sp:new THREE.Group};w.g.position.fromArray(M.wheels[k].c);w.r=M.wheels[k].r;w.g.add(w.sp);grp.add(w.g)}w.sp.add(mesh)}
+   if(/^wheel_/.test(role)){const k=role.slice(6);let w=mdl.wheels[k];if(!w){w=mdl.wheels[k]={g:new THREE.Group,sp:new THREE.Group};w.g.position.fromArray(M.wheels[k].c);w.r=M.wheels[k].r;w.g.add(w.sp);mdl.under.add(w.g)}w.sp.add(mesh)}
    else if(role=='steer'){if(!mdl.steer){mdl.steer=new THREE.Group;mdl.steer.position.fromArray(M.steer);mdl.tilt=new THREE.Group;const tl=Math.atan2(M.steerS[2]-.03,M.steerS[1]);mdl.tilt.rotation.x=-tl;mdl.spin=new THREE.Group;const un=new THREE.Group;un.rotation.x=tl;mdl.steer.add(mdl.tilt);mdl.tilt.add(mdl.spin);mdl.spin.add(un);mdl.un=un;grp.add(mdl.steer)}mdl.un.add(mesh)}
    else{grp.add(mesh);if(role=='int')mdl.int.push(mesh);else mdl.ext.push(mesh)}}
-  if(id=='concept')grp.position.y=-.075;this.fitGlass(mdl);this.cockpit(mdl);
+  this.squareWheels(mdl);if(id=='concept')this.fitTyres(mdl);if(id=='concept')grp.position.y=mdl.under.position.y=-.075;this.fitGlass(mdl);this.cockpit(mdl);
   // stand-in that drops the car's shadow onto the world
   mdl.shadow=new THREE.Group;const sm=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});for(const e of mdl.ext)if(e.castShadow){const q=new THREE.Mesh(e.geometry,sm);q.castShadow=true;q.frustumCulled=false;mdl.shadow.add(q)}
   {const L=M.len,W=Math.min(M.dim[0],2.3)*.82,y=(M.wheels.FL?M.wheels.FL.c[1]:.3)*(id=='hauler'?2:.95);const g=new THREE.BoxGeometry(W*.9,.03,(M.wheels.FL?M.wheels.RL.c[2]-M.wheels.FL.c[2]:L*.6)*.74);g.translate(0,y,0);const a=new THREE.Mesh(g,sm);a.castShadow=true;a.frustumCulled=false;mdl.shadow.add(a);const b=new THREE.Mesh(g,bend(new THREE.MeshStandardMaterial({color:0x060606,roughness:1}),'FLIPY',{key:'c',noHook:true}));b.castShadow=true;if(id!='concept')grp.add(b)}
@@ -49,6 +49,36 @@ export class Player{
   const blk=()=>new THREE.MeshStandardMaterial({color:0x08090b,roughness:.35,metalness:.2,side:THREE.DoubleSide});strip(.75,.835,1.02,.012,blk());strip(.24,.50,.98,.016,blk());
   const lm=new THREE.MeshStandardMaterial({color:0x5a0606,roughness:.25,emissive:0xff1408,emissiveIntensity:0,side:THREE.DoubleSide});m.tail.push(lm);strip(.775,.81,.98,.018,lm)}
  tz(bin,y,x){const a=Math.floor(x/.2)*.2,c=this._tz||(this._tz={});const f=(yy,xx)=>c[yy+'|'+xx.toFixed(1)]??(c[yy+'|'+xx.toFixed(1)]=bin(yy,xx));return lerp(f(y,a),f(y,a+.2),(x-a)/.2)}
+ /** the concept's tyres came as part of the body, with a flat spot. Drop them and fit round ones that turn with the rims. */
+ fitTyres(mdl){
+  const spots=Object.values(mdl.M.wheels).map(w=>w.c);
+  for(const q of mdl.ext.filter(q=>q.name=='misc')){
+   const P=q.geometry.getAttribute('position');
+   let near=0;
+   for(let i=0;i<P.count;i++)if(spots.some(c=>Math.abs(P.getX(i)-c[0])<.32&&Math.hypot(P.getY(i)-c[1],P.getZ(i)-c[2])<.46))near++;
+   if(near/P.count>.97){mdl.grp.remove(q);mdl.ext.splice(mdl.ext.indexOf(q),1)}
+  }
+  const rubber=bend(new THREE.MeshStandardMaterial({color:0x0b0b0c,roughness:.86}),'FLIPY',{key:'c',noHook:true});
+  for(const k in mdl.wheels){
+   const w=mdl.wheels[k],rim=w.r,r=mdl.M.wheels[k].c[1],half=k[0]=='F'?.125:.15;
+   const side=[[rim*.97,half*.86],[rim*1.03,half*.98],[lerp(rim,r,.55),half*1.05],[r*.975,half*.95],[r*.997,half*.78],[r,half*.5],[r,half*.16],[r*.986,half*.13]];
+   const profile=[...side,...side.slice().reverse().map(([a,x])=>[a,-x])].map(([a,x])=>new THREE.Vector2(a,x));
+   const g=new THREE.LatheGeometry(profile,56);g.rotateZ(Math.PI/2);
+   const q=new THREE.Mesh(g,rubber);q.material.side=THREE.DoubleSide;q.castShadow=q.receiveShadow=true;w.sp.add(q);w.r=r;
+  }}
+ /** some front wheels were modelled already steered; square them up or they wobble as they roll. Calipers don't spin. */
+ squareWheels(mdl){
+  for(const k in mdl.wheels){
+   const w=mdl.wheels[k],parts=[...w.sp.children],all=[];
+   for(const q of parts){const P=q.geometry.getAttribute('position');for(let i=0;i<P.count;i++)all.push(P.getX(i),P.getY(i),P.getZ(i))}
+   const by=k[0]=='F'?axleTurn(all):0;
+   for(const q of parts){
+    if(Math.abs(by)>.005)q.geometry.rotateY(by);
+    q.geometry.computeBoundingBox();
+    const c=q.geometry.boundingBox.getCenter(new THREE.Vector3);
+    if(Math.hypot(c.y,c.z)>w.r*.15)w.g.add(q);
+   }
+  }}
  meanLum(t){try{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(t.image,0,0,32,32);const d=x.getImageData(0,0,32,32).data;const l=[];for(let i=0;i<d.length;i+=4)l.push(.3*d[i]+.59*d[i+1]+.11*d[i+2]);l.sort((a,b)=>a-b);return Math.max(.006,Math.pow(l[512]/255,2.2))}catch(e){return .5}}
  recolor(m,p){const c=p||m.C.paint;for(const q of m.paint)q.userData.U.uPt.value.set(...(c||[.5,.5,.5]),c?1:0)}
  /** fit z = a + b*y + c*x^2 to the windscreen so wipers and drops can live on its surface */
@@ -79,41 +109,44 @@ export class Player{
   // exhaust, hot-spots for clicking
   m.eye=V(st[0]+C.eye[0],st[1]+C.eye[1],st[2]+C.eye[2]);if(m.eye.y>gl.y1-.02)m.eye.y=gl.y1-.02}
  findMirror(m,s){const X=m.M.dim[0]/2-.17,lo=[9,9,9],hi=[-9,-9,-9];let n=0;for(const q of m.ext){const P=q.geometry.getAttribute('position');for(let i=0;i<P.count;i++){const x=P.getX(i)*s,y=P.getY(i),z=P.getZ(i);if(x>X&&y>m.gl.y0-.1&&y<m.gl.y1&&z>-1.3&&z<.25){n++;const v=[P.getX(i),y,z];for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],v[k]);hi[k]=Math.max(hi[k],v[k])}}}}return n>6&&hi[2]-lo[2]<.5?{lo,hi}:null}
- async use(id,paint=null){const m=await this.load(id);if(this.m){this.body.remove(this.m.grp);this.w.scene.remove(this.m.shadow)}this.m=m;this.id=id;this.body.add(m.grp);this.w.scene.add(m.shadow);this.C=m.C;this.len=m.M.len;this.wid=m.M.dim[0]>2.1&&id!='hauler'?2:m.M.dim[0]*.94;this.recolor(m,paint);this.paintC=paint;this.uDirty=true;this.dirty=3;this.setView(this.view||'cockpit');return m}
- setView(v){this.view=v;const m=this.m;if(!m)return;const inside=v=='cockpit';m.wsMesh.material=inside?m.wsIn:m.wsOut;m.wsMesh.renderOrder=inside?-5:3;for(const g of m.glass){g.opacity=inside?.13:.5;g.envMapIntensity=inside?.35:1.4}m.ck.visible=true;m.grp.visible=v!='hood'}
- place(s,lane,v=24){this.s=s;this.lat=ROAD.laneX(clamp(lane,0,ROAD.n-1));this.v=v;this.set=v;this.yaw=this.vx=this.steer=0;this.a=0}
+ async use(id,paint=null){const m=await this.load(id);if(this.m){this.body.remove(this.m.grp);this.chassis.remove(this.m.under);this.w.scene.remove(this.m.shadow)}this.m=m;this.id=id;this.body.add(m.grp);this.chassis.add(m.under);this.w.scene.add(m.shadow);this.C=m.C;this.d=newDrive(id,this.v||0);this.useSetup();this.len=m.M.len;this.wid=m.M.dim[0]>2.1&&id!='hauler'?2:m.M.dim[0]*.94;this.recolor(m,paint);this.paintC=paint;this.uDirty=true;this.dirty=3;this.setView(this.view||'cockpit');return m}
+ setView(v){this.view=v;const m=this.m;if(!m)return;const inside=v=='cockpit';m.wsMesh.material=inside?m.wsIn:m.wsOut;m.wsMesh.renderOrder=inside?-5:3;for(const g of m.glass){g.opacity=inside?.13:.5;g.envMapIntensity=inside?.35:1.4}m.ck.visible=true;m.grp.visible=true}
+ place(s,lane,v=24){this.s=s;this.lat=ROAD.laneX(clamp(lane,0,ROAD.n-1));this.v=v;this.set=v;this.yaw=this.vx=this.steer=0;this.a=0;this.d=newDrive(this.id||'sedan',v)}
+ useSetup(){this.setup=setupFor(this.id,this.setups)}
  emit(type,o){this.events.push({type,...o})}
  /** one fixed step */
- step(dt,inp,grip,route){const C=this.C;let {thr,brk,steer,hand}=inp;const vm=C.vmax*this.topCap;
-  this.steer=damp(this.steer,steer,Math.abs(steer)>Math.abs(this.steer)?3.6:5.5,dt);this.thr=damp(this.thr,thr,4,dt);this.brk=damp(this.brk,brk,9,dt);
-  const v0=this.v;let a=0;
-  if(this.v>-.3&&this.thr>.01){a+=C.acc*this.thr*(1-Math.pow(clamp(this.v/vm),2.2))*lerp(.7,1,grip);this.set=this.v}
-  if(this.brk>.01){if(this.v>.35)a-=(8.2*grip)*this.brk;else if(brk>.4&&thr<.1){a-=1.9*(1+this.v/6.5);}this.set=Math.max(0,this.v)}
-  if(hand){a-=this.v>0?5*grip:0;this.set=Math.max(0,this.v)}
-  if(this.v<0&&brk<.1)a+=2.6;
-  if(thr<.02&&brk<.02&&!hand&&this.v>0){if(this.cruise&&this.v>5)a+=clamp((this.set-this.v)*.6,-.6,.6)-.015;else a-=.32+this.v*.011}
-  a-=slopeY(this.s)*9.8*.16*Math.sign(this.v||1);if(this.v>vm)a-=(this.v-vm)*.8;
-  this.v+=a*dt;if(brk>.02&&v0>0&&this.v<0&&v0>.35)this.v=0;if(thr<.02&&brk<.02&&v0<0&&this.v>0)this.v=0;this.v=clamp(this.v,-6.5,90);this.a=damp(this.a,(this.v-v0)/dt,7,dt);
-  // steering: speed-sensitive, eased, with weight. The road's curve pulls you wide unless you (or the assist) hold the lane.
-  const sp=Math.abs(this.v),maxYaw=clamp(.5-.0095*sp,.075,.5)*clamp(sp/4,0,1);let ty=this.steer*maxYaw*Math.sign(this.v||1);const pull=curvature(this.s)*this.v*.42;
-  if(this.assist&&Math.abs(steer)<.04&&sp>6){const li=clamp(Math.round((this.lat-ROAD.laneX(0))/ROAD.lane),0,ROAD.n-1);ty+=clamp((ROAD.laneX(li)-this.lat)*.55/Math.max(sp,8),-.05,.05)}else this.yaw-=pull*dt*(this.assist?.25:1);
-  const rate=lerp(1.3,4.6,grip)*C.grip*(hand&&sp>9?.45:1);this.yaw=damp(this.yaw,ty*(hand&&sp>9?1.9:1),rate,dt);this.slip=damp(this.slip,Math.abs(ty-this.yaw)*sp*(1.2-grip)+(hand&&sp>9?1:0)+(this.brk>.8&&sp>12?(1.05-grip)*2:0),6,dt);
-  const vx=this.v*Math.sin(this.yaw)+this.vx;this.vx*=Math.exp(-dt*3.2);this.lat+=vx*dt;this.s+=this.v*Math.cos(this.yaw)*dt;this.odo+=Math.abs(this.v)*dt;
+ step(dt,inp,grip,route){
+  const C=this.C,d=this.d;
+  // The game and its tests move the car directly, so the model starts each step from the car's own numbers.
+  Object.assign(d,{car:this.id,s:this.s,lat:this.lat,v:this.v,yaw:this.yaw,held:this.set});
+  const lane=clamp(Math.round((this.lat-ROAD.laneX(0))/ROAD.lane),0,ROAD.n-1);
+  let aim=inp.aim;
+  if(aim===undefined&&this.assist&&this.v>6&&!inp.hand)aim=clamp((ROAD.laneX(lane)-this.lat)*.9/Math.max(this.v,8),-.07,.07);
+  // Lane assist follows the road by itself; otherwise curve help decides how much the road turns the car for you.
+  const free=aim!==undefined&&Math.abs(inp.steer)<.04;
+  stepDrive(d,{...inp,aim},{grip,curve:curvature(this.s),slope:slopeY(this.s),cruise:this.cruise},this.setup,{steerHelp:this.steerHelp,curveHelp:free?1:this.curveHelp},dt);
+  Object.assign(this,{s:d.s,lat:d.lat,v:d.v,yaw:d.yaw,set:d.held,steer:d.steer,thr:d.thr,brk:d.brk,gear:d.gear,rpm:d.rpm});
+  this.a=damp(this.a,d.ax,9,dt);
+  this.slip=damp(this.slip,Math.max(0,d.slip-4)*.12+(inp.hand&&this.v>9?1:0)+(d.brk>.8&&this.v>12?(1.05-grip)*2:0),8,dt);
+  const vx=d.v*Math.sin(d.yaw)+d.vy*Math.cos(d.yaw)+this.vx;this.lat+=this.vx*dt;this.vx*=Math.exp(-dt*3.2);this.odo+=Math.abs(d.v)*dt;
   this.contact=Math.max(0,this.contact-dt*4);
   // cars first, barriers last, so nothing is ever pushed through a wall
   if(!this.ghost&&this.t.on)for(let k=0;k<2;k++)for(const c of this.t.cars){if(c.dir<0)continue;const ds=c.s-this.s,dx=c.x-this.lat;const ps=(this.len+c.T.ln)/2*.985-Math.abs(ds),px=(this.wid+c.T.wd)/2-Math.abs(dx);if(ps<=0||px<=0)continue;const mA=C.mass,mB=c.T.id=='t_bus'?6:c.T.id=='t_hauler'?3.2:1.4,tot=mA+mB;
-    if(px<ps*.9){const n=Math.sign(dx)||1;this.lat-=n*px*(mB/tot);c.x+=n*px*(mA/tot);const rv=(vx-(c.vx||0))*n;if(rv>0){const j=rv*1.15;this.vx-=n*j*(mB/tot);c.vx=(c.vx||0)+n*j*(mA/tot);c.hit=Math.max(c.hit,.7);c.spin=(c.spin||0)+n*j*.012;c.blink=0;c.next=null;c.bt=0;this.yaw*=.6;if(k==0&&this.contact<.1)this.emit('car',{f:clamp(rv/4+.15),side:n});this.contact=1}else if(k==0&&this.contact<.05){this.contact=1}}
+    if(px<ps*.9){const n=Math.sign(dx)||1;this.lat-=n*px*(mB/tot);c.x+=n*px*(mA/tot);const rv=(vx-(c.vx||0))*n;if(rv>0){const j=rv*1.15;this.vx-=n*j*(mB/tot);c.vx=(c.vx||0)+n*j*(mA/tot);c.hit=Math.max(c.hit,.7);c.spin=(c.spin||0)+n*j*.012;c.blink=0;c.next=null;c.bt=0;this.yaw*=.6;d.rate*=.3;if(k==0&&this.contact<.1)this.emit('car',{f:clamp(rv/4+.15),side:n});this.contact=1}else if(k==0&&this.contact<.05){this.contact=1}}
     else{const n=Math.sign(ds)||1;this.s-=n*ps*(mB/tot);c.s+=n*ps*(mA/tot);const rv=(this.v-c.v)*n;if(rv>0){const e=1.18,j=rv*e;this.v-=n*j*(mB/tot);c.v=Math.max(0,c.v+n*j*(mA/tot));this.set=Math.max(0,Math.min(this.set,this.v));c.hit=.9;c.spin=(c.spin||0)+(dx>0?1:-1)*rv*.008;c.vx=(c.vx||0)+(dx>0?1:-1)*rv*.05;c.hazard=rv>5||c.hazard;if(k==0)this.emit('car',{f:clamp(rv/14+.1),side:0});this.contact=1}}}
   const lo=ROAD.med+.05+this.wid/2+Math.abs(Math.sin(this.yaw))*this.len*.32,hi=ROAD.half+.05-this.wid/2-Math.abs(Math.sin(this.yaw))*this.len*.32;
-  if(!this.ghost||1){const L=this.lat<lo?-1:this.lat>hi?1:0;if(L){const vn=vx*L;this.lat=L<0?lo:hi;if(vn>0){const f=clamp(vn/7);if(vn>.5)this.emit('wall',{f,side:L});this.vx=-L*vn*.32;this.yaw*=-.22;this.v*=1-clamp(vn*.022,0,.3);this.set=Math.min(this.set,Math.max(this.v,0))}this.v-=Math.sign(this.v)*Math.min(Math.abs(this.v),2.1*dt);this.contact=1;this.scrape=L}else this.scrape=0}
-  // drivetrain feel
-  const G6=[0,9,16,24,33,44,99],g=this.gear;const f=sp/(C.vmax/46);if(C.eng[0]==0){this.gear=1;this.rpm=damp(this.rpm,.12+f/62,8,dt)}else{if(f>G6[g]*1.02&&g<5){this.gear++;this.shift=.28}else if(f<G6[g-1]*.86&&g>1){this.gear--;this.shift=.16}this.shift=Math.max(0,(this.shift||0)-dt);const span=clamp((f-G6[this.gear-1]*.45)/(G6[this.gear]-G6[this.gear-1]*.45));this.rpm=damp(this.rpm,(sp<1?.13+this.thr*.35:.24+.62*span)*(this.shift>0?.82:1),7,dt)}
+  if(!this.ghost||1){const L=this.lat<lo?-1:this.lat>hi?1:0;if(L){const vn=vx*L;this.lat=L<0?lo:hi;if(vn>0){const f=clamp(vn/7);if(vn>.5)this.emit('wall',{f,side:L});this.vx=-L*vn*.32;this.yaw*=-.22;d.rate=0;d.vy=0;this.v*=1-clamp(vn*.022,0,.3);this.set=Math.min(this.set,Math.max(this.v,0))}this.v-=Math.sign(this.v)*Math.min(Math.abs(this.v),2.1*dt);this.contact=1;this.scrape=L}else this.scrape=0}
   this.vWorld=this.v}
  visual(dt,time,st){const m=this.m,C=this.C;if(!m)return;const hd=Math.atan(slopeX(this.s)),pt=Math.atan(slopeY(this.s));this.root.position.set(this.lat,0,0);this.root.rotation.set(0,0,0);this.body.rotation.order='YXZ';this.head=-hd-this.yaw;
-  const sp=Math.abs(this.v);const rough=Math.sin(this.s*1.7)*.35+Math.sin(this.s*.61+2)*.65;this.pitch=damp(this.pitch,clamp(-this.a*.0052,-.03,.035)*C.soft,4.5,dt);this.roll=damp(this.roll,clamp((curvature(this.s)*sp*sp*.012+this.yaw*sp*.011),-.05,.05)*C.soft,3.2,dt);this.heave=rough*.0038*clamp(sp/16)*C.soft+Math.sin(time*31)*.0004*(sp<1?1:0);
-  this.body.position.set(0,this.heave,0);this.body.rotation.set(pt+this.pitch*.8,this.head,this.roll);
+  const sp=Math.abs(this.v);const rough=Math.sin(this.s*1.7)*.35+Math.sin(this.s*.61+2)*.65;const sp_=this.setup.springs,w0=5+4.5*sp_,lean=1/(.45+.75*sp_);
+  // two sprung movements, nose and side, with a little overshoot when the springs are soft
+  const spring=(k,to)=>{const q=this.sus||(this.sus={p:[0,0],r:[0,0]}),n=Math.max(1,Math.ceil(dt*120)),h=dt/n;for(let i=0;i<n;i++){q[k][1]+=((to-q[k][0])*w0*w0-q[k][1]*w0*(.75+.5*sp_))*h;q[k][0]+=q[k][1]*h}return q[k][0]};
+  this.pitch=spring('p',clamp(this.a*.0045*lean,-.05,.045));this.roll=spring('r',clamp((this.d.ay+curvature(this.s)*sp*sp*.5)*.0055*lean,-.08,.08));
+  this.heave=rough*.0038*clamp(sp/16)*lean+Math.sin(time*31)*.0004*(sp<1?1:0);
+  this.body.position.set(0,this.heave,0);this.body.rotation.set(pt+this.pitch*.8,this.head,this.roll);this.chassis.rotation.order='YXZ';this.chassis.rotation.set(pt,this.head,0);
   m.shadow.position.set(this.lat,0,0);m.shadow.rotation.order='YXZ';m.shadow.rotation.set(pt,this.head,0);
-  this.wheelRot-=this.v*dt/(m.wheels.FL?m.wheels.FL.r:.3);const sa=-this.steer*.34*(1-.6*clamp(sp/40));for(const k in m.wheels){const w=m.wheels[k];w.g.rotation.y=k[0]=='F'?sa:0;w.sp.rotation.x=this.wheelRot;w.g.position.y=m.M.wheels[k].c[1]-this.heave}
+  // wheels stand on the road, not on the body, so they stay upright while the body leans
+  const turned=-this.d.wheel*(1+.6*clamp(1-sp/25));for(const k in m.wheels){const w=m.wheels[k];w.turn=((w.turn||0)-wheelTurn(this.v,w.r,dt))%(Math.PI*2);w.g.rotation.y=k[0]=='F'?turned:0;w.sp.rotation.x=w.turn}
   if(m.spin)m.spin.rotation.z=damp(m.spin.rotation.z,-this.steer*(m.id=='concept'?1.3:2.1)-curvature(this.s)*sp*3.2,9,dt);
   // lamps
   const auto=G.uNight.value>.17||G.uFog.value.x>.0014||st.inTun;this.lit=this.lights=='on'||(this.lights=='auto'&&auto);const lit=this.lit?1:0;G.uHead.value.set(this.lat,lit*1.5,Math.sin(this.yaw)-this.steer*.03);for(const q of m.head)q.emissiveIntensity=lit*7;const br=this.brk>.06&&this.v>-.2||st.hand;for(const q of m.tail)q.emissiveIntensity=lit*1.4+(br?6:0);const bl=(this.blink||this.hazard)&&Math.sin(time*9)>0;for(const q of m.blink)q.emissiveIntensity=bl?4:.0;this.braking=br;this.blOn=bl;

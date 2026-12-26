@@ -38,6 +38,11 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | generated tune | Music composed in code, played when a track can't load | track |
 | player car | A car the player can choose | traffic car |
 | traffic car | A car driven by the game | player car, NPC |
+| setup | One player car's adjustable driving values: power, brakes, grip and so on | settings, tuning |
+| assist | Help the player can turn down: steering help, curve help, lane assist | cheat |
+| action | Something the player can do that has a key or button, such as change view | command |
+| HUD | The readouts drawn over the picture while driving | dash, console |
+| console | The pull-up panel for radio, climate, wipers and lights | HUD, menu |
 | edge case test | A check in the debug menu that runs against the live game | acceptance test |
 | benchmark run | A fixed, repeatable drive that measures frame time | edge case test |
 | frame budget | The longest a frame may take: 16.7 ms for 60 fps (proposed) | frame rate |
@@ -47,6 +52,8 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-002 Lighting and rock detail (see docs/features/FEAT-002.md)
 - FEAT-003 Station tracks (see docs/features/FEAT-003.md)
 - FEAT-004 Public release (see docs/features/FEAT-004.md)
+- FEAT-005 Driving feel and car setup (see docs/features/FEAT-005.md)
+- FEAT-006 Controls, HUD, menu and logo (see docs/features/FEAT-006.md)
 
 ## Non-goals
 - Losing points, damage or any other punishment for a collision
