@@ -269,5 +269,10 @@ export function wheelTurn(v, radius, dt) {
   return Math.abs(turned) <= most ? turned : most * Math.sign(turned);
 }
 
-// Stub: written after the acceptance tests are recorded.
-export const clearSpot = () => ({ lat: NaN, move: [] });
+/** The middle of the nearest lane with room for the car. When all are full, the nearest one, and which cars have to make way. */
+export function clearSpot(lat, s, length, lanes, cars) {
+  const near = [...lanes].sort((a, b) => Math.abs(a - lat) - Math.abs(b - lat));
+  const inWay = x => cars.filter(c => Math.abs(c.x - x) < 2.6 && Math.abs(c.s - s) < length + 7);
+  const free = near.find(x => !inWay(x).length);
+  return free === undefined ? { lat: near[0], move: inWay(near[0]) } : { lat: free, move: [] };
+}

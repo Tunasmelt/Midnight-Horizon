@@ -82,6 +82,36 @@ try {
   console.log(`wiring: ${wiring.length ? `${wiring.length} failed` : 'all good'}`);
   failed += wiring.length;
 
+  // Controls, presets, the saved drive, the showroom and the radio, in the running game.
+  const comforts = await page.evaluate(async () => {
+    const g = __g, p = g.player, bad = [], ok = (name, v) => { if (!v) bad.push(name); }, wait = ms => new Promise(f => setTimeout(f, ms));
+    game.scene({ mode: 'journey', place: 'coast', view: 'chase', style: 'modern', s: 2650 });
+    const lane0 = p.lat, power = p.setup.power;
+    g.usePreset('sport'); ok('a preset changes the car', p.setup.power > power && p.steerHelp < 1);
+    g.usePreset('cruise'); ok('and another changes it back', p.setup.power === power && p.assist);
+    p.yaw = 0.6; p.lat += 1.4; g.recover(); game.frame(1 / 60);
+    ok('put back in a lane, pointing ahead', Math.abs(p.yaw) < 0.02 && Math.abs(p.lat - lane0) < 8 && g.traffic.cars.every(c => c.dir < 0 || Math.abs(c.s - p.s) > (c.T.ln + p.len) / 2 || Math.abs(c.x - p.lat) > 1.8));
+    g.autodrive(true); game.advance(0.1); ok('drives by itself', !!g.auto); for (let i = 0; i < 240; i++) game.frame(1 / 60); ok('and keeps moving', p.v > 5);
+    g.keys.left = true; game.frame(1 / 30); g.keys.left = false; ok('steering takes the wheel back', !g.auto);
+    p.odo = 5200; g.keepTest = true; g.keepDrive(); const at = p.s; g.toMenu(); await g.resumeDrive(); g.keepTest = false;
+    ok('the last drive comes back', g.mode === 'journey' && Math.abs(p.s - at) < 1 && Math.abs(p.odo - 5200) < 1);
+    g.pause(true); const v = p.v, s = p.s;
+    await g.ui.garage(true); ok('showroom opens from the pause menu', g.garage && document.body.dataset.ui === 'garage');
+    const seen = [];
+    for (let i = 0; i < 8; i++) { g.ui.stepCar(1); for (let k = 0; k < 40 && !g.room.cars.has(g.room.id); k++) await wait(50); for (let k = 0; k < 20; k++) g.tick(1 / 20, 1 / 20); seen.push(g.set.car); }
+    game.frame(1 / 30); ok('shows all eight cars and comes round', new Set(seen).size === 8 && seen.at(-1) === 'sedan');
+    g.ui.stepCar(-1); g.ui.stepCar(-1); g.room.show('inside'); game.frame(1 / 30);
+    await g.ui.garage(false); ok('the picked car is on the road where the old one was', p.id === 'hauler' && p.m.grp.parent === p.body && Math.abs(p.s - s) < 1 && Math.abs(p.v - v) < 0.5);
+    ok('back at the pause menu', document.body.dataset.ui === 'pause'); g.pause(false);
+    for (let i = 0; i < 10; i++) game.frame(1 / 30);
+    await g.car('sedan'); g.toMenu();
+    ok('stations need tracks', g.audio && document.querySelectorAll('[data-preset]').length === 15);
+    return bad;
+  });
+  for (const w of comforts) console.log(`FAIL  ${w}`);
+  console.log(`controls, presets, showroom: ${comforts.length ? `${comforts.length} failed` : 'all good'}`);
+  failed += comforts.length;
+
   const drawn = await page.evaluate(() => {
     let n = 0;
     const small = document.createElement('canvas'), dark = []; small.width = 32; small.height = 18;

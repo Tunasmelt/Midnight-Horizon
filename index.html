@@ -17,23 +17,29 @@
 
 <main id="menu" class="panel" hidden>
   <h1><img class="logo" src="assets/logo.svg" alt="Midnight Express" width="924" height="386"></h1>
+  <button id="goOn" class="sign go" hidden><b>Keep going</b><span id="goOnSub"></span></button>
   <div id="modes"></div>
-  <nav><button id="garageBtn">Garage</button><button id="setBtn">Settings</button></nav>
-  <p id="ride"></p>
+  <nav><button id="garageBtn">Showroom</button><button id="setBtn">Settings</button></nav>
+  <p id="ride"></p><p id="total"></p>
 </main>
 
 <section id="garage" class="panel low" hidden>
-  <h2 id="cName">Car</h2><p id="cKind"></p><p id="cFacts"></p>
+  <header><h2 id="cName">Car</h2><p id="cKind"></p></header><p id="cFacts"></p>
   <dl><dt>Top speed</dt><dd><i id="b1"></i></dd><dt>Pull</dt><dd><i id="b2"></i></dd><dt>Grip</dt><dd><i id="b3"></i></dd><dt>Brakes</dt><dd><i id="b4"></i></dd></dl>
   <div id="paints" role="group" aria-label="Paint"></div>
-  <nav><button id="cPrev">Previous car</button><button id="cNext">Next car</button><button id="gSetup">Car setup</button><button id="gBack" class="main">Done</button></nav>
+  <div class="chips" data-presets="short" role="group" aria-label="Driving preset"></div>
+  <nav><button id="gGo" class="main">Drive it</button><button id="gSetup">Car setup</button><button id="gBack">Done</button></nav>
+  <div id="looks" class="chips" role="group" aria-label="Look from"></div><button id="cLights" aria-pressed="true">Lights</button>
+  <button id="cPrev" aria-label="Previous car">‹</button><button id="cNext" aria-label="Next car">›</button>
+  <div id="cars" role="group" aria-label="Cars"></div>
 </section>
 
 <section id="settings" class="panel wide" hidden>
   <header><h2>Settings</h2><button id="sBack" class="main">Done</button></header>
   <div id="tabs" role="tablist" aria-label="Settings"></div>
   <div id="tab-drive" role="tabpanel">
-    <div class="picks" role="group" aria-label="Driving help" id="feels"></div>
+    <div class="picks" role="group" aria-label="Driving preset" data-presets="full"></div>
+    <p id="presetNote"></p>
     <div class="grid">
       <label>Steering help <output id="sHelpV"></output><input type="range" id="sHelp" min="0" max="1" step="0.05"></label>
       <label>Curve help <output id="sCurveV"></output><input type="range" id="sCurve" min="0" max="1" step="0.05"></label>
@@ -47,15 +53,18 @@
     <nav><button id="suPrev">Previous car</button><button id="suNext">Next car</button><button id="suReset">Reset this car</button></nav>
   </div>
   <div id="tab-controls" role="tabpanel" hidden>
+    <div class="picks" role="group" aria-label="Key layout" id="layouts"></div>
     <p id="keyHelp" role="status">Choose an action, then press its new key. Arrow keys also drive.</p>
     <div id="keys"></div>
-    <h3>Gamepad</h3>
+    <h3>Gamepad, mouse and touch</h3>
     <div class="grid">
       <label>Dead zone <output id="sDeadV"></output><input type="range" id="sDead" min="0" max="0.4" step="0.02"></label>
       <label>Stick curve <output id="sStickV"></output><input type="range" id="sStick" min="1" max="3" step="0.1"></label>
       <label>Vibration <output id="sRumbleV"></output><input type="range" id="sRumble" min="0" max="1" step="0.1"></label>
+      <label>Look speed <output id="sLookV"></output><input type="range" id="sLook" min="0.3" max="2" step="0.1"></label>
+      <label>Steer by touch<select id="sTouch"></select></label>
     </div>
-    <p>Stick steers, triggers drive. A handbrake, B horn, X lights, Y view, bumpers change station, Start pauses. D-pad: up wipers, down defog, left and right indicators.</p>
+    <p>Left stick steers, right stick looks around, triggers drive. Press the left stick to get back on the road, the right one to look back. A handbrake, B horn, X lights, Y view, bumpers change station, Select changes the driving preset, Start pauses. D-pad: up wipers, down defog, left and right indicators.</p>
     <nav><button id="keyReset">Reset controls</button></nav>
   </div>
   <div id="tab-trip" role="tabpanel" hidden>
@@ -71,13 +80,15 @@
       <label>Art style<select id="sStyle"></select></label><label>Graphics mode<select id="sQuality"></select></label><label>Frame rate<select id="sFps"></select></label>
       <label>Volume <output id="sVolV"></output><input type="range" id="sVol" min="0" max="1" step="0.05"></label>
     </div>
+    <nav><button id="fullBtn">Full screen on or off</button></nav>
   </div>
-  <div id="tab-credits" role="tabpanel" hidden><p>Models used under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. They were rescaled, simplified, recoloured and split into moving parts for this game; car names in the game are invented.</p><ul><li><a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">Car Concept</a> by Khronos Group, from a public domain model by Unity Fan</li><li><a href="https://sketchfab.com/3d-models/e2678da920cc4be68dbc193727919ffb">80s Generic midsize sedan - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/aa0becb6e854422596cac6b21bf79787">&#x27;80s Generic USA Station wagon - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/955edc733c6d44fabc0ad7c246a15896">American Muscle &#x27;71 - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/5c17c582ef9549798f694b660feea42a">Japanese sedan &#x27;86 - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/122a22d210234596ad23623588d0d166">City Compact &#x27;95 - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/9e8f92a215784f3d8aaaaeab1bef54c4">Old Taxicab - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/663a0953c038434a918cb85725c88ffa">&#x27;90 Light Commercial Truck - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/7fd6e15785fa4aa9bfd6e31eb7c97ba6">Generic sedan 2010 - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/055ff8a21b8d4d279debca089e2fafcd">Modern Hatchback - Low Poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/2866efdfa943484391ef8313768e074d">Generic SUV - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/ca1962844c344c048d5dd90d5750a610">Generic Japan pickup - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/14fe03d792914d51b6c6250b393c44fd">Generic Town Bus</a> by own.guest</li><li><a href="https://sketchfab.com/3d-models/61766c1e6e1e4b2b803c174f33433a74">80s Generic police car - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/892b2684fb37442299bfad9222cf331c">80 American Sedan - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/11acf710e6c149daa8d6fb8cdc5d087f">Date Palm</a> by evolveduk</li><li><a href="https://sketchfab.com/3d-models/e7ba6d448e2c44ce89c716fa71cbb716">Cactus 2 (saguaro)</a> by evolveduk</li><li><a href="https://sketchfab.com/3d-models/d98fcb4869c6413f943fb127d60edb6e">Cactus (saguaro)</a> by evolveduk</li><li><a href="https://sketchfab.com/3d-models/557ea8d4527f47e8bbc657e2764b7cab">Palm Tree tall</a> by pizzaguyty</li></ul><p>Skies, ground scans, rocks and trees: <a href="https://polyhaven.com">Poly Haven</a> (CC0). Building facades: <a href="https://ambientcg.com">ambientCG</a> (CC0). Radio tracks made with ElevenLabs Music. Logo lettering drawn from <a href="https://overpassfont.org">Overpass</a> (OFL). Engine: <a href="https://threejs.org">three.js</a> (MIT).</p></div>
+  <div id="tab-credits" role="tabpanel" hidden><p>Models used under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. They were rescaled, simplified, recoloured and split into moving parts for this game; car names in the game are invented.</p><ul><li><a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">Car Concept</a> by Khronos Group, from a public domain model by Unity Fan</li><li><a href="https://sketchfab.com/3d-models/e2678da920cc4be68dbc193727919ffb">80s Generic midsize sedan - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/aa0becb6e854422596cac6b21bf79787">&#x27;80s Generic USA Station wagon - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/955edc733c6d44fabc0ad7c246a15896">American Muscle &#x27;71 - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/5c17c582ef9549798f694b660feea42a">Japanese sedan &#x27;86 - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/122a22d210234596ad23623588d0d166">City Compact &#x27;95 - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/9e8f92a215784f3d8aaaaeab1bef54c4">Old Taxicab - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/663a0953c038434a918cb85725c88ffa">&#x27;90 Light Commercial Truck - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/7fd6e15785fa4aa9bfd6e31eb7c97ba6">Generic sedan 2010 - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/055ff8a21b8d4d279debca089e2fafcd">Modern Hatchback - Low Poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/2866efdfa943484391ef8313768e074d">Generic SUV - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/ca1962844c344c048d5dd90d5750a610">Generic Japan pickup - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/14fe03d792914d51b6c6250b393c44fd">Generic Town Bus</a> by own.guest</li><li><a href="https://sketchfab.com/3d-models/61766c1e6e1e4b2b803c174f33433a74">80s Generic police car - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/892b2684fb37442299bfad9222cf331c">80 American Sedan - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/11acf710e6c149daa8d6fb8cdc5d087f">Date Palm</a> by evolveduk</li><li><a href="https://sketchfab.com/3d-models/e7ba6d448e2c44ce89c716fa71cbb716">Cactus 2 (saguaro)</a> by evolveduk</li><li><a href="https://sketchfab.com/3d-models/d98fcb4869c6413f943fb127d60edb6e">Cactus (saguaro)</a> by evolveduk</li><li><a href="https://sketchfab.com/3d-models/557ea8d4527f47e8bbc657e2764b7cab">Palm Tree tall</a> by pizzaguyty</li></ul><p>Skies, ground scans, rocks and trees: <a href="https://polyhaven.com">Poly Haven</a> (CC0). Building facades: <a href="https://ambientcg.com">ambientCG</a> (CC0). Radio tracks made with ElevenLabs Music and <a href="https://github.com/ace-step/ACE-Step-1.5">ACE-Step 1.5</a> (MIT). Logo lettering drawn from <a href="https://overpassfont.org">Overpass</a> (OFL). Engine: <a href="https://threejs.org">three.js</a> (MIT).</p></div>
 </section>
 
 <section id="pause" class="panel" hidden>
   <h2>Pulled over</h2>
-  <nav class="stack"><button id="resume" class="main">Keep driving</button><button id="setBtn2">Settings</button><button id="setupBtn">Car setup</button><button id="keysBtn">Controls</button><button id="dbgBtn">Debug menu</button><button id="quit">Main menu</button></nav>
+  <nav class="stack"><button id="resume" class="main">Keep driving</button><button id="pRoad">Back on the road</button><button id="pCar">Change car</button><button id="setBtn2">Settings</button><button id="setupBtn">Car setup</button><button id="keysBtn">Controls</button><button id="dbgBtn">Debug menu</button><button id="quit">Main menu</button></nav>
+  <div class="chips" data-presets="short" role="group" aria-label="Driving preset"></div>
   <dl id="keyList"></dl>
 </section>
 
@@ -99,7 +110,7 @@
   <div id="toast" role="status"></div>
 </div>
 <div id="drawer" aria-label="Car console"><div id="ctl"></div></div>
-<div id="touch"><button id="tL" aria-label="Steer left">◀</button><button id="tR" aria-label="Steer right">▶</button><button id="tV">View</button><button id="tC">Console</button><button id="tP">Pause</button><button id="tB">Brake</button><button id="tG">Go</button></div>
+<div id="touch"><div id="tPad" aria-label="Slide to steer"><i id="tKnob"></i></div><button id="tR2">Reset</button><button id="tL" aria-label="Steer left">◀</button><button id="tR" aria-label="Steer right">▶</button><button id="tV">View</button><button id="tC">Console</button><button id="tP">Pause</button><button id="tB">Brake</button><button id="tG">Go</button></div>
 <aside id="dbg" hidden aria-label="Debug menu"></aside>
 <script type="module" src="js/main.js"></script>
 </body>

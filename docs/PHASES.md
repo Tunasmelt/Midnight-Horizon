@@ -42,6 +42,7 @@ Added 2026-12-26 at the owner's request, ahead of the benchmark.
 | M1.5 HUD, menu and logo | REQ-020 to REQ-022 |
 | M1.6 Even motion, smooth turns, weight | REQ-023 to REQ-025 |
 | M1.7 Graphics modes and faster drawing | REQ-026 to REQ-029 |
+| M1.8 Modern controls, presets, showroom | REQ-030 to REQ-037 |
 
 Gate: FEAT-005 to FEAT-008 accepted, and the owner has driven every car.
 

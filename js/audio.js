@@ -1,14 +1,20 @@
-// All sound is made in code: engine, tyres, wind, rain, thunder, except the five radio tracks (assets/radio, generated with ElevenLabs Music). If a track can't load, the station plays a generated tune instead.
-import {clamp,lerp,rng} from './core.js';
+// All sound is made in code: engine, tyres, wind, rain, thunder, except the radio tracks (assets/radio, listed in tracks.json). If none of a station's tracks load, it plays a generated tune instead.
+import {clamp,lerp,rng} from './core.js';import {Playlist,stationsWith} from './playlist.js';
 const mtof=m=>440*Math.pow(2,(m-69)/12);
-export const STATIONS=[
- {freq:'88.1',file:'lowlight',name:'Lowlight',tag:'Dusty beats',bpm:74,kind:'lofi',root:50,prog:[[0,3,7,10,14],[5,8,12,15],[-2,2,5,9,12],[3,7,10,14]],songs:['Rain on the Bonnet','Third Coffee','Exit 19','Soft Shoulder']},
- {freq:'93.5',file:'chrome',name:'Chrome FM',tag:'Synth after dark',bpm:92,kind:'synth',root:45,prog:[[0,7,12,15],[-4,3,8,12],[3,10,15,19],[-2,5,10,14]],songs:['Tail Light Parade','Neon Mile','Overpass Hearts','Cassette Moon']},
- {freq:'97.7',file:'salt',name:'Salt & Sand',tag:'Slow desert guitar',bpm:80,kind:'desert',root:52,prog:[[0,7,12,16],[-2,5,10,14],[5,12,17,21],[0,7,12,16]],songs:['Mesa Waltz','Dry River','Mile Marker 40','Saguaro']},
- {freq:'101.3',file:'meridian',name:'Meridian',tag:'Weather for the ears',bpm:56,kind:'ambient',root:48,prog:[[0,7,14,16,21],[-3,4,12,16,19],[5,12,16,21],[-5,2,11,14,19]],songs:['Above the Cloud','Long Exposure','Snow Static','Horizon Line']},
- {freq:'104.9',file:'blue',name:'Blue Hour',tag:'Late trio',bpm:104,kind:'jazz',root:46,prog:[[0,4,7,11,14],[-3,1,4,7,11],[2,5,9,12,16],[-5,-1,2,5,9]],songs:['Closing Time','Two for the Road','Hat on the Dash','Last Train, First Light']}];
+/** the tune each station makes up when its tracks can't load, and how loud its tracks and tune are */
+const TUNES={
+ lowlight:{bpm:74,kind:'lofi',root:50,prog:[[0,3,7,10,14],[5,8,12,15],[-2,2,5,9,12],[3,7,10,14]],loud:1},
+ chrome:{bpm:92,kind:'synth',root:45,prog:[[0,7,12,15],[-4,3,8,12],[3,10,15,19],[-2,5,10,14]],loud:.9},
+ salt:{bpm:80,kind:'desert',root:52,prog:[[0,7,12,16],[-2,5,10,14],[5,12,17,21],[0,7,12,16]],loud:1},
+ meridian:{bpm:56,kind:'ambient',root:48,prog:[[0,7,14,16,21],[-3,4,12,16,19],[5,12,16,21],[-5,2,11,14,19]],loud:1.5,gain:1.05},
+ blue:{bpm:104,kind:'jazz',root:46,prog:[[0,4,7,11,14],[-3,1,4,7,11],[2,5,9,12,16],[-5,-1,2,5,9]],loud:2}};
+/** Filled from assets/radio/tracks.json before the game starts. A station without tracks is left out. */
+export const STATIONS=[];
+export async function loadStations(){const list=await fetch('assets/radio/tracks.json').then(r=>r.json());STATIONS.splice(0,99,...stationsWith(list.stations).map(s=>({...(TUNES[s.id]||TUNES.lowlight),...s})))}
 export class Audio{
- constructor(){this.ok=false;this.vol=.8;this.rv=.7;this.on=true;this.st=0;this.R=rng(31);this.level=0;this.user=null}
+ constructor(){this.ok=false;this.vol=.8;this.rv=.7;this.on=true;this.st=0;this.R=rng(31);this.level=0;this.user=null;this.lists=new Map}
+ /** picks the station by name, so a saved choice survives new stations */
+ find(id){const i=STATIONS.findIndex(s=>s.id==id);if(i>=0)this.st=i}
  start(){if(this.ok){this.c.state=='suspended'&&this.c.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=this.c=new A;this.ok=true;const g=(v,to)=>{const n=c.createGain();n.gain.value=v;n.connect(to);return n};const f=(t,fr,q,to)=>{const n=c.createBiquadFilter();n.type=t;n.frequency.value=fr;n.Q.value=q;n.connect(to);return n};
   const lim=c.createDynamicsCompressor();lim.threshold.value=-10;lim.ratio.value=6;lim.connect(c.destination);this.master=g(this.vol,lim);this.world=f('lowpass',2200,.3,g(1.7,this.master));this.sfx=g(1.5,this.master);
   // tunnel space
@@ -21,14 +27,31 @@ export class Audio{
   this.rg=g(this.rv,this.master);const hp=f('highpass',95,.5,this.rg);this.rl=f('lowpass',7600,.4,hp);this.bus=g(.9,this.rl);const pr=f('peaking',1700,.8,this.bus);pr.gain.value=2.5;this.mix=g(1.9,pr);this.rv_=c.createConvolver();const il=c.sampleRate*1.7,ib=c.createBuffer(2,il,c.sampleRate);for(let ch=0;ch<2;ch++){const d=ib.getChannelData(ch);for(let i=0;i<il;i++)d[i]=(this.R()*2-1)*Math.pow(1-i/il,3.2)}this.rv_.buffer=ib;this.verb=g(.5,this.rv_);this.rv_.connect(this.mix);this.dl=c.createDelay(1.5);this.dl.delayTime.value=.42;this.dfb=g(.34,this.dl);this.dl.connect(this.dfb);this.dl.connect(this.mix);this.stat=g(0,this.bus);const sf=f('bandpass',2600,.4,this.stat);loop().connect(sf);
   this.an=c.createAnalyser();this.an.fftSize=256;this.bus.connect(this.an);this.ab=new Uint8Array(128);this.tune(this.st,true);this.timer=setInterval(()=>this.sched(),60)}
  noise(s){const c=this.c,b=c.createBuffer(1,c.sampleRate*s,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=this.R()*2-1;return b}
- tune(i,quiet){this.st=((i%STATIONS.length)+STATIONS.length)%STATIONS.length;this.step=0;this.song=0;if(!this.ok)return;this.track(STATIONS[this.st],quiet);const t=this.c.currentTime;this.next=t+(quiet?.2:.55);this.voices&&this.voices.gain.setTargetAtTime(0,t,.03);const k=[1,.9,1,1.5,2][this.st];const v=this.c.createGain();v.gain.value=k;v.connect(this.mix);const s=this.c.createGain();s.gain.value=k;s.connect(this.verb);const d=this.c.createGain();d.gain.value=1;d.connect(this.dl);this.voices=v;this.vS=s;this.vD=d;if(!quiet&&this.on){this.stat.gain.setValueAtTime(.16,t);this.stat.gain.setTargetAtTime(0,t+.34,.05)}if(this.user){this.user.pause();this.user=null}}
- /** recorded music: decoded once, looped inside its padding, and joined mid-song like a real broadcast */
- track(S,quiet){const c=this.c,t=c.currentTime;const o=this.src;if(o){o.g.gain.setTargetAtTime(0,t,.03);o.s.stop(t+.3);this.src=null}this.real='wait';clearTimeout(this.rto);this.rto=setTimeout(()=>{if(this.real=='wait')this.real=null},12000);this.bufs=this.bufs||new Map;const id=this.tk=(this.tk||0)+1;
-  let p=this.bufs.get(S.file);if(!p){p=fetch(`assets/radio/${S.file}.mp3`).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(b=>c.decodeAudioData(b));this.bufs.set(S.file,p);if(this.bufs.size>2)this.bufs.delete(this.bufs.keys().next().value)}
-  p.then(b=>{if(id!=this.tk||this.user)return;const T=c.currentTime,s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.loop=true;s.loopStart=1;s.loopEnd=b.duration-1;const at=Math.max(T,t+(quiet?.1:.5));g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(S.kind=='ambient'?1.05:.62,at+.35);s.connect(g);g.connect(this.mix);s.start(at,1+(T+S.bpm)%(b.duration-2));this.src={s,g};this.real='on'}).catch(()=>{this.bufs.delete(S.file);if(id==this.tk)this.real=null})}
- file(f){if(!this.ok)this.start();const a=new window.Audio(URL.createObjectURL(f));a.loop=true;this.tune(this.st,true);this.tk++;if(this.src){this.src.s.stop();this.src=null}this.user=a;this.userName=f.name.replace(/\.[^.]+$/,'').slice(0,24);const n=this.c.createMediaElementSource(a);n.connect(this.mix);a.play();this.on=true}
- get info(){const S=STATIONS[this.st];return this.user?{on:this.on,freq:'AUX',name:this.userName,now:'Your track',level:this.level}:{on:this.on,freq:S.freq,name:S.name,now:S.songs[this.song%4],level:this.level,tag:S.tag}}
- radio(id){if(id=='power')this.on=!this.on;else if(id=='next')this.tune(this.st+1);else if(id=='prev')this.tune(this.st-1);else if(id=='vol+')this.rv=clamp(this.rv+.1,0,1.2);else if(id=='vol-')this.rv=clamp(this.rv-.1,0,1.2);if(this.ok){this.rg.gain.setTargetAtTime(this.on?this.rv:0,this.c.currentTime,.05);if(this.user)this.on?this.user.play():this.user.pause()}}
+ tune(i,quiet){this.st=((i%STATIONS.length)+STATIONS.length)%STATIONS.length;this.step=0;if(!this.ok)return;const S=STATIONS[this.st];this.stopOwn();this.start_(S,quiet);const t=this.c.currentTime;this.next=t+(quiet?.2:.55);this.voices&&this.voices.gain.setTargetAtTime(0,t,.03);const k=S.loud;const v=this.c.createGain();v.gain.value=k;v.connect(this.mix);const s=this.c.createGain();s.gain.value=k;s.connect(this.verb);const d=this.c.createGain();d.gain.value=1;d.connect(this.dl);this.voices=v;this.vS=s;this.vD=d;if(!quiet&&this.on){this.stat.gain.setValueAtTime(.16,t);this.stat.gain.setTargetAtTime(0,t+.34,.05)}}
+ /** Recorded music. Tuning in joins a track part-way, as on a real radio; after that each track runs into the next. */
+ list(S){let p=this.lists.get(S.id);if(!p)this.lists.set(S.id,p=new Playlist(S.tracks));return p}
+ start_(S,quiet){this.real='wait';clearTimeout(this.rto);this.rto=setTimeout(()=>{if(this.real=='wait')this.real=null},12000);const p=this.list(S);this.put(S,p.now&&!quiet?p.now:p.next(),{after:quiet?.1:.5,join:true})}
+ sound(file){this.bufs=this.bufs||new Map;let b=this.bufs.get(file);if(!b){b=fetch(`assets/radio/${file}.mp3`).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(d=>this.c.decodeAudioData(d));this.bufs.set(file,b);if(this.bufs.size>3)this.bufs.delete(this.bufs.keys().next().value)}return b}
+ fadeOut(o,time){const t=this.c.currentTime;o.g.gain.cancelScheduledValues(t);o.g.gain.setTargetAtTime(0,t,time/3);o.s.stop(t+time*1.6)}
+ put(S,track,{after=0,join=false,fade=.35}={}){
+  const id=this.tk=(this.tk||0)+1,c=this.c,asked=c.currentTime,old=this.src;
+  if(!track){this.real=null;return}
+  if(join&&old){this.fadeOut(old,.1);this.src=null}
+  this.sound(track.file).then(b=>{
+   if(id!=this.tk||this.user)return;
+   const at=Math.max(c.currentTime,asked+after),s=c.createBufferSource(),g=c.createGain(),from=join&&b.duration>40?(c.currentTime*7+S.bpm)%(b.duration*.6):0;
+   s.buffer=b;g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(S.gain||.62,at+fade);s.connect(g);g.connect(this.mix);s.start(at,from);
+   if(!join&&old)this.fadeOut(old,2.4);
+   this.src={s,g,end:at+b.duration-from,S};this.real='on';this.title=track.title;this.changed=(this.changed||0)+1;
+  }).catch(()=>{this.bufs.delete(track.file);if(id==this.tk){const p=this.list(S);if(p.now===track)this.put(S,p.failed(),{join})}})}
+ /** the next track on this station, now */
+ nextTrack(){if(this.user){this.playOwn(1);return}if(!this.ok)return;const S=STATIONS[this.st];this.put(S,this.list(S).next(),{fade:.6})}
+ /** the player's own files, one after the other */
+ files(list){const f=[...list];if(!f.length)return;if(!this.ok)this.start();this.own=f;this.ownAt=-1;this.tk=(this.tk||0)+1;if(this.src){this.fadeOut(this.src,.1);this.src=null}this.voices&&this.voices.gain.setTargetAtTime(0,this.c.currentTime,.03);this.on=true;this.playOwn(1)}
+ playOwn(d){this.stopOwn(true);const f=this.own[this.ownAt=(this.ownAt+d+this.own.length)%this.own.length],a=new window.Audio(URL.createObjectURL(f));this.user=a;this.userName=f.name.replace(/\.[^.]+$/,'').slice(0,28);this.c.createMediaElementSource(a).connect(this.mix);a.onended=()=>{if(this.user===a)this.playOwn(1)};a.play().catch(()=>{})}
+ stopOwn(keep){if(!this.user)return;this.user.pause();URL.revokeObjectURL(this.user.src);this.user=null;if(!keep)this.own=null}
+ get info(){const S=STATIONS[this.st];if(this.user)return{on:this.on,freq:'MINE',name:'Your music',now:this.userName,level:this.level};return{on:this.on,freq:S.freq,name:S.name,now:this.real=='on'&&this.title||S.tag,level:this.level,tag:S.tag}}
+ radio(id){if(id=='power')this.on=!this.on;else if(id=='next')this.tune(this.st+1);else if(id=='prev')this.tune(this.st-1);else if(id=='track')this.nextTrack();else if(id=='vol+')this.rv=clamp(this.rv+.1,0,1.2);else if(id=='vol-')this.rv=clamp(this.rv-.1,0,1.2);if(this.ok){this.rg.gain.setTargetAtTime(this.on?this.rv:0,this.c.currentTime,.05);if(this.user)this.on?this.user.play():this.user.pause()}}
  // ---- instruments ----
  env(t,a,d,v,to){const g=this.c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);g.connect(to);return g}
  osc(type,fr,t,dur,to,det=0){const o=this.c.createOscillator();o.type=type;o.frequency.value=fr;o.detune.value=det;o.connect(to);o.start(t);o.stop(t+dur+.05);return o}
@@ -38,7 +61,10 @@ export class Audio{
  pluck(m,t,v,d=1.6){const c=this.c,fr=mtof(m),n=Math.max(2,Math.round(c.sampleRate/fr)),L=Math.floor(c.sampleRate*d),b=c.createBuffer(1,L,c.sampleRate),o=b.getChannelData(0);const ln=new Float32Array(n);let p=0;for(let i=0;i<n;i++){p=.55*p+.45*(this.R()*2-1);ln[i]=p*2}for(let i=0;i<L;i++){const j=i%n;o[i]=ln[j];ln[j]=.4985*(ln[j]+ln[(j+1)%n])}const s=c.createBufferSource();s.buffer=b;const g=this.env(t,.002,d,v,this.voices);g.connect(this.vS);g.connect(this.vD);s.connect(g);s.start(t)}
  kick(t,v){const g=this.env(t,.002,.26,v,this.voices);const o=this.osc('sine',120,t,.28,g);o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(44,t+.11)}
  hit(t,v,fr,q,d,type='bandpass',to=this.voices){const s=this.c.createBufferSource();s.buffer=this.nb;const f=this.c.createBiquadFilter();f.type=type;f.frequency.value=fr;f.Q.value=q;const g=this.env(t,.001,d,v,to);s.connect(f);f.connect(g);s.start(t,this.R()*3,d+.1)}
- sched(){if(!this.ok||this.c.state!='running')return;const c=this.c;this.an.getByteTimeDomainData(this.ab);let m=0;for(const x of this.ab)m=Math.max(m,Math.abs(x-128));this.level=lerp(this.level,this.on?m/90:0,.4);if(!this.on||this.user||this.real)return;if(this.next<c.currentTime-.5)this.next=c.currentTime+.05;while(this.next<c.currentTime+.35){const S=STATIONS[this.st],b=60/S.bpm/4;this.play(S,this.step,this.next,b);this.step++;if(this.step%(16*32)==0)this.song++;this.next+=b}}
+ sched(){if(!this.ok||this.c.state!='running')return;const c=this.c;this.an.getByteTimeDomainData(this.ab);let m=0;for(const x of this.ab)m=Math.max(m,Math.abs(x-128));this.level=lerp(this.level,this.on?m/90:0,.4);
+  // Fetch the next track before this one ends, and lay one over the other.
+  const o=this.src;if(o&&!this.user&&!o.next&&c.currentTime>o.end-2.6){o.next=true;this.put(o.S,this.list(o.S).next(),{fade:1.6})}
+  if(!this.on||this.user||this.real)return;if(this.next<c.currentTime-.5)this.next=c.currentTime+.05;while(this.next<c.currentTime+.35){const S=STATIONS[this.st],b=60/S.bpm/4;this.play(S,this.step,this.next,b);this.step++;this.next+=b}}
  play(S,n,t,b){const R=this.R,bar=n>>4,q=n&15,sec=(bar>>3)%4,ch=S.prog[bar%S.prog.length],r=S.root,sw=(n&1)?b*.17:0;const scale=[0,3,5,7,10,12,15,17];
   if(S.kind=='lofi'){const T=t+sw;if(q==0||q==7&&bar%2||q==10&&sec)this.kick(T,.5);if(q==4||q==12)this.hit(T+.012,.17,1700,.8,.16);if(q%2==0&&sec!=0)this.hit(T,.035+R()*.02,7600,.7,.045,'highpass');if(q==0||(q==6&&R()<.35))ch.forEach((m,i)=>this.keys(r+m,T+i*.012,b*14,.052));if(q%8==0||q==10&&R()<.5)this.bass(r+ch[0]-12+(q==10?7:0),T,b*6,.24);if(sec>0&&q%2==0&&R()<.2)this.keys(r+12+scale[R()*8|0],T,b*6,.045);if(R()<.35)this.hit(t+R()*b,.012,3000+R()*3000,3,.01)}
   else if(S.kind=='synth'){if(q%4==0&&sec)this.kick(t,.46);if((q==4||q==12)&&sec>0){this.hit(t,.2,1900,.6,.22);this.hit(t,.09,900,.5,.4,'bandpass',this.vS)}if(q%4==2&&sec>0)this.hit(t,.05,8800,.6,.06,'highpass');if(q%2==0)this.bass(r+ch[0]-12+(q==14?12:0),t,b*1.7,.17,'sawtooth');if(q==0)ch.forEach(m=>this.pad(r+m+12,t,b*16,.018,1100));if(sec!=0||q%4==0){const m=ch[(n*3)%ch.length]+(n%8>3?12:0);const g=this.env(t,.004,.2,.034,this.voices);g.connect(this.vD);this.osc('square',mtof(r+12+m),t,.22,g)}if(sec>=2&&q%4==0&&R()<.5){const g=this.env(t,.05,b*5,.045,this.voices);g.connect(this.vD);g.connect(this.vS);this.osc('sawtooth',mtof(r+24+scale[R()*6|0]),t,b*5,g,5)}}

@@ -55,3 +55,15 @@ Append-only. Supersede, never edit.
 - Decision: four modes in `js/quality.js`, each asking for at least as much as the one before. Automatic moves down quickly, moves up after a calm while, and waits three times longer after each try that fails. It stops at Quality; Ultra is only by choice.
 - Alternatives: changing only the picture size; guessing from the name of the graphics card.
 - Consequences: a new effect needs a value in the table. On an uncertain machine automatic may dip once or twice before it settles.
+
+## ADR-010 — Presets sit between the car and the player's own setup
+- Context: driving help and car setup were two separate sets of controls, and most players want one choice.
+- Decision: a preset sets the assists and multiplies the setup. The player's own changes to a car stay underneath and are never overwritten. Touching an assist turns the choice into "own".
+- Alternatives: presets that write into the setup sliders.
+- Consequences: a car's factory values are only seen unchanged in Balanced.
+
+## ADR-011 — The showroom borrows the player car models
+- Context: a second copy of eight cars would double the memory.
+- Decision: the showroom moves the real models onto its stands and gives the chosen one back on leaving. It turns the car, not the camera, so light moves over the paint.
+- Alternatives: separate display models; pictures.
+- Consequences: nothing on the road may be drawn while the showroom is open.

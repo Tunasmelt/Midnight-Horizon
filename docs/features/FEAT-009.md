@@ -34,7 +34,7 @@ The owner asked for modern controls, driving presets and quality of life changes
 ## Paths
 - js/controls.js
 - js/drive.js
-- js/presets.js (planned)
+- js/presets.js
 - js/car.js
 - js/main.js
 - js/ui.js
@@ -42,7 +42,7 @@ The owner asked for modern controls, driving presets and quality of life changes
 - index.html
 - style.css
 - scripts/check-game.mjs
-- tests/acceptance/feat-009-controls.test.js (planned)
+- tests/acceptance/feat-009-controls.test.js
 - tests/unit/controls.test.js
 
 ## Open questions

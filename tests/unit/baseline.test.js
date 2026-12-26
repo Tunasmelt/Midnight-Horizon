@@ -5,7 +5,6 @@ import { ROAD, rng, pathX, curvature } from '../../js/core.js';
 import { BIOMES, Route, buildChunk, heightAt } from '../../js/world.js';
 import { CARS } from '../../js/car.js';
 import { TYPES } from '../../js/traffic.js';
-import { STATIONS } from '../../js/audio.js';
 import { STYLES } from '../../js/post.js';
 import { SKIES, WEATHER } from '../../js/sky.js';
 
@@ -35,6 +34,6 @@ describe('content', () => {
     expect(TYPES).toHaveLength(12);
     for (const id of [...Object.keys(CARS), ...TYPES.map(t => t.id)]) expect(file(`assets/${id}.glb`), id).toBe(true);
   });
-  it('has five stations, each with a recorded track', () => { expect(STATIONS).toHaveLength(5); for (const s of STATIONS) expect(file(`assets/radio/${s.file}.mp3`), s.name).toBe(true); });
+  it('keeps the first five stations, each with a recorded track', () => { const all = JSON.parse(fs.readFileSync(new URL('../../assets/radio/tracks.json', import.meta.url), 'utf8')).stations; for (const id of ['lowlight', 'chrome', 'salt', 'meridian', 'blue']) expect(all.find(s => s.id === id)?.tracks.length, id).toBeGreaterThan(0); });
   it('has four art styles', () => { expect(Object.keys(STYLES)).toEqual(['modern', 'soft', 'ps2', 'sixteen']); });
 });

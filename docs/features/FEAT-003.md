@@ -26,15 +26,18 @@ Each station has one track, so it repeats about every 80 seconds. Give the radio
 - none
 
 ## Paths
-- js/playlist.js (planned)
+- js/playlist.js
 - js/audio.js
 - js/ui.js
 - js/main.js
 - index.html
-- assets/radio/tracks.json (planned)
-- assets/radio/velvet-1.mp3 (planned)
+- assets/radio/tracks.json
+- assets/radio/velvet-1.mp3
 - CREDITS.md
-- tests/acceptance/feat-003-tracks.test.js (planned)
+- docs/SONGS.md
+- scripts/check-game.mjs
+- tests/unit/baseline.test.js
+- tests/acceptance/feat-003-tracks.test.js
 
 ## Open questions
 - Where do the other 19 written songs get made? Free on this machine, on a free website, or about 9 US dollars at ElevenLabs. New files only need a line in tracks.json.
