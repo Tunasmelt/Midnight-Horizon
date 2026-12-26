@@ -44,6 +44,8 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | setup | One player car's adjustable driving values: power, brakes, grip and so on | settings, tuning |
 | preset | A named way of driving that sets the assists and shifts the setup: Cruise, Balanced, Sport, Drift or Raw | mode, setup |
 | layout | A ready-made set of keys | preset |
+| stop | One place on the route line in the menu, where a drive can start | stage, station |
+| mark | Something the place leaves on the windscreen: dust, salt, grime, pollen, bugs, mist, frost or snow | logo mark |
 | showroom | The 3D screen where the player picks a car | garage, menu |
 | assist | Help the player can turn down: steering help, curve help, lane assist | cheat |
 | action | Something the player can do that has a key or button, such as change view | command |
@@ -64,6 +66,8 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-008 Graphics modes and faster drawing (see docs/features/FEAT-008.md)
 - FEAT-009 Modern controls, driving presets and small comforts (see docs/features/FEAT-009.md)
 - FEAT-010 Showroom (see docs/features/FEAT-010.md)
+- FEAT-011 New menu and logo (see docs/features/FEAT-011.md)
+- FEAT-012 Glass that shows the place (see docs/features/FEAT-012.md)
 
 ## Non-goals
 - Losing points, damage or any other punishment for a collision
