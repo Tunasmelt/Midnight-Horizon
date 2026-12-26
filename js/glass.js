@@ -1,5 +1,60 @@
-// What builds up on the windscreen in each place, and what clears it. No graphics here.
+// What builds up on the windscreen in each place, and what clears it. No graphics here: the shader in car.js draws it.
 export const MARKS = ['dust', 'salt', 'grime', 'pollen', 'bugs', 'mist', 'frost', 'snow'];
+
+// 0 is none, 1 is as much as the glass ever carries.
+const PLACE = {
+  neon: { grime: 0.6, mist: 0.3 },
+  harbour: { grime: 0.9, salt: 0.2 },
+  mesa: { dust: 0.85, bugs: 0.55 },
+  coast: { salt: 0.8, bugs: 0.3 },
+  alpine: { frost: 0.6, snow: 0.35 },
+  forest: { pollen: 0.75, mist: 0.6 },
+};
+const WEATHER = {
+  dust: { dust: 0.9 },
+  mist: { mist: 0.35 },
+  fog: { mist: 0.65 },
+  drizzle: { mist: 0.2 },
+  rain: { mist: 0.3 },
+  storm: { mist: 0.4 },
+  snow: { frost: 0.65, snow: 0.7 },
+  blizzard: { frost: 0.95, snow: 1 },
+};
+const WASHED = ['dust', 'salt', 'pollen', 'bugs'];
+const WET = { drizzle: 0.4, rain: 0.1, storm: 0.05 };
+// The share of the view each mark hides in the middle of the glass, at its worst.
+const HIDES = { dust: 0.1, salt: 0.05, grime: 0.05, pollen: 0.03, bugs: 0.02, mist: 0.03, frost: 0.03, snow: 0.02 };
+
 const none = () => Object.fromEntries(MARKS.map(k => [k, 0]));
-export const glassFor = () => none();
-export class Glass { constructor() { this.all = none(); this.swept = none(); } go() {} snap() {} step() {} middle() { return 0; } }
+const has = (o, k) => (Object.hasOwn(o, k) ? o[k] : {});
+
+/** The marks a place and its weather lead to, if nothing clears them. */
+export function glassFor(place, weather) {
+  const to = none(), a = has(PLACE, place), b = has(WEATHER, weather);
+  for (const k of MARKS) to[k] = Math.max(a[k] || 0, b[k] || 0);
+  if (Object.hasOwn(WET, weather)) for (const k of WASHED) to[k] *= WET[weather];
+  return to;
+}
+
+const toward = (now, to, seconds, dt) => to + (now - to) * Math.exp(-dt / seconds);
+
+export class Glass {
+  constructor() { this.to = none(); this.all = none(); this.swept = none(); }
+  go(place, weather) { this.to = glassFor(place, weather); }
+  /** Straight to how it looks after a while on this road, with an old wiper arc in it. */
+  snap() { for (const k of MARKS) { this.all[k] = this.to[k]; this.swept[k] = this.to[k] * (k === 'mist' || k === 'frost' ? 1 : 0.4); } }
+  step(dt, { rain = 0, wipers = false, defog = false }) {
+    for (const k of MARKS) {
+      const inside = k === 'mist' || k === 'frost';
+      let to = this.to[k], time = 14;
+      if (rain > 0.02 && WASHED.includes(k)) { to = 0; time = 9 / rain; }
+      if (defog && inside) { to = 0; time = 5; }
+      this.all[k] = toward(this.all[k], to, time, dt);
+      // Mist and frost sit on the inside or freeze back at once, so the wipers only help a little.
+      if (wipers) this.swept[k] = toward(this.swept[k], this.all[k] * (inside ? 0.6 : 0.06), 0.9, dt);
+      else this.swept[k] = toward(this.swept[k], this.all[k] * (inside ? 1 : 0.6), time * (inside ? 1 : 4), dt);
+    }
+  }
+  /** The share of the view that still comes through the middle of the glass. */
+  middle() { return 1 - MARKS.reduce((n, k) => n + HIDES[k] * this.swept[k], 0); }
+}

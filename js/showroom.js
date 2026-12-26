@@ -122,6 +122,7 @@ export class Showroom {
     m.grp.visible = m.ck.visible = true;
     m.wsMesh.material = m.wsOut;
     m.wsMesh.renderOrder = 3;
+    this.game.player.glassOutside(m, null);
     for (const g of m.glass) { g.opacity = 0.5; g.envMapIntensity = 1.4; }
     for (const k in m.wheels) m.wheels[k].g.rotation.y = 0;
     this.game.player.recolor(m, this.paintOf(id));
