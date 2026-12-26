@@ -18,7 +18,7 @@ Fixed. Changes go through an ADR in `docs/DECISIONS.md`.
 | Unit and acceptance tests | Vitest (`npm test`) |
 | Browser check | puppeteer-core with installed Chrome (`npm run test:game`) |
 | Tools | Node 22.12 or newer |
-| Hosting | Not decided: see FEAT-004 |
+| Hosting | Vercel, from `main` (ADR-015) |
 
 ## Terminology
 One meaning per term. Code, tests, tickets and docs use these words and no synonyms. `harness analyze` fails if this table is empty.
@@ -53,6 +53,8 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | assist | Help the player can turn down: steering help, curve help, lane assist | cheat |
 | action | Something the player can do that has a key or button, such as change view | command |
 | HUD | The readouts drawn over the picture while driving | dash, console |
+| touch button | A button on the screen for playing without keys: an arrow, a pedal or one along the top | key |
+| pedal | The touch button for going or braking | arrow |
 | console | The pull-up panel for radio, climate, wipers and lights | HUD, menu |
 | edge case test | A check in the debug menu that runs against the live game | acceptance test |
 | benchmark run | A fixed, repeatable drive that measures frame time | edge case test |
@@ -75,6 +77,7 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-014 Places with character (see docs/features/FEAT-014.md)
 - FEAT-015 Wheels that work (see docs/features/FEAT-015.md)
 - FEAT-016 Eight cars, eight characters (see docs/features/FEAT-016.md)
+- FEAT-017 Made for phones (see docs/features/FEAT-017.md)
 
 ## Non-goals
 - Losing points, damage or any other punishment for a collision

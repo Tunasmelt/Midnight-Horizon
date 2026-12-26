@@ -14,10 +14,10 @@ Stack: see SPEC.md Tech stack.
 | COMP-02 | World: places, route, terrain, scenery (`js/world.js`) | COMP-01, three, GLTFLoader |
 | COMP-03 | Sky: skies, weather, sun, rain and snow (`js/sky.js`) | COMP-01, three |
 | COMP-04 | Car: player car, physics, collisions, interior, glass (`js/car.js`) | COMP-01, COMP-11, COMP-17, COMP-18, three |
-| COMP-05 | Traffic: traffic cars and their lamps (`js/traffic.js`) | COMP-01, three |
+| COMP-05 | Traffic: traffic cars and their lamps (`js/traffic.js`) | COMP-01, COMP-13, COMP-14, three |
 | COMP-06 | Picture: art styles, bloom, grading (`js/post.js`) | COMP-01, three |
 | COMP-07 | Audio: engine, weather sound, radio (`js/audio.js`) | COMP-01 |
-| COMP-08 | Interface: menus, HUD, console, debug menu (`js/ui.js`, `js/debug.js`) | COMP-01 to COMP-07, COMP-11, COMP-12, COMP-14, COMP-15, COMP-16, three |
+| COMP-08 | Interface: menus, HUD, console, debug menu (`js/ui.js`, `js/debug.js`) | COMP-01 to COMP-07, COMP-11, COMP-12, COMP-14, COMP-15, COMP-16, COMP-19, three |
 | COMP-09 | Game: modes, cameras, input, frame loop (`js/main.js`) | all |
 | COMP-11 | Driving model: engine, tyres, steering, setups (`js/drive.js`). Pure numbers, no graphics | none |
 | COMP-12 | Controls: actions, keys, gamepad shaping (`js/controls.js`), and the HUD reading (`js/hud.js`) | none |
@@ -27,6 +27,7 @@ Stack: see SPEC.md Tech stack.
 | COMP-16 | Menu logic: which scene to show, the route line (`js/menu.js`) | none |
 | COMP-17 | Glass: what builds up on the windscreen and what clears it (`js/glass.js`) | none |
 | COMP-18 | Wheels: steering angles, blur, when a tyre leaves a mark (`js/wheels.js`, pure numbers), and the tyre marks (`js/marks.js`) | COMP-01, three |
+| COMP-19 | Touch: where the touch buttons go and what the fingers press (`js/touch.js`). Pure numbers | none |
 | COMP-10 | Tools: local server, browser check, public build (`scripts/`) | Node, puppeteer-core |
 
 Pure logic that a feature adds goes in its own small module (for example `js/bench.js`), so Vitest can test it without a browser.

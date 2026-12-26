@@ -85,3 +85,9 @@ Append-only. Supersede, never edit.
 - Decision: each car has `answer`, `swing`, `rock` and `bite` beside its size and weight, and front-drive cars run wide under throttle. `answer` fades as steering help is turned down, so in Raw the weight and tyres speak for themselves.
 - Alternatives: separate steering constants per car.
 - Consequences: a new car needs these numbers. `tests/acceptance/feat-016-character.test.js` says whether it is different enough and still calm.
+
+## ADR-015 — Vercel serves the game from main
+- Context: the owner asked for the game on Vercel. It is plain files with no build step.
+- Decision: the Vercel project `midnight-express` follows this repo. A push to `main` goes live, any other branch gets a preview address. `vercel.json` sets caching and keeps tests, docs and tools out of the public copy.
+- Alternatives: GitHub Pages, which cannot run the small room server that racing with friends needs.
+- Consequences: merging to `main` is a release. It stays the owner's call.
