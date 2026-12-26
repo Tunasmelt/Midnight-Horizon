@@ -13,6 +13,7 @@
     "test:game": "node scripts/check-game.mjs"
   },
   "devDependencies": {
+    "meshoptimizer": "^1.3.0",
     "puppeteer-core": "^25.19.0",
     "vitest": "^5.1.2"
   }

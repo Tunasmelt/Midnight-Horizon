@@ -1,6 +1,6 @@
 // Midnight Express: the game loop, modes, cameras and input. Test hooks live on window.game.
 import * as THREE from 'three';import {G,ROAD,clamp,lerp,damp,sstep,mod,rng,setOrigin,pathX,pathY,slopeX,slopeY,curvature,prog} from './core.js';
-import {cleanSetup} from './drive.js';import {Stepper,EvenClock,follow} from './motion.js';import {actionFor,loadKeys,shapeStick} from './controls.js';
+import {cleanSetup} from './drive.js';import {Stepper,EvenClock,follow} from './motion.js';import {GRAPHICS,Governor,Pacer,cleanMode} from './quality.js';import {actionFor,loadKeys,shapeStick} from './controls.js';
 import {World,Route,BIOMES,biomeIndex,TUN} from './world.js';import {Sky,WEATHER,HOURS,SKIES} from './sky.js';import {Traffic,TYPES} from './traffic.js';import {Player,CARS,PAINTS} from './car.js';import {Post,STYLES} from './post.js';import {Audio,STATIONS} from './audio.js';import {UI} from './ui.js';import {Debug} from './debug.js';
 const $=id=>document.getElementById(id);
 export const MODES={
@@ -13,13 +13,13 @@ class Game{
  async boot(){this.cv=$('view');const r=this.r=new THREE.WebGLRenderer({canvas:this.cv,antialias:false,powerPreference:'high-performance',stencil:false});r.toneMapping=THREE.NoToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.shadowMap.autoUpdate=false;r.info.autoReset=false;r.setPixelRatio(1);
   this.scene=new THREE.Scene;this.cam=new THREE.PerspectiveCamera(60,1,.3,3600);this.cam.rotation.order='YXZ';this.mcam=new THREE.PerspectiveCamera(17,3.4,.5,900);this.mcam.rotation.order='YXZ';
   this.world=new World(this.scene);this.sky=new Sky(this.scene,r);this.traffic=new Traffic(this.scene,this.world);this.player=new Player(this.world,this.traffic);this.post=new Post(r);this.audio=new Audio;this.ui=new UI(this);this.dbg=new Debug(this);this.sky.onThunder=d=>this.audio.thunder(d);
-  this.set={car:'sedan',paint:0,place:'route',hour:'auto',weather:'auto',lanes:9,traffic:1,style:'auto',assist:true,cruise:true,shake:!matchMedia('(prefers-reduced-motion:reduce)').matches,quality:'auto',vol:.8,unit:'kmh',steerHelp:1,curveHelp:.85,setups:{},keys:{},dead:.12,stick:1.6,rumble:.6,hud:'full',hudSize:1};try{Object.assign(this.set,JSON.parse(localStorage.getItem('mx-settings')||'{}'))}catch(e){}
+  this.set={car:'sedan',paint:0,place:'route',hour:'auto',weather:'auto',lanes:9,traffic:1,style:'auto',assist:true,cruise:true,shake:!matchMedia('(prefers-reduced-motion:reduce)').matches,quality:'auto',fps:0,vol:.8,unit:'kmh',steerHelp:1,curveHelp:.85,setups:{},keys:{},dead:.12,stick:1.6,rumble:.6,hud:'full',hudSize:1};try{Object.assign(this.set,JSON.parse(localStorage.getItem('mx-settings')||'{}'))}catch(e){}
   this.checkSettings();
-  ROAD.n=clamp(this.set.lanes|0||9,2,9);this.audio.vol=this.set.vol;this.tech={...TECH};this.keys={};this.time=0;this.steps=new Stepper;this.beat=new EvenClock;this.mode='menu';this.paused=false;this.tier=3;this.fts=[];this.look={yaw:0,pitch:0,ty:0,tp:0};this.auto=null;this.frame=0;this.shot={i:0,t:0};this.score=0;this.fade=1;this.R=rng(99);this.unlocked=new Set;this.errors=[];this.fol={};
+  ROAD.n=clamp(this.set.lanes|0||9,2,9);this.audio.vol=this.set.vol;this.tech={...TECH};this.keys={};this.time=0;this.steps=new Stepper;this.beat=new EvenClock;this.mode='menu';this.paused=false;this.gov=new Governor({mode:this.set.quality,target:this.set.fps});this.pacer=new Pacer(this.set.fps);this.look={yaw:0,pitch:0,ty:0,tp:0};this.auto=null;this.frame=0;this.shot={i:0,t:0};this.score=0;this.fade=1;this.R=rng(99);this.unlocked=new Set;this.errors=[];this.fol={};
   prog.cb=p=>this.ui.progress(p);await this.world.load();await this.sky.load();await Promise.all([this.traffic.load(),this.player.use(CARS[this.set.car]?this.set.car:'sedan',PAINTS[this.set.paint]?.[1])]);
-  this.world.build();this.sky.onEnv=(t,m)=>{this.player.scene.environment=t;this.player.scene.environmentIntensity=m};
+  this.useLevel();this.world.build();this.sky.onEnv=(t,m)=>{this.player.scene.environment=t;this.player.scene.environmentIntensity=m};
   this.mrt=new THREE.WebGLRenderTarget(512,150,{type:THREE.HalfFloatType});this.player.mirM.map=this.mrt.texture;this.player.mirM.needsUpdate=true;this.player.t0=1;
-  this.bind();addEventListener('resize',()=>this.resize());this.toMenu();this.resize();this.last=performance.now();prog.cb=null;this.ui.ready();if(!this.manual)requestAnimationFrame(t=>this.loop(t))}
+  this.bind();addEventListener('resize',()=>this.resize());this.toMenu();this.resize();if(!this.manual)await this.warmUp();this.last=performance.now();prog.cb=null;this.ui.ready();if(!this.manual)requestAnimationFrame(t=>this.loop(t))}
  /** Saved settings can be old or damaged, so everything the driving depends on is checked. */
  checkSettings(){
   const S=this.set,number=(k,lo,hi,own)=>{S[k]=Number.isFinite(S[k])?clamp(S[k],lo,hi):own};
@@ -28,6 +28,8 @@ class Game{
   if(S.unit!='mph')S.unit='kmh';
   if(!CARS[S.car])S.car='sedan';
   if(!PAINTS[S.paint])S.paint=0;
+  S.quality=cleanMode(S.quality);
+  if(![0,30,60].includes(S.fps))S.fps=0;
   S.setups=cleanSetup(S.setups);
   S.keys=loadKeys(S.keys);
   this.useDriving();
@@ -147,8 +149,8 @@ class Game{
    c.rotation.z=Math.sin(t*.31)*.006}
   const asp=this.cv.clientWidth/Math.max(1,this.cv.clientHeight);if(asp<1)fov=Math.min(88,fov*1.35);c.fov=this.camInit?fov:damp(c.fov,fov,v=='cine'&&this.shot.i==0?30:4,dt);c.aspect=asp||1;this.camInit=false}
  // ---------- frame ----------
- resize(){const W=innerWidth,H=innerHeight;if(W<2||H<2)return;const S=STYLES[this.post.style];if(this.post.size(W,H,Math.min(devicePixelRatio||1,2))||this.rrW!==this.post.w){const cw=S.h?this.post.w:Math.round(W*Math.min(devicePixelRatio||1,2)*Math.min(1,this.post.scale)),chh=S.h?this.post.h:Math.round(H*Math.min(devicePixelRatio||1,2)*Math.min(1,this.post.scale));this.r.setSize(cw,chh,false);this.cv.style.imageRendering=S.h?'pixelated':'auto';this.rrW=this.post.w;const k=this.tier>2?.5:.35;this.rrt&&this.rrt.dispose();this.rrt=new THREE.WebGLRenderTarget(Math.max(8,this.post.w*k|0),Math.max(8,this.post.h*k|0),{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});G.uRefl.value=this.rrt.texture;G.uRes.value.set(this.post.w,this.post.h);this.player.wsU.uRs.value.set(this.post.w,this.post.h)}}
- loop(now){requestAnimationFrame(t=>this.loop(t));if(this.lost)return;const raw=(now-this.last)/1000;this.last=now;const dt=clamp(this.beat.frame(raw),0,.1);this.watchSpeed(raw);try{this.tick(this.paused?0:dt*(this.dbg.slow||1),dt);this.draw(dt)}catch(e){this.fail(e)}finally{this.player.hide()}}
+ resize(){const W=innerWidth,H=innerHeight;if(W<2||H<2)return;const S=STYLES[this.post.style],D=this.level.draw,dpr=Math.min(devicePixelRatio||1,D.sharp);this.post.smooth=D.smooth;this.post.scale=D.pixels;if(this.post.size(W,H,dpr)||this.rrW!==this.post.w){const cw=S.h?this.post.w:Math.round(W*dpr*this.post.scale),chh=S.h?this.post.h:Math.round(H*dpr*this.post.scale);this.r.setSize(cw,chh,false);this.cv.style.imageRendering=S.h?'pixelated':'auto';this.rrW=this.post.w;const k=D.mirrored||.1;this.rrt&&this.rrt.dispose();this.rrt=new THREE.WebGLRenderTarget(Math.max(8,this.post.w*k|0),Math.max(8,this.post.h*k|0),{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});G.uRefl.value=this.rrt.texture;G.uRes.value.set(this.post.w,this.post.h);this.player.wsU.uRs.value.set(this.post.w,this.post.h)}}
+ loop(now){requestAnimationFrame(t=>this.loop(t));if(this.lost||!this.pacer.due(now))return;const raw=(now-this.last)/1000;this.last=now;const dt=clamp(this.set.fps?raw:this.beat.frame(raw),0,.1);this.gov.frame(raw*1000);if(this.gov.level!==this.level)this.useLevel();try{this.tick(this.paused?0:dt*(this.dbg.slow||1),dt);this.draw(dt)}catch(e){this.fail(e)}finally{this.player.hide()}}
  fail(e){const m=String(e&&e.message||e);if(!this.errors.includes(m)){this.errors.push(m);console.error(e);this.dbg.note('Error: '+m)}}
  tick(dt,real){this.player.hide();if(!this.manual)this.padIn=this.pad();this.steps.advance(dt,h=>this.step(h));
   const p=this.player;if(!this.paused){const id=this.route.id(p.s);if(id!==this.biomeId||this.dirtyPlace){this.dirtyPlace=false;this.applyPlace(false)}}
@@ -158,26 +160,35 @@ class Game{
   this.st={inTun,nearTun:this.route.nearTunnel(p.s,40),rain:this.sky.w.rain,snowF:this.sky.w.snow,snow:this.sky.snowNow,wet:this.sky.wetNow,wind:this.sky.w.wind,view:this.vw=='menu'?'ext':this.vw,paused:this.paused||this.mode=='menu',hand:this.inp?.hand,sky:this.sky,radio:this.audio.info,place:B.name,clock:this.clockText()};
   setOrigin(p.s);p.visual(dt,this.time,this.st);this.audio.update(dt,p,this.st);this.camera(Math.max(dt,this.paused?0:.0001));this.fade=Math.max(0,this.fade-real*1.1);this.ui.update(real);this.dbg.update(real)}
  clockText(){const h={dawn:6.6,day:12.5,fire:18.7,sunset:18.9,dusk:19.8,overcast:15,snow:10,night:23.6,neon:22.4}[this.sky.cur]||12;const m=h*60+this.player.odo/1000*1.2;return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0')}
- /** One very long frame is a hidden tab. Several in a row is a machine that needs less to draw. */
- watchSpeed(raw){
-  if(this.set.quality!='auto'){this.setTier({high:3,medium:2,low:1}[this.set.quality]||3);return}
-  this.crawl=raw<.5?0:(this.crawl||0)+1;
-  if(this.crawl>=4){this.crawl=0;this.fts=[];if(this.tier>1)this.setTier(this.tier-1);else if(this.post.scale>.55)this.smaller();return}
-  if(raw<.5)this.adapt(raw*1000);
+ /** Draw as much as the graphics mode says. Called when the player picks one, or when automatic moves. */
+ useLevel(){
+  const L=this.level=this.gov.level,D=L.draw,s=this.sky.sun.shadow,W=this.world;
+  if(s.mapSize.x!=D.shadow){s.mapSize.set(D.shadow,D.shadow);if(s.map){s.map.dispose();s.map=null}}
+  if(W.ahead!=D.view||W.plants!=D.plants){W.ahead=D.view;W.plants=D.plants;W.last=null}
+  this.sky.rain.geometry.instanceCount=Math.round(2600*D.rain);
+  this.traffic.detail=D.detail;this.player.gaugeRate=D.gauges;
+  this.rrW=0;this.resize();
  }
- smaller(){this.post.scale-=.12;this.rrW=0;this.post.w=0;this.resize()}
- adapt(ms){this.fts.push(ms);if(this.fts.length<75)return;const a=this.fts.sort((x,y)=>x-y)[37];this.fts=[];this.ms=a;if(a>24&&this.tier>1)this.setTier(this.tier-1);else if(a>27&&this.tier==1&&this.post.scale>.55)this.smaller();else if(a<12.5&&this.tier<3&&(this.up=(this.up||0)+1)>8){this.up=0;this.setTier(this.tier+1)}}
- setTier(t){if(t==this.tier)return;this.tier=t;const s=this.sky.sun.shadow;s.mapSize.set(t>2?2048:1024,t>2?2048:1024);if(s.map){s.map.dispose();s.map=null}this.world.ahead=t>1?10:7;this.world.last=null;this.rrW=0;this.resize()}
- draw(dt){const r=this.r,p=this.player,c=this.cam,W=this.world,po=this.post,T=this.tech;r.info.reset();this.frame++;const ext=p.view=='ext',cock=p.view=='cockpit';this.traffic.draw(p.s,this.paused?0:dt,{tunnel:this.inTun,puff:ext?p:null,player:ext?p:null,part:this.steps.part});this.dbg.draw&&this.dbg.draw();
+ graphics(mode){this.set.quality=cleanMode(mode);this.gov.set(this.set.quality);this.useLevel()}
+ frameRate(rate){this.set.fps=rate;this.gov.want(rate);this.pacer=new Pacer(rate)}
+ /** Send pictures and shaders to the graphics card before driving off, so nothing stutters when first seen. */
+ async warmUp(){
+  for(const t of Object.values(this.sky.tx))this.r.initTexture(t);
+  const hidden=[];this.scene.traverse(o=>{if(!o.visible){hidden.push(o);o.visible=true}});
+  try{await Promise.race([Promise.all([this.r.compileAsync(this.scene,this.cam),this.r.compileAsync(this.player.scene,this.cam)]),new Promise(f=>setTimeout(f,4000))])}finally{hidden.forEach(o=>o.visible=false)}
+ }
+ draw(dt){const r=this.r,p=this.player,c=this.cam,W=this.world,po=this.post,T=this.tech;r.info.reset();this.frame++;const ext=p.view=='ext',cock=p.view=='cockpit';this.traffic.draw(p.s,this.paused?0:dt,{tunnel:this.inTun,puff:ext?p:null,player:ext?p:null,part:this.steps.part,x:p.lat,zoom:Math.tan(Math.PI/6)/Math.tan(c.fov*Math.PI/360)});this.dbg.draw&&this.dbg.draw();
   W.uCone.value=T.beams?1:0;G.uFogStr.value=1;const fx=G.uFog.value.x,fy=G.uFog.value.y;if(!T.fog){G.uFog.value.x=0;G.uFog.value.y=0}
   const setCam=(cam,n,f)=>{cam.near=n;cam.far=f;cam.updateProjectionMatrix();cam.updateMatrixWorld()};setCam(c,ext?.3:.5,3600);G.uCam.value.copy(c.position);G.uFlip.value=1;
   r.shadowMap.enabled=!!T.shadows;const needShadow=T.shadows;p.sun.shadow.needsUpdate=true;
   // 1. mirror image of the world below the road
-  const shOK=!T.shadows||(this.sky.sun.shadow.map&&(!ext||p.sun.shadow.map));const wantR=shOK&&T.reflections&&G.uWet.value*(1-G.uSnow.value)>.04&&this.tier>1&&!(this.dbg.view>0);G.uReflOn.value=wantR?1:0;const hideR=[W.roadM,W.sea,W.P.cone.m,this.sky.rain,this.traffic.spray,this.traffic.shade,W.terr];
+  const shOK=!T.shadows||(this.sky.sun.shadow.map&&(!ext||p.sun.shadow.map));const wantR=shOK&&T.reflections&&G.uWet.value*(1-G.uSnow.value)>.04&&this.level.draw.mirrored>0&&!(this.dbg.view>0);G.uReflOn.value=wantR?1:0;const hideR=[W.roadM,W.sea,W.P.cone.m,this.sky.rain,this.traffic.spray,this.traffic.shade,W.terr];
   if(wantR){const vs=hideR.map(m=>m.visible);hideR.forEach(m=>m.visible=false);G.uFlip.value=-1;c.projectionMatrix.elements[0]*=-1;c.projectionMatrixInverse.copy(c.projectionMatrix).invert();r.shadowMap.autoUpdate=false;r.setRenderTarget(this.rrt);r.autoClear=true;r.render(this.scene,c);if(ext){r.autoClear=false;r.render(p.scene,c);r.autoClear=true}G.uFlip.value=1;hideR.forEach((m,i)=>m.visible=vs[i]);setCam(c,c.near,c.far)}
   // 2. rear-view mirror
-  if(cock&&shOK&&(this.frame%(this.tier>2?2:3)==0||this.manual)){const m=this.mcam;m.position.set(p.lat+Math.sin(p.head)*1,1.28+(p.id=='hauler'?.9:0),1.2);m.rotation.set(-.012,p.head+Math.PI,0);setCam(m,.5,900);G.uCam.value.copy(m.position);const a=G.uReflOn.value;G.uReflOn.value=0;const f0=G.uFog.value.x;G.uFog.value.x=Math.max(f0,.0030);this.sky.rain.visible=false;r.setRenderTarget(this.mrt);r.render(this.scene,m);G.uFog.value.x=f0;G.uReflOn.value=a;G.uCam.value.copy(c.position)}
-  // 3. the world
+  if(cock&&shOK&&(this.manual||(this.mirrorDue=(this.mirrorDue||0)+this.level.draw.mirror)>=1)){this.mirrorDue=0;const m=this.mcam;m.position.set(p.lat+Math.sin(p.head)*1,1.28+(p.id=='hauler'?.9:0),1.2);m.rotation.set(-.012,p.head+Math.PI,0);setCam(m,.5,900);G.uCam.value.copy(m.position);const a=G.uReflOn.value;G.uReflOn.value=0;const f0=G.uFog.value.x;G.uFog.value.x=Math.max(f0,.0030);this.sky.rain.visible=false;r.setRenderTarget(this.mrt);r.render(this.scene,m);G.uFog.value.x=f0;G.uReflOn.value=a;G.uCam.value.copy(c.position)}
+  // 3. the world. Its blurred copies are only looked at through the windscreen.
+  // They must exist from the start, or the card treats the whole picture as unfinished and shows black.
+  po.A.seen=(po.A.seen||0)+1;po.A.texture.generateMipmaps=cock||po.A.seen<3;
   this.sky.rain.visible=this.sky.pU.uAmt.value>.01&&!!T.particles;r.shadowMap.needsUpdate=needShadow;r.setRenderTarget(po.A);r.setClearColor(0,1);r.autoClear=true;r.render(this.scene,c);let src=po.A;
   // 4. the car: on top of the world, or around the driver
   const cc=this.camCar=this.camCar||new THREE.PerspectiveCamera;if(ext){r.autoClear=false;r.shadowMap.needsUpdate=needShadow;r.render(p.scene,c);r.autoClear=true}
@@ -191,7 +202,7 @@ class Game{
 const g=window.__g=new Game;
 // ---------- hooks the playbook asks for: play it, look at it, compare it ----------
 window.game={g,CARS,BIOMES,STYLES,WEATHER,ROAD,
- state(){const p=g.player,near=g.traffic.cars.filter(c=>c.dir>0&&Math.abs(c.s-p.s)<60).map(c=>({type:c.T.id,ds:+(c.s-p.s).toFixed(1),dx:+(c.x-p.lat).toFixed(2)}));return{mode:g.mode,view:g.vw,style:g.post.style,place:g.world.cur?.id,weather:g.sky.id,sky:g.sky.cur,s:p.s,lat:p.lat,speedKmh:p.v*3.6,yaw:p.yaw,gear:p.gear,hits:p.hits,score:Math.round(g.score),clock:g.clock,near,frameMs:g.ms||null,tier:g.tier,calls:g.info?.calls,tris:g.info?.tris,errors:g.errors}},
+ state(){const p=g.player,near=g.traffic.cars.filter(c=>c.dir>0&&Math.abs(c.s-p.s)<60).map(c=>({type:c.T.id,ds:+(c.s-p.s).toFixed(1),dx:+(c.x-p.lat).toFixed(2)}));return{mode:g.mode,view:g.vw,style:g.post.style,place:g.world.cur?.id,weather:g.sky.id,sky:g.sky.cur,s:p.s,lat:p.lat,speedKmh:p.v*3.6,yaw:p.yaw,gear:p.gear,hits:p.hits,score:Math.round(g.score),clock:g.clock,near,frameMs:g.gov.ms||null,graphics:g.level.id,calls:g.info?.calls,tris:g.info?.tris,errors:g.errors}},
  advance(sec,inp){g.script=inp||null;const n=Math.round(sec*120);for(let i=0;i<n;i++)g.step(1/120);g.script=null;g.steps.left=0;g.player.was=null;g.traffic.remember();return this.state()},
  frame(dt=1/60){try{g.tick(dt,dt);g.draw(dt)}finally{g.player.hide()}},
  set(o){Object.assign(g.tech,o)},view(v){g.view(typeof v=='number'?VIEWS[v]:v)},

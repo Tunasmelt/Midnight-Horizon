@@ -28,7 +28,7 @@ The owner asked for optimisation and different graphics modes, so the game runs 
 - none
 
 ## Paths
-- js/quality.js (planned)
+- js/quality.js
 - js/main.js
 - js/post.js
 - js/sky.js
@@ -39,12 +39,16 @@ The owner asked for optimisation and different graphics modes, so the game runs 
 - js/debug.js
 - index.html
 - style.css
-- assets/lod.json (planned)
-- assets/lod.bin (planned)
-- scripts/make-lods.mjs (planned)
+- assets/lod.json
+- assets/lod.bin
+- scripts/make-lods.mjs
 - scripts/check-game.mjs
+- scripts/browser.mjs
+- scripts/shots.mjs
+- scripts/smoothness.mjs
 - package.json
-- tests/acceptance/feat-008-graphics.test.js (planned)
+- package-lock.json
+- tests/acceptance/feat-008-graphics.test.js
 - tests/unit/quality.test.js (planned)
 
 ## Open questions

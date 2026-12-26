@@ -41,7 +41,7 @@ End with: *DO THIS* block → concrete next actions for user, numbered, priority
 ## Commands
 `node .claude/harness/harness.mjs analyze | brief FEAT role | record-red FEAT | freeze FEAT | verify FEAT | regress | reopen-red FEAT --iss ISS-N --reason ".." --confirm | restore FEAT | accept FEAT | status | retro start|done | unlock | repair`
 
-Game: `npm start` (play), `npm test` (unit and acceptance), `npm run test:game` (edge cases and 30 scenes in Chrome; run it after any change in `js/`)
+Game: `npm start` (play), `npm test` (unit and acceptance), `npm run test:game` (edge cases and 30 scenes in Chrome; run it after any change in `js/`), `node scripts/shots.mjs` (pictures), `node scripts/smoothness.mjs` (even movement)
 
 ## Skills
 | Moment | Skill |
@@ -49,4 +49,9 @@ Game: `npm start` (play), `npm test` (unit and acceptance), `npm run test:game` 
 | New feature, change or bug report | **`dig` first, always** → feature file → `analyze`. Later steps prove the code matches the spec, only `dig` asks if the spec is right |
 | Build | `slice-loop` (uses `brief` + roles) |
 | Worker roles | `role-test-writer` (red), `role-feature-dev` (green), `role-verifier` (audit), `role-debugger` (diagnosis), `role-reader` (big files) |
+| Driving, steering, cameras, a car's feel | `game-drive-feel` |
+| Speed, graphics modes, effects, stutter | `game-graphics` |
+| New car or traffic model | `game-add-car` |
+| Engine, effects, radio | `game-sound` |
+| Before calling anything visible finished | `game-look` |
 | Feature set closed | `retro` |

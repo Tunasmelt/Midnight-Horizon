@@ -64,9 +64,11 @@ try {
       g.ui.steerFocus({ code: 'ArrowRight' }); const up = +s.value; g.ui.steerFocus({ code: 'ArrowLeft' }); g.ui.steerFocus({ code: 'ArrowLeft' });
       ok(`${id} moves both ways by keyboard`, up > from && +s.value < from);
     }
-    const quality = g.set.quality; g.set.quality = 'auto'; g.setTier(3); g.crawl = 0;
-    g.watchSpeed(2); ok('one long frame changes nothing', g.tier === 3); for (let i = 0; i < 12; i++) g.watchSpeed(0.7); ok('a crawling machine gets less to draw', g.tier === 1);
-    g.set.quality = 'high'; g.watchSpeed(0.7); ok('chosen quality applies at any speed', g.tier === 3); g.set.quality = quality;
+    const mode = g.set.quality, size = () => [g.post.w * g.post.h, g.sky.sun.shadow.mapSize.x, g.world.ahead, g.traffic.detail];
+    let last = null;
+    for (const id of ['performance', 'balanced', 'quality', 'ultra']) { g.graphics(id); g.styleSet('modern'); game.frame(1 / 30); const now = size(); if (last) ok(`${id} draws at least as much as the mode below`, now.every((v, i) => v >= last[i])); last = now; }
+    g.graphics('auto'); for (let i = 0; i < 12; i++) g.gov.frame(700); g.useLevel(); ok('a crawling machine gets less to draw', g.level.id === 'lowest' && g.world.ahead < 6);
+    g.graphics(mode);
     g.ui.settings(true, 'setup'); const own = p.setup.power, power = g.ui.sliders.power.i; power.value = 200; power.dispatchEvent(new Event('input'));
     ok('setup slider changes the car', p.setup.power === 200);
     document.getElementById('suReset').click(); ok('reset brings the car back', p.setup.power === own);
@@ -80,12 +82,21 @@ try {
 
   const drawn = await page.evaluate(() => {
     let n = 0;
+    const small = document.createElement('canvas'), dark = []; small.width = 32; small.height = 18;
+    // A picture that is all one shade means something broke on the graphics card without an error.
+    const look = name => { const x = small.getContext('2d', { willReadFrequently: true }); x.drawImage(document.getElementById('view'), 0, 0, 32, 18); const d = x.getImageData(0, 0, 32, 18).data; let lo = 255, hi = 0; for (let i = 0; i < d.length; i += 4) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; lo = Math.min(lo, v); hi = Math.max(hi, v); } if (hi - lo < 25) dark.push(name); };
     for (const place of ['neon', 'harbour', 'mesa', 'coast', 'alpine', 'forest'])
-      for (const view of ['cockpit', 'hood', 'chase', 'arcade', 'cine']) { game.scene({ mode: 'journey', place, view, style: 'modern', s: 2650 }); game.advance(0.5); game.frame(1 / 30); n++; }
-    return { n, errors: game.state().errors };
+      for (const view of ['cockpit', 'hood', 'chase', 'arcade', 'cine']) { game.scene({ mode: 'journey', place, view, style: 'modern', s: 2650 }); game.advance(0.5); game.frame(1 / 30); look(`${place} ${view}`); n++; }
+    for (const mode of ['performance', 'balanced', 'quality', 'ultra']) for (const view of ['chase', 'cockpit']) { __g.graphics(mode); game.view(view); game.frame(1 / 30); look(`${mode} ${view}`); }
+    __g.graphics('quality'); game.scene({ mode: 'journey', place: 'neon', view: 'chase', style: 'modern', s: 2650 }); game.frame(1 / 30); game.frame(1 / 30);
+    return { n, dark, errors: game.state().errors, load: `${game.state().calls} draws, ${Math.round(game.state().tris / 1000)}k triangles`, heavy: game.state().tris > 1e6 };
   });
   errors.push(...drawn.errors);
   console.log(`scenes drawn: ${drawn.n}, errors: ${errors.length}`);
+  console.log(`Neon Quarter, chase, Quality: ${drawn.load}`);
+  if (drawn.heavy) { console.log('FAIL  more than 1,000,000 triangles'); failed++; }
+  for (const d of drawn.dark) console.log(`FAIL  empty picture: ${d}`);
+  failed += drawn.dark.length;
   for (const e of errors) console.log(`ERROR ${e}`);
   failed += errors.length;
 } catch (e) {

@@ -9,3 +9,6 @@ Append-only, newest last, with IDs.
 - 2026-12-26: FEAT-006. Logo, new menus, tabbed settings, HUD with three levels, keys that can be changed, full gamepad support (REQ-019 to REQ-022).
 - 2026-12-26: Audit of FEAT-005 and FEAT-006: nine faults fixed, including inverted body pitch, a horn that could stick on, and sliders that ignored the arrow keys. `npm run test:game` now checks wheels and wiring.
 - 2026-12-26: Machines under 2 frames a second now drop quality too, and a chosen graphics load applies at once.
+- 2026-12-26: FEAT-007. The picture is drawn between steps, so speed looks steady at any refresh rate. New steering law, body on springs, weight moves between the axles, cameras follow with weight. Reverse now needs a second press of the brake (REQ-023 to REQ-025).
+- 2026-12-26: FEAT-008. Four graphics modes and automatic, a frame rate setting, three versions of every traffic car, shaders loaded before driving. Neon Quarter from 1,698,000 to about 361,000 triangles (REQ-026 to REQ-029).
+- 2026-12-26: Five project skills (`game-*`) and the tools `scripts/shots.mjs` and `scripts/smoothness.mjs`. `npm run test:game` now fails on an empty picture.

@@ -57,7 +57,7 @@ Gate: FEAT-001 accepted, and a decision written down: optimise first, or go to P
 ## Phase 2: finish the look
 | Milestone | Covers |
 | --- | --- |
-| M2.1 New techniques have switches and respect quality tiers | REQ-004 |
+| M2.1 New techniques have switches and respect graphics modes | REQ-004 |
 | M2.2 Ambient occlusion | REQ-005 |
 | M2.3 Water caustics | REQ-006 |
 | M2.4 Ray-marched fog | REQ-007 |

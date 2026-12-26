@@ -1,5 +1,112 @@
-// Stub: written after the acceptance tests are recorded.
-export const GRAPHICS = {};
-export function cleanMode() { return null; }
-export class Governor { constructor() { this.level = null; } frame() {} }
-export class Pacer { due() { return true; } }
+// How much to draw, and how often. Pure decisions: no graphics here, so they can be tested on pretend machines.
+
+/**
+ * draw: pixels = share of the screen's size, sharp = most screen pixels per CSS pixel, smooth = edge samples,
+ * shadow = shadow picture size, view = 160 m stretches ahead, mirrored = size of the wet-road picture (0 is none),
+ * mirror = share of frames that refresh the rear-view mirror, rain and plants = share kept,
+ * detail = how far out cars keep their full shape, gauges = redraws a second.
+ */
+export const GRAPHICS = {
+  performance: { name: 'Performance', note: 'For laptops without a graphics card', cost: 0.32,
+    draw: { pixels: 0.7, sharp: 1, smooth: 0, shadow: 1024, view: 6, mirrored: 0, mirror: 0.34, rain: 0.4, plants: 0.55, detail: 0.5, gauges: 30 } },
+  balanced: { name: 'Balanced', note: 'Reflections and shadows, a little softer', cost: 0.58,
+    draw: { pixels: 0.85, sharp: 1.25, smooth: 2, shadow: 1024, view: 8, mirrored: 0.35, mirror: 0.5, rain: 0.7, plants: 0.8, detail: 0.7, gauges: 60 } },
+  quality: { name: 'Quality', note: 'The look the game was made for', cost: 1,
+    draw: { pixels: 1, sharp: 1.5, smooth: 4, shadow: 2048, view: 10, mirrored: 0.5, mirror: 0.5, rain: 1, plants: 1, detail: 1, gauges: 60 } },
+  ultra: { name: 'Ultra', note: 'Sharper everything, for a strong graphics card', cost: 1.8,
+    draw: { pixels: 1, sharp: 2, smooth: 4, shadow: 4096, view: 12, mirrored: 0.75, mirror: 1, rain: 1, plants: 1, detail: 2, gauges: 60 } },
+};
+const OLD = { low: 'performance', medium: 'balanced', high: 'quality' };
+
+/** A saved graphics mode, or automatic when it isn't one. */
+export function cleanMode(mode) {
+  if (typeof mode !== 'string') return 'auto';
+  const now = OLD[mode] || mode;
+  return Object.hasOwn(GRAPHICS, now) ? now : 'auto';
+}
+
+const level = id => ({ id, ...GRAPHICS[id] });
+// What automatic may pick, lightest first. Two sit between or below the modes, so the steps are small.
+const LADDER = [
+  { ...level('performance'), id: 'lowest', name: 'Lowest', cost: 0.2, draw: { ...GRAPHICS.performance.draw, pixels: 0.5, view: 5, plants: 0.4 } },
+  level('performance'),
+  level('balanced'),
+  { ...level('quality'), id: 'quality-light', name: 'Quality, lighter', cost: 0.78, draw: { ...GRAPHICS.quality.draw, pixels: 0.9, sharp: 1.25, smooth: 2 } },
+  level('quality'),
+];
+
+const LONG = 500;
+const NOTICE = 0.8;
+const SLOW = 1.12;
+const PATIENCE = 8;
+
+/** Watches frame times. On automatic it moves to a lighter level when frames are late, and tries a heavier one after a calm while. */
+export class Governor {
+  constructor({ mode = 'auto', target = 60 } = {}) {
+    this.set(mode);
+    this.want(target);
+  }
+  set(mode) {
+    this.mode = cleanMode(mode);
+    this.level = this.mode === 'auto' ? LADDER.at(-1) : level(this.mode);
+    this.patience = PATIENCE;
+    this.tried = 0;
+    this.fresh();
+  }
+  want(target) { this.late = 1000 / (target || 60) * SLOW; this.fresh(); }
+  fresh() { this.times = []; this.spent = 0; this.calm = 0; this.stuck = 0; }
+
+  /** One frame's time in milliseconds. */
+  frame(ms) {
+    // One very long frame is a hidden tab. Several in a row are a machine that needs less to draw.
+    if (ms >= LONG) {
+      if (++this.stuck >= 4) this.lighter(ms);
+      return;
+    }
+    this.stuck = 0;
+    this.times.push(ms);
+    this.spent += ms / 1000;
+    if (this.spent < NOTICE || this.times.length < 8) return;
+    const usual = this.times.sort((a, b) => a - b)[this.times.length >> 1], spent = this.spent;
+    this.ms = usual;
+    this.times = [];
+    this.spent = 0;
+    if (usual > this.late) this.lighter(usual);
+    else this.calmFor(spent);
+  }
+  lighter(ms) {
+    const i = LADDER.indexOf(this.level);
+    // A step up that didn't work out makes the next try wait much longer.
+    if (this.tried > 0) this.patience = Math.min(600, this.patience * 3);
+    if (i > 0) {
+      const fits = this.level.cost * this.late / ms;
+      let to = i - 1;
+      while (to > 0 && LADDER[to].cost > fits) to--;
+      this.level = LADDER[to];
+    }
+    this.tried = 0;
+    this.fresh();
+  }
+  calmFor(seconds) {
+    this.calm += seconds;
+    this.tried = Math.max(0, this.tried - seconds);
+    const i = LADDER.indexOf(this.level);
+    if (i < 0 || i === LADDER.length - 1 || this.calm < this.patience) return;
+    this.level = LADDER[i + 1];
+    this.fresh();
+    this.tried = 6;
+  }
+}
+
+/** Decides which screen refreshes get a new frame, so a held frame rate is even. 0 means every refresh. */
+export class Pacer {
+  constructor(rate = 0) { this.rate = rate; this.next = null; }
+  due(now) {
+    if (!this.rate) return true;
+    const wait = 1000 / this.rate;
+    if (this.next === null || now - this.next > wait * 3) { this.next = now + wait; return true; }
+    if (now < this.next - 2) return false;
+    this.next += wait;
+    return true;
+  }
+}
