@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Midnight Express</title>
+<meta name="claude:search" content="A slow, cozy 3D driving game in the browser. Drive one of eight cars with a working dashboard, radio, wipers, climate control and mirrors along an 18-lane expressway through a neon city, a container port, red desert, a coast, a snowy pass and an autumn forest. Three modes, four art styles from modern to 16-bit pixels, and a debug menu. Night driving, road trip, OutRun-like.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Silkscreen:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d4a38'/%3E%3Cpath d='M9 28 14 5h4l5 23' fill='none' stroke='%23eef5ef' stroke-width='3'/%3E%3Cpath d='M16 9v4m0 4v4' stroke='%23ffb54a' stroke-width='2.5'/%3E%3C/svg%3E">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body data-ui="load">
+<canvas id="view" aria-label="Driving view"></canvas>
+
+<div id="load"><h1>Midnight Express</h1><p id="lmsg">Warming up the engine</p><div class="track"><i id="bar"></i></div><p id="pct">0%</p></div>
+
+<main id="menu" class="panel" hidden>
+  <h1>Midnight Express</h1>
+  <p class="lead">Eighteen lanes, six places, nowhere to be.</p>
+  <div id="modes"></div>
+  <nav><button id="garageBtn">Garage</button><button id="setBtn">Settings</button></nav>
+</main>
+
+<section id="garage" class="panel low" hidden>
+  <h2 id="cName">Car</h2><p id="cKind"></p>
+  <dl><dt>Top speed</dt><dd><i id="b1"></i></dd><dt>Pull</dt><dd><i id="b2"></i></dd><dt>Grip</dt><dd><i id="b3"></i></dd><dt>Softness</dt><dd><i id="b4"></i></dd></dl>
+  <div id="paints" role="group" aria-label="Paint"></div>
+  <nav><button id="cPrev">Previous car</button><button id="cNext">Next car</button><button id="gBack" class="main">Done</button></nav>
+</section>
+
+<section id="settings" class="panel wide" hidden>
+  <h2>Settings</h2>
+  <div class="grid">
+    <label>Place<select id="sPlace"></select></label><label>Hour<select id="sHour"></select></label><label>Weather<select id="sWeather"></select></label>
+    <label>Art style<select id="sStyle"></select></label><label>Dials<select id="sGauge"></select></label><label>Speed in<select id="sUnit"></select></label>
+    <label>Road width <output id="sLanesV"></output><input type="range" id="sLanes" min="2" max="9" step="1"></label>
+    <label>Traffic <output id="sTrafficV"></output><input type="range" id="sTraffic" min="0" max="1.8" step="0.1"></label>
+    <label>Volume <output id="sVolV"></output><input type="range" id="sVol" min="0" max="1" step="0.05"></label>
+    <label>Graphics load<select id="sQuality"></select></label>
+    <label class="ck"><input type="checkbox" id="sAssist">Lane assist</label><label class="ck"><input type="checkbox" id="sCruise">Hold speed when I lift off</label><label class="ck"><input type="checkbox" id="sShake">Camera shake on impact</label>
+  </div>
+  <details><summary>Credits</summary><p>Models used under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. They were rescaled, simplified, recoloured and split into moving parts for this game; car names in the game are invented.</p><ul><li><a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">Car Concept</a> by Khronos Group, from a public domain model by Unity Fan</li><li><a href="https://sketchfab.com/3d-models/e2678da920cc4be68dbc193727919ffb">80s Generic midsize sedan - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/aa0becb6e854422596cac6b21bf79787">&#x27;80s Generic USA Station wagon - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/955edc733c6d44fabc0ad7c246a15896">American Muscle &#x27;71 - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/5c17c582ef9549798f694b660feea42a">Japanese sedan &#x27;86 - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/122a22d210234596ad23623588d0d166">City Compact &#x27;95 - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/9e8f92a215784f3d8aaaaeab1bef54c4">Old Taxicab - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/663a0953c038434a918cb85725c88ffa">&#x27;90 Light Commercial Truck - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/7fd6e15785fa4aa9bfd6e31eb7c97ba6">Generic sedan 2010 - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/055ff8a21b8d4d279debca089e2fafcd">Modern Hatchback - Low Poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/2866efdfa943484391ef8313768e074d">Generic SUV - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/ca1962844c344c048d5dd90d5750a610">Generic Japan pickup - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/14fe03d792914d51b6c6250b393c44fd">Generic Town Bus</a> by own.guest</li><li><a href="https://sketchfab.com/3d-models/61766c1e6e1e4b2b803c174f33433a74">80s Generic police car - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/892b2684fb37442299bfad9222cf331c">80 American Sedan - Low poly model</a> by DanielZhabotinsky</li><li><a href="https://sketchfab.com/3d-models/11acf710e6c149daa8d6fb8cdc5d087f">Date Palm</a> by evolveduk</li><li><a href="https://sketchfab.com/3d-models/e7ba6d448e2c44ce89c716fa71cbb716">Cactus 2 (saguaro)</a> by evolveduk</li><li><a href="https://sketchfab.com/3d-models/d98fcb4869c6413f943fb127d60edb6e">Cactus (saguaro)</a> by evolveduk</li><li><a href="https://sketchfab.com/3d-models/557ea8d4527f47e8bbc657e2764b7cab">Palm Tree tall</a> by pizzaguyty</li></ul><p>Skies, ground scans, rocks and trees: <a href="https://polyhaven.com">Poly Haven</a> (CC0). Building facades: <a href="https://ambientcg.com">ambientCG</a> (CC0). Engine: <a href="https://threejs.org">three.js</a> (MIT).</p></details>
+  <nav><button id="sBack" class="main">Done</button></nav>
+</section>
+
+<section id="pause" class="panel" hidden>
+  <h2>Pulled over</h2>
+  <nav><button id="resume" class="main">Keep driving</button><button id="setBtn2">Settings</button><button id="dbgBtn">Debug menu</button><button id="quit">Main menu</button></nav>
+  <table><tbody>
+    <tr><td>W S A D or arrows</td><td>Drive and steer</td></tr><tr><td>Space</td><td>Handbrake</td></tr><tr><td>C</td><td>Change view</td></tr><tr><td>Q, E, X or drag</td><td>Look left, right, back, around</td></tr>
+    <tr><td>R, T, M</td><td>Next station, previous, radio power</td></tr><tr><td>F, B</td><td>Wipers, defog</td></tr><tr><td>L, K, H</td><td>Lights, hazards, horn</td></tr><tr><td>, and .</td><td>Indicators</td></tr>
+    <tr><td>Tab</td><td>Car console</td></tr><tr><td>1 2 3 4</td><td>Art style</td></tr><tr><td>P</td><td>Hide everything for a photo</td></tr><tr><td>F2 or `</td><td>Debug menu</td></tr>
+  </tbody></table>
+</section>
+
+<section id="finish" class="panel" hidden>
+  <h2>That’s the sunset</h2><p class="lead">The clock ran out, the road did not.</p>
+  <p class="big" id="fScore">0</p><p>Stage <b id="fStage">1</b>, <b id="fDist">0 km</b></p>
+  <nav><button id="again" class="main">Drive it again</button><button id="home">Main menu</button></nav>
+</section>
+
+<div id="hud" data-mode="menu" aria-live="off">
+  <div id="arc"><div><span>Score</span><b id="aScore">000000</b></div><div><span>Time</span><b id="aTime">90</b></div><div><span>Stage</span><b id="aStage">1</b></div></div>
+  <div id="speed"><b id="spd">0</b><span id="spdU">km/h</span></div>
+  <div id="place"><b id="pName"></b><span id="pSub"></span></div>
+  <div id="toast" role="status"></div>
+</div>
+<div id="drawer" aria-label="Car console"><div id="ctl"></div></div>
+<div id="touch"><button id="tL" aria-label="Steer left">◀</button><button id="tR" aria-label="Steer right">▶</button><button id="tV">View</button><button id="tC">Console</button><button id="tP">Pause</button><button id="tB">Brake</button><button id="tG">Go</button></div>
+<aside id="dbg" hidden aria-label="Debug menu"></aside>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

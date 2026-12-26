@@ -1,0 +1,19 @@
+{
+  "name": "midnight-horizon",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Midnight Express: a slow, cozy driving game in the browser",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "vitest run",
+    "test:game": "node scripts/check-game.mjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^25.19.0",
+    "vitest": "^5.1.2"
+  }
+}
