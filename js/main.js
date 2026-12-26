@@ -13,7 +13,7 @@ class Game{
  async boot(){this.cv=$('view');const r=this.r=new THREE.WebGLRenderer({canvas:this.cv,antialias:false,powerPreference:'high-performance',stencil:false});r.toneMapping=THREE.NoToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.shadowMap.autoUpdate=false;r.info.autoReset=false;r.setPixelRatio(1);
   this.scene=new THREE.Scene;this.cam=new THREE.PerspectiveCamera(60,1,.3,3600);this.cam.rotation.order='YXZ';this.mcam=new THREE.PerspectiveCamera(17,3.4,.5,900);this.mcam.rotation.order='YXZ';
   this.world=new World(this.scene);this.sky=new Sky(this.scene,r);this.traffic=new Traffic(this.scene,this.world);this.player=new Player(this.world,this.traffic);this.post=new Post(r);this.audio=new Audio;this.ui=new UI(this);this.dbg=new Debug(this);this.sky.onThunder=d=>this.audio.thunder(d);
-  this.set={car:'sedan',paint:0,place:'route',hour:'auto',weather:'auto',lanes:9,traffic:1,style:'auto',assist:true,cruise:true,shake:!matchMedia('(prefers-reduced-motion:reduce)').matches,quality:'auto',vol:.8,unit:'kmh',steerHelp:1,curveHelp:.85,tune:{},keys:{},dead:.12,stick:1.6,rumble:.6,hud:'full',hudSize:1};try{Object.assign(this.set,JSON.parse(localStorage.getItem('mx-settings')||'{}'))}catch(e){}
+  this.set={car:'sedan',paint:0,place:'route',hour:'auto',weather:'auto',lanes:9,traffic:1,style:'auto',assist:true,cruise:true,shake:!matchMedia('(prefers-reduced-motion:reduce)').matches,quality:'auto',vol:.8,unit:'kmh',steerHelp:1,curveHelp:.85,setups:{},keys:{},dead:.12,stick:1.6,rumble:.6,hud:'full',hudSize:1};try{Object.assign(this.set,JSON.parse(localStorage.getItem('mx-settings')||'{}'))}catch(e){}
   this.checkSettings();
   ROAD.n=clamp(this.set.lanes|0||9,2,9);this.audio.vol=this.set.vol;this.tech={...TECH};this.keys={};this.time=0;this.acc=0;this.mode='menu';this.paused=false;this.tier=3;this.fts=[];this.look={yaw:0,pitch:0,ty:0,tp:0};this.auto=null;this.frame=0;this.shot={i:0,t:0};this.score=0;this.fade=1;this.R=rng(99);this.unlocked=new Set;this.errors=[];
   prog.cb=p=>this.ui.progress(p);await this.world.load();await this.sky.load();await Promise.all([this.traffic.load(),this.player.use(CARS[this.set.car]?this.set.car:'sedan',PAINTS[this.set.paint]?.[1])]);
@@ -26,11 +26,13 @@ class Game{
   number('steerHelp',0,1,1);number('curveHelp',0,1,.85);number('dead',0,.4,.12);number('stick',1,3,1.6);number('rumble',0,1,.6);number('hudSize',.7,1.5,1);
   if(!['full','minimal','off'].includes(S.hud))S.hud='full';
   if(S.unit!='mph')S.unit='kmh';
-  S.tune=cleanSetup(S.tune);
+  if(!CARS[S.car])S.car='sedan';
+  if(!PAINTS[S.paint])S.paint=0;
+  S.setups=cleanSetup(S.setups);
   S.keys=loadKeys(S.keys);
   this.useDriving();
  }
- useDriving(){const p=this.player,S=this.set;Object.assign(p,{steerHelp:S.steerHelp,curveHelp:S.curveHelp,assist:S.assist,cruise:S.cruise,unit:S.unit,tune:S.tune});if(p.id)p.retune()}
+ useDriving(){const p=this.player,S=this.set;Object.assign(p,{steerHelp:S.steerHelp,curveHelp:S.curveHelp,assist:S.assist,cruise:S.cruise,unit:S.unit,setups:S.setups});if(p.id)p.useSetup()}
  save(){try{localStorage.setItem('mx-settings',JSON.stringify(this.set))}catch(e){}}
  // ---------- modes ----------
  routeFor(m){if(this.set.place!=='route'&&m!=='arcade'){return new Route([biomeIndex(this.set.place)],1e9,7)}const M=MODES[m]||MODES.journey;return new Route(M.seq,M.len,7)}
@@ -60,13 +62,13 @@ class Game{
    horn:()=>this.audio.horn(true),
   };
   addEventListener('keydown',e=>{
-   if(e.ctrlKey||e.metaKey||e.altKey)return;
    if(this.ui.takeKey(e))return;
+   if(e.ctrlKey||e.metaKey||e.altKey)return;
    const act=actionFor(this.set.keys,e.code),driving=this.mode!='menu'&&!this.paused&&!this.over;
    if(act=='pause'){if(!e.repeat){e.preventDefault();this.ui.back()}return}
-   if((act=='debug'||e.code=='Backquote')&&!e.repeat){e.preventDefault();this.dbg.toggle();return}
+   if((act=='debug'||!act&&e.code=='Backquote')&&!e.repeat){e.preventDefault();this.dbg.toggle();return}
    if(!driving){this.ui.steerFocus(e);return}
-   if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+   if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!/range|checkbox/.test(e.target.type))return;
    if(!act)return;
    e.preventDefault();
    K[act]=true;
@@ -82,23 +84,25 @@ class Game{
   const up=()=>{drag=null};this.cv.addEventListener('pointerup',up);this.cv.addEventListener('pointercancel',up);this.touch={};
   this.cv.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lost=true;this.ui.toast('The graphics card reset. Restoring…',9)});this.cv.addEventListener('webglcontextrestored',()=>{this.lost=false;this.post.w=0;this.resize();this.sky.envT=9})}
  radio(id){this.audio.start();this.audio.radio(id);this.player.uDirty=true;const i=this.audio.info;this.ui.toast(!i.on?'Radio off':id.startsWith('vol')?'Radio volume '+Math.round(this.audio.rv*100):`${i.freq}  ${i.name}`,2,i.on&&!id.startsWith('vol')?i.now:'')}
- control(id){if(['power','next','prev','vol+','vol-'].includes(id))this.radio(id);else this.player.control(id);this.ui.syncConsole()}
+ control(id){if(['power','next','prev','vol+','vol-'].includes(id))this.radio(id);else this.player.control(id);if(id=='unit'){this.set.unit=this.player.unit;this.save()}this.ui.syncConsole()}
  pickStyle(s){this.styleSet(s);this.ui.toast(STYLES[s].name,2,STYLES[s].note)}
- pause(on){if(this.mode=='menu')return;this.paused=on===undefined?!this.paused:on;this.ui.pause(this.paused);for(const k in this.keys)this.keys[k]=false}
+ pause(on){if(this.mode=='menu')return;this.paused=on===undefined?!this.paused:on;this.ui.pause(this.paused);this.audio.horn(false);for(const k in this.keys)this.keys[k]=false}
  /** Buttons act once per press. Returns the pad's driving input. */
  pad(){
   const pad=navigator.getGamepads&&[...navigator.getGamepads()].find(q=>q&&q.connected);
-  if(!pad)return null;
+  const blow=on=>{if(on!==!!this.padHorn){this.padHorn=on;this.audio.horn(on)}};
+  if(!pad){blow(false);return null}
   const was=this.padWas||(this.padWas={}),down=i=>!!pad.buttons[i]?.pressed;
   const press=(i,f)=>{const now=down(i);if(now&&!was[i])f();was[i]=now};
   const driving=this.mode!='menu'&&!this.paused&&!this.over;
   if(driving){
    press(3,()=>this.cycleView());press(5,()=>this.radio('next'));press(4,()=>this.radio('prev'));press(2,()=>this.once.lights());
    press(12,()=>this.once.wipers());press(13,()=>this.once.defog());press(14,()=>this.once.blinkLeft());press(15,()=>this.once.blinkRight());
-   if(down(1)!==!!was[1])this.audio.horn(down(1));
+   blow(down(1));
    was[1]=down(1);
    was[0]=down(0);
   }else{
+   blow(false);
    const x=pad.axes[0]||0,y=pad.axes[1]||0,dir=down(12)||y<-.6?'ArrowUp':down(13)||y>.6?'ArrowDown':down(14)||x<-.6?'ArrowLeft':down(15)||x>.6?'ArrowRight':null;
    const t=performance.now();
    if(dir&&(dir!=was.dir||t>was.next)){this.ui.steerFocus({code:dir});was.next=t+(dir==was.dir?120:380)}

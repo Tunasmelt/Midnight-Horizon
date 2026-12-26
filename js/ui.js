@@ -8,7 +8,7 @@ export class UI{
  fatal(e){$('load').classList.remove('gone');$('pct').textContent='';$('lmsg').textContent=/webgl/i.test(String(e))?'This needs WebGL 2, and the browser did not provide it. Try Chrome, Edge or Firefox with hardware acceleration on.':'It stopped while loading: '+(e.message||e)+'. Reload to try again.'}
  build(){const g=this.g;const md=$('modes');for(const [id,m] of Object.entries(MODES)){const b=el('button','sign');b.id='go-'+id;b.append(el('b',0,m.name),el('span',0,m.line));b.onclick=()=>g.begin(id);md.append(b)}
   $('garageBtn').onclick=()=>this.garage(true);$('setBtn').onclick=()=>this.settings(true);$('setBtn2').onclick=()=>this.settings(true);$('setupBtn').onclick=()=>this.settings(true,'setup');$('keysBtn').onclick=()=>this.settings(true,'controls');$('gSetup').onclick=()=>this.settings(true,'setup');$('gBack').onclick=()=>this.garage(false);$('sBack').onclick=()=>this.settings(false);$('resume').onclick=()=>g.pause(false);$('quit').onclick=()=>g.toMenu();$('again').onclick=()=>g.begin('arcade');$('home').onclick=()=>g.toMenu();$('dbgBtn').onclick=()=>{g.dbg.toggle()};
-  const ids=Object.keys(CARS);const step=async d=>{if(this.busy)return;this.busy=true;const i=ids.indexOf(g.set.car);$('cName').textContent='…';try{await g.car(ids[(i+d+ids.length)%ids.length])}finally{this.busy=false}this.carText();this.setupText()};$('suPrev').onclick=()=>step(-1);$('suNext').onclick=()=>step(1);$('cPrev').onclick=()=>step(-1);$('cNext').onclick=()=>step(1);PAINTS.forEach(([n,c],i)=>{const b=el('button','sw');b.title=n;b.setAttribute('aria-label','Paint: '+n);b.style.background=c?`rgb(${c.map(v=>Math.round(255*Math.pow(v,1/2.2))).join()})`:'conic-gradient(#8a7a58,#1c5a62,#8c1d14,#8a7a58)';b.onclick=()=>{g.paint(i);this.carText()};$('paints').append(b)});
+  const ids=Object.keys(CARS);const step=async d=>{if(this.busy)return;this.busy=true;const i=ids.indexOf(g.set.car);$('cName').textContent='…';try{await g.car(ids[(i+d+ids.length)%ids.length])}catch{this.toast('That car did not load. Try again.')}finally{this.busy=false}this.carText();this.setupText()};$('suPrev').onclick=()=>step(-1);$('suNext').onclick=()=>step(1);$('cPrev').onclick=()=>step(-1);$('cNext').onclick=()=>step(1);PAINTS.forEach(([n,c],i)=>{const b=el('button','sw');b.title=n;b.setAttribute('aria-label','Paint: '+n);b.style.background=c?`rgb(${c.map(v=>Math.round(255*Math.pow(v,1/2.2))).join()})`:'conic-gradient(#8a7a58,#1c5a62,#8c1d14,#8a7a58)';b.onclick=()=>{g.paint(i);this.carText()};$('paints').append(b)});
   const sel=(id,opts,get,put)=>{const s=$(id);for(const [v,n] of opts){const o=el('option',0,n);o.value=v;s.append(o)}s.value=get();s.onchange=()=>{put(s.value);g.save()};(this.sels||(this.sels=[])).push([s,get])};
   sel('sPlace',[['route','Travel through all of them'],...BIOMES.map(b=>[b.id,b.name])],()=>g.set?.place||'route',v=>{g.set.place=v;if(g.mode=='menu')g.toMenu(),this.settings(true);else if(g.mode!='arcade'){const r=g.routeFor(g.mode);g.route=r;g.world.setRoute(r);g.traffic.clear();g.traffic.populate(g.player.s);g.biomeId=-1;g.applyPlace(true);g.fade=1}});
   sel('sHour',Object.entries(HOURS),()=>g.set?.hour||'auto',v=>{g.set.hour=v;g.force=null;g.applyPlace(false);g.sky.time=Math.min(g.sky.time,3)});sel('sWeather',[['auto','As the place prefers'],...Object.entries(WEATHER).map(([k,w])=>[k,w.name])],()=>g.set?.weather||'auto',v=>{g.set.weather=v;g.force=null;g.applyPlace(false)});
@@ -27,7 +27,7 @@ export class UI{
   // touch
   for(const [id,k] of [['tL','left'],['tR','right'],['tG','gas'],['tB','brake']]){const b=$(id);const s=v=>e=>{e.preventDefault();g.touch=g.touch||{};g.touch[k]=v};b.addEventListener('pointerdown',s(true));for(const q of['pointerup','pointercancel','pointerleave'])b.addEventListener(q,s(false))}$('tV').onclick=()=>g.cycleView();$('tC').onclick=()=>this.console();$('tP').onclick=()=>g.pause()}
  sync(){this.sels.forEach(([s,get])=>s.value=get());this.rngs.forEach(f=>f());this.carText();this.feelText();this.setupText();this.keyText()}
- carText(){const g=this.g,C=CARS[g.set.car]||CARS.sedan;$('cName').textContent=C.name;$('cKind').textContent=C.kind;$('ride').textContent='In the garage: '+C.name;$('cFacts').textContent=this.facts(g.set.car);const b=(id,v)=>$(id).style.width=clamp(v*100,6,100)+'%';const S=setupFor(g.set.car,g.player.tune);b('b1',S.top/80);b('b2',Math.sqrt(S.power/250));b('b3',(S.grip-.6)/.7);b('b4',(S.brakes-5)/8);[...$('paints').children].forEach((x,i)=>x.setAttribute('aria-pressed',i==g.set.paint))}
+ carText(){const g=this.g,C=CARS[g.set.car]||CARS.sedan;$('cName').textContent=C.name;$('cKind').textContent=C.kind;$('ride').textContent='In the garage: '+C.name;$('cFacts').textContent=this.facts(g.set.car);const b=(id,v)=>$(id).style.width=clamp(v*100,6,100)+'%';const S=setupFor(g.set.car,g.player.setups);b('b1',S.top/80);b('b2',Math.sqrt(S.power/250));b('b3',(S.grip-.6)/.7);b('b4',(S.brakes-5)/8);[...$('paints').children].forEach((x,i)=>x.setAttribute('aria-pressed',i==g.set.paint))}
  // ---------- settings: tabs, driving help, car setup, controls ----------
  buildTabs(){
   this.tabs=[['drive','Driving'],['setup','Car setup'],['controls','Controls'],['trip','Trip'],['screen','Screen and sound'],['credits','Credits']];
@@ -47,21 +47,21 @@ export class UI{
    const l=el('label',0,s.name+' '),o=el('output'),i=el('input'),e=el('span','ends');
    Object.assign(i,{type:'range',min:s.min,max:s.max,step:s.step});
    e.append(el('span',0,s.low),el('span',0,s.high));l.append(o,i,e);$('suGrid').append(l);
-   i.oninput=()=>{const car=g.set.car,mine=g.set.tune[car]||(g.set.tune[car]={});mine[k]=+i.value;if(Math.abs(mine[k]-DRIVE[car][k])<s.step*.6)delete mine[k];if(!Object.keys(mine).length)delete g.set.tune[car];g.useDriving();this.setupText()};
+   i.oninput=()=>{const car=g.set.car,mine=g.set.setups[car]||(g.set.setups[car]={});mine[k]=+i.value;if(Math.abs(mine[k]-DRIVE[car][k])<s.step*.6)delete mine[k];if(!Object.keys(mine).length)delete g.set.setups[car];g.useDriving();this.setupText()};
    i.onchange=()=>g.save();
    this.sliders[k]={l,o,i,s};
   }
-  $('suReset').onclick=()=>{delete g.set.tune[g.set.car];g.useDriving();g.save();this.setupText()};
+  $('suReset').onclick=()=>{delete g.set.setups[g.set.car];g.useDriving();g.save();this.setupText()};
  }
  setupText(){
   const g=this.g;if(!this.sliders||!g.set)return;
-  const car=g.set.car,now=setupFor(car,g.set.tune),own=DRIVE[car];
+  const car=g.set.car,now=setupFor(car,g.set.setups),own=DRIVE[car];
   for(const [k,{l,o,i,s}] of Object.entries(this.sliders)){i.value=now[k];const d=now[k]-own[k];o.textContent=Math.abs(d)<s.step*.6?'Factory':k=='balance'?(d>0?'More tail':'More nose'):(d>0?'+':'−')+Math.round(Math.abs(d)/own[k]*100)+'%';l.toggleAttribute('data-changed',Math.abs(d)>=s.step*.6)}
-  $('suFacts').textContent=`${CARS[car].name}. ${this.facts(car)}`;$('suReset').disabled=!g.set.tune[car];
+  $('suFacts').textContent=`${CARS[car].name}. ${this.facts(car)}`;$('suReset').disabled=!g.set.setups[car];
  }
  /** Drives the car on paper, so the numbers always match the setup. */
  facts(car){
-  const g=this.g,setup=setupFor(car,g.set.tune),mph=g.set.unit=='mph',k=mph?2.23694:3.6,goal=(mph?60:100)/k,dt=1/60,none={thr:0,brk:0,steer:0,hand:false},road={grip:1,curve:0,slope:0};
+  const g=this.g,setup=setupFor(car,g.set.setups),mph=g.set.unit=='mph',k=mph?2.23694:3.6,goal=(mph?60:100)/k,dt=1/60,none={thr:0,brk:0,steer:0,hand:false},road={grip:1,curve:0,slope:0};
   let d=newDrive(car,0),t=0;while(d.v<goal&&t<60){stepDrive(d,{...none,thr:1},road,setup,{},dt);t+=dt}
   const up=t;d=newDrive(car,goal);for(t=0;d.v>.1&&t<30;t+=dt)stepDrive(d,{...none,brk:1},road,setup,{},dt);
   const stop=mph?Math.round(d.s*3.281)+' ft':Math.round(d.s)+' m',drives={Front:'Front-wheel drive',Rear:'Rear-wheel drive',All:'All-wheel drive'}[DRIVE[car].drive];
@@ -89,6 +89,7 @@ export class UI{
   e.preventDefault();if(e.repeat)return true;
   const id=this.waiting,before=this.g.set.keys;this.waiting=null;
   if(e.code=='Escape'){this.keyText();return true}
+  if(/^(Control|Alt|Meta|OS)/.test(e.code)){this.waiting=id;$('keyHelp').textContent='Ctrl, Alt and the Windows or Command key belong to the browser. Press another key, or Esc.';return true}
   const after=bindKey(before,id,e.code),other=Object.keys(ACTIONS).find(a=>a!=id&&after[a]!==before[a]);
   this.g.set.keys=after;this.g.save();
   this.keyText(other?`“${ACTIONS[id][0]}” is now ${keyName(after[id])}. “${ACTIONS[other][0]}” took ${keyName(after[other])}.`:`“${ACTIONS[id][0]}” is now ${keyName(after[id])}.`);
@@ -101,7 +102,7 @@ export class UI{
   const now=document.activeElement,slider=now&&now.type=='range',select=now&&now.tagName=='SELECT';
   if(dir[0]&&(slider||select)){
    e.preventDefault?.();
-   if(slider){now.value=+now.value+dir[0]*(now.max-now.min)/20;now.dispatchEvent(new Event('input'));now.dispatchEvent(new Event('change'))}
+   if(slider){const step=+now.step||1;now.value=+now.value+dir[0]*Math.max(1,Math.round((now.max-now.min)/20/step))*step;now.dispatchEvent(new Event('input'));now.dispatchEvent(new Event('change'))}
    else{now.selectedIndex=clamp(now.selectedIndex+dir[0],0,now.options.length-1);now.dispatchEvent(new Event('change'))}
    return;
   }

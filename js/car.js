@@ -16,7 +16,7 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const SIDE={wagon:[.70,.915,.875,1.005,-.405],muscle:[.865,1.02,.88,1.005,-.255],cab:[.87,1.01,1.06,1.18,-.575],hauler:[1.185,1.385,1.455,1.835,-2.275],concept:[.40,.56,.83,.905,-.80]};
 export class Player{
  constructor(world,traffic){this.w=world;this.t=traffic;this.scene=new THREE.Scene;this.root=new THREE.Group;this.scene.add(this.root);this.body=new THREE.Group;this.root.add(this.body);this.chassis=new THREE.Group;this.root.add(this.chassis);this.models={};
-  Object.assign(this,{dryT:99,s:0,lat:0,v:0,yaw:0,vx:0,steer:0,len:4.9,wid:1.8,odo:0,a:0,thr:0,brk:0,rpm:.2,gear:1,assist:true,cruise:true,ghost:false,steerHelp:1,curveHelp:.85,tune:{},hits:0,contact:0,slip:0,trauma:0,vWorld:0,set:0});
+  Object.assign(this,{dryT:99,s:0,lat:0,v:0,yaw:0,vx:0,steer:0,len:4.9,wid:1.8,odo:0,a:0,thr:0,brk:0,rpm:.2,gear:1,assist:true,cruise:true,ghost:false,steerHelp:1,curveHelp:.85,setups:{},hits:0,contact:0,slip:0,trauma:0,vWorld:0,set:0});
   this.pitch=0;this.roll=0;this.heave=0;this.events=[];
   // light rig for the car only: sun with its own tight shadow map, passing street lamps, dash glow
   this.sun=new THREE.DirectionalLight(0xffffff,2);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);const c=this.sun.shadow.camera;c.left=c.bottom=-3.6;c.right=c.top=3.6;c.near=1;c.far=30;this.sun.shadow.bias=-.0008;this.sun.shadow.normalBias=.012;this.root.add(this.sun,this.sun.target);
@@ -109,10 +109,10 @@ export class Player{
   // exhaust, hot-spots for clicking
   m.eye=V(st[0]+C.eye[0],st[1]+C.eye[1],st[2]+C.eye[2]);if(m.eye.y>gl.y1-.02)m.eye.y=gl.y1-.02}
  findMirror(m,s){const X=m.M.dim[0]/2-.17,lo=[9,9,9],hi=[-9,-9,-9];let n=0;for(const q of m.ext){const P=q.geometry.getAttribute('position');for(let i=0;i<P.count;i++){const x=P.getX(i)*s,y=P.getY(i),z=P.getZ(i);if(x>X&&y>m.gl.y0-.1&&y<m.gl.y1&&z>-1.3&&z<.25){n++;const v=[P.getX(i),y,z];for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],v[k]);hi[k]=Math.max(hi[k],v[k])}}}}return n>6&&hi[2]-lo[2]<.5?{lo,hi}:null}
- async use(id,paint=null){const m=await this.load(id);if(this.m){this.body.remove(this.m.grp);this.chassis.remove(this.m.under);this.w.scene.remove(this.m.shadow)}this.m=m;this.id=id;this.body.add(m.grp);this.chassis.add(m.under);this.w.scene.add(m.shadow);this.C=m.C;this.d=newDrive(id,this.v||0);this.retune();this.len=m.M.len;this.wid=m.M.dim[0]>2.1&&id!='hauler'?2:m.M.dim[0]*.94;this.recolor(m,paint);this.paintC=paint;this.uDirty=true;this.dirty=3;this.setView(this.view||'cockpit');return m}
+ async use(id,paint=null){const m=await this.load(id);if(this.m){this.body.remove(this.m.grp);this.chassis.remove(this.m.under);this.w.scene.remove(this.m.shadow)}this.m=m;this.id=id;this.body.add(m.grp);this.chassis.add(m.under);this.w.scene.add(m.shadow);this.C=m.C;this.d=newDrive(id,this.v||0);this.useSetup();this.len=m.M.len;this.wid=m.M.dim[0]>2.1&&id!='hauler'?2:m.M.dim[0]*.94;this.recolor(m,paint);this.paintC=paint;this.uDirty=true;this.dirty=3;this.setView(this.view||'cockpit');return m}
  setView(v){this.view=v;const m=this.m;if(!m)return;const inside=v=='cockpit';m.wsMesh.material=inside?m.wsIn:m.wsOut;m.wsMesh.renderOrder=inside?-5:3;for(const g of m.glass){g.opacity=inside?.13:.5;g.envMapIntensity=inside?.35:1.4}m.ck.visible=true;m.grp.visible=true}
  place(s,lane,v=24){this.s=s;this.lat=ROAD.laneX(clamp(lane,0,ROAD.n-1));this.v=v;this.set=v;this.yaw=this.vx=this.steer=0;this.a=0;this.d=newDrive(this.id||'sedan',v)}
- retune(){this.setup=setupFor(this.id,this.tune)}
+ useSetup(){this.setup=setupFor(this.id,this.setups)}
  emit(type,o){this.events.push({type,...o})}
  /** one fixed step */
  step(dt,inp,grip,route){
@@ -125,7 +125,7 @@ export class Player{
   // Lane assist follows the road by itself; otherwise curve help decides how much the road turns the car for you.
   const free=aim!==undefined&&Math.abs(inp.steer)<.04;
   stepDrive(d,{...inp,aim},{grip,curve:curvature(this.s),slope:slopeY(this.s),cruise:this.cruise},this.setup,{steerHelp:this.steerHelp,curveHelp:free?1:this.curveHelp},dt);
-  Object.assign(this,{s:d.s,lat:d.lat,v:d.v,yaw:d.yaw,set:d.held,steer:d.steer,thr:d.thr,brk:d.brk,gear:d.gear,rpm:d.rpm,shift:d.shift});
+  Object.assign(this,{s:d.s,lat:d.lat,v:d.v,yaw:d.yaw,set:d.held,steer:d.steer,thr:d.thr,brk:d.brk,gear:d.gear,rpm:d.rpm});
   this.a=damp(this.a,d.ax,9,dt);
   this.slip=damp(this.slip,Math.max(0,d.slip-4)*.12+(inp.hand&&this.v>9?1:0)+(d.brk>.8&&this.v>12?(1.05-grip)*2:0),8,dt);
   const vx=d.v*Math.sin(d.yaw)+d.vy*Math.cos(d.yaw)+this.vx;this.lat+=this.vx*dt;this.vx*=Math.exp(-dt*3.2);this.odo+=Math.abs(d.v)*dt;
@@ -141,7 +141,7 @@ export class Player{
   const sp=Math.abs(this.v);const rough=Math.sin(this.s*1.7)*.35+Math.sin(this.s*.61+2)*.65;const sp_=this.setup.springs,w0=5+4.5*sp_,lean=1/(.45+.75*sp_);
   // two sprung movements, nose and side, with a little overshoot when the springs are soft
   const spring=(k,to)=>{const q=this.sus||(this.sus={p:[0,0],r:[0,0]}),n=Math.max(1,Math.ceil(dt*120)),h=dt/n;for(let i=0;i<n;i++){q[k][1]+=((to-q[k][0])*w0*w0-q[k][1]*w0*(.75+.5*sp_))*h;q[k][0]+=q[k][1]*h}return q[k][0]};
-  this.pitch=spring('p',clamp(-this.a*.0045*lean,-.045,.05));this.roll=spring('r',clamp((this.d.ay+curvature(this.s)*sp*sp*.5)*.0055*lean,-.08,.08));
+  this.pitch=spring('p',clamp(this.a*.0045*lean,-.05,.045));this.roll=spring('r',clamp((this.d.ay+curvature(this.s)*sp*sp*.5)*.0055*lean,-.08,.08));
   this.heave=rough*.0038*clamp(sp/16)*lean+Math.sin(time*31)*.0004*(sp<1?1:0);
   this.body.position.set(0,this.heave,0);this.body.rotation.set(pt+this.pitch*.8,this.head,this.roll);this.chassis.rotation.order='YXZ';this.chassis.rotation.set(pt,this.head,0);
   m.shadow.position.set(this.lat,0,0);m.shadow.rotation.order='YXZ';m.shadow.rotation.set(pt,this.head,0);

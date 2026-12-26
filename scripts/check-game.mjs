@@ -45,6 +45,36 @@ try {
   console.log(`wheels square: ${wheels.length ? 'no' : 'all 8 cars'}`);
   failed += wheels.length;
 
+  // Things that only go wrong once the parts are wired together.
+  const wiring = await page.evaluate(() => {
+    const g = __g, p = g.player, bad = [], ok = (name, v) => { if (!v) bad.push(name); };
+    const quiet = () => { g.traffic.max = 0; g.traffic.clear(); };
+    game.scene({ mode: 'journey', place: 'coast', view: 'chase', style: 'modern', s: 2650 }); quiet();
+    p.v = 30; game.advance(0.4, { brk: 1 }); game.frame(1 / 30); for (let i = 0; i < 8; i++) { g.script = { brk: 1 }; game.frame(1 / 30); } g.script = null;
+    ok('nose dips under braking', p.pitch < -0.005);
+    const blown = [], horn = g.audio.horn; g.audio.horn = on => blown.push(on);
+    const pads = navigator.getGamepads, pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    navigator.getGamepads = () => [pad]; pad.buttons[1].pressed = true; g.pad(); g.pause(true); pad.buttons[1].pressed = false; g.pad(); g.pause(false); g.pad();
+    ok('horn stops after a pause', blown.includes(true) && blown.at(-1) === false);
+    navigator.getGamepads = pads; g.audio.horn = horn;
+    const unit = g.set.unit; g.control('unit'); g.useDriving(); ok('speed unit button lasts', p.unit !== unit && g.set.unit === p.unit); g.control('unit');
+    g.pause(true);
+    for (const [tab, id] of [['trip', 'sLanes'], ['screen', 'sHudSize'], ['controls', 'sRumble'], ['drive', 'sHelp']]) {
+      g.ui.settings(true, tab); const s = document.getElementById(id); s.value = (+s.min + +s.max) / 2; s.focus(); const from = +s.value;
+      g.ui.steerFocus({ code: 'ArrowRight' }); const up = +s.value; g.ui.steerFocus({ code: 'ArrowLeft' }); g.ui.steerFocus({ code: 'ArrowLeft' });
+      ok(`${id} moves both ways by keyboard`, up > from && +s.value < from);
+    }
+    g.ui.settings(true, 'setup'); const own = p.setup.power, power = g.ui.sliders.power.i; power.value = 200; power.dispatchEvent(new Event('input'));
+    ok('setup slider changes the car', p.setup.power === 200);
+    document.getElementById('suReset').click(); ok('reset brings the car back', p.setup.power === own);
+    g.ui.settings(false); g.pause(false);
+    g.set.car = 'roadster'; g.checkSettings(); ok('an unknown saved car becomes the sedan', g.set.car === 'sedan');
+    return bad;
+  });
+  for (const w of wiring) console.log(`FAIL  ${w}`);
+  console.log(`wiring: ${wiring.length ? `${wiring.length} failed` : 'all good'}`);
+  failed += wiring.length;
+
   const drawn = await page.evaluate(() => {
     let n = 0;
     for (const place of ['neon', 'harbour', 'mesa', 'coast', 'alpine', 'forest'])

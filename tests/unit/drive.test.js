@@ -27,6 +27,13 @@ describe('driving model', () => {
   it('stays put when stopped, even on a hill with the brake on', () => {
     expect(Math.abs(run('hauler', 0, () => none, 5, {}).s)).toBeLessThan(0.01);
   });
+  it('holds still on any slope with the brake lightly on', () => {
+    for (const slope of [-0.06, 0.06]) {
+      const d = run('sedan', 5, () => ({ brk: 0.3 }), 20, {}, { ...road, slope });
+      expect(d.v).toBe(0);
+    }
+  });
+  it('stops with the handbrake in reverse', () => { expect(run('sedan', -5, () => ({ hand: true }), 3, {}).v).toBe(0); });
   it('recovers from a flick without help', () => {
     const d = run('muscle', 28, t => ({ steer: t < 0.15 ? 1 : 0 }), 2, { steerHelp: 0, curveHelp: 1 });
     expect(Math.abs(d.rate)).toBeLessThan(0.05);

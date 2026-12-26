@@ -64,7 +64,7 @@ export function newDrive(car = 'sedan', v = 0) {
 }
 
 /** The heading the driver asks for at full steering. It narrows with speed, so a tap stays gentle on the motorway. */
-export const yawAt = v => clamp(0.52 - 0.0088 * Math.abs(v), 0.1, 0.52);
+const yawAt = v => clamp(0.52 - 0.0088 * Math.abs(v), 0.1, 0.52);
 
 // Rear tyres are a little stiffer than the front, so a car settles instead of spinning.
 const tyre = (angle, hold, stiff) => hold * Math.tanh(angle * stiff * 9.8 / Math.max(hold, 0.1));
@@ -101,17 +101,19 @@ function pull(d, input, world, setup, car, grip, dt) {
   }
   if (d.v > setup.top) a -= (d.v - setup.top) * 0.8;
   const slowing = brk > 0.02 || hand;
+  const reversing = brk > 0.4 && thr < 0.1 && !hand;
   if (d.brk > 0.01 && d.v > 0) a -= Math.min(setup.brakes, HOLD * 0.75 * grip) * world.grip * d.brk;
-  else if (brk > 0.4 && thr < 0.1 && d.v <= 0.05) a -= 2.6 * Math.max(0, 1 + d.v / MAX_REVERSE);
-  if (hand && d.v > 0) a -= 5.5 * world.grip;
-  if (d.v < 0 && brk < 0.1) a += 4;
+  else if (reversing && d.v <= 0.05) a -= 2.6 * Math.max(0, 1 + d.v / MAX_REVERSE);
+  if (hand) a -= 5.5 * world.grip * Math.sign(d.v);
+  if (d.v < 0 && !reversing && !hand) a += 4;
   if (thr > 0.02 || slowing) d.held = Math.max(0, d.v);
   else if (d.v > 0) a += world.cruise && d.v > 5 ? clamp((d.held - d.v) * 0.9, -0.8, 0.9) : -(0.25 + d.v * 0.012) * (0.4 + setup.coast);
-  a -= (world.slope || 0) * 1.6 * Math.sign(d.v || 1);
+  a -= (world.slope || 0) * 1.6;
   const was = d.v;
   d.v += a * dt;
-  if (was > 0 && d.v < 0 && was > 0.35) d.v = 0;
-  if (was < 0 && d.v > 0 && thr < 0.02) d.v = 0;
+  // Coming to rest means staying there: only the throttle or a firm brake sets the car moving again.
+  const crossed = was * d.v < 0 || Math.abs(was) < 0.01;
+  if (crossed && thr < 0.02 && (!reversing || was > 0.35)) d.v = 0;
   d.v = clamp(d.v, -MAX_REVERSE, 100);
 }
 

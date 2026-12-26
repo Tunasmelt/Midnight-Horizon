@@ -43,7 +43,7 @@ export function actionFor(keys, code) {
 
 /** Gives an action a key. If another action has it, the two swap. Escape always pauses. */
 export function bindKey(keys, action, code) {
-  if (!ACTIONS[action] || action === 'pause' || !code || code === 'Escape') return { ...keys };
+  if (!Object.hasOwn(ACTIONS, action) || action === 'pause' || !code || code === 'Escape') return { ...keys };
   const other = Object.keys(ACTIONS).find(id => id !== action && keys[id] === code);
   const next = { ...keys, [action]: code };
   if (other) next[other] = keys[action];
