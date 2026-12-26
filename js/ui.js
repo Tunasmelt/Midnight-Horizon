@@ -1,12 +1,13 @@
 // Menus, HUD, the pull-up console and settings. Plain DOM over the canvas.
-import {GRAPHICS} from './quality.js';import {ROAD,clamp} from './core.js';import {BIOMES} from './world.js';import {HOURS,WEATHER} from './sky.js';import {CARS,PAINTS} from './car.js';import {STYLES} from './post.js';import {MODES} from './main.js';import {presetSetup} from './presets.js';import {setupFor,SETUP,DRIVE,newDrive,stepDrive} from './drive.js';import {ACTIONS,LAYOUTS,layoutOf,bindKey,defaultKeys,keyName,dragSteer} from './controls.js';import {PRESETS} from './presets.js';import {LOOKS} from './showroom.js';import {hudReading} from './hud.js';
+import {GRAPHICS} from './quality.js';import {ROAD,clamp} from './core.js';import {BIOMES} from './world.js';import {HOURS,WEATHER} from './sky.js';import {CARS,PAINTS} from './car.js';import {STYLES} from './post.js';import {MODES} from './main.js';import {presetSetup} from './presets.js';import {setupFor,SETUP,DRIVE,newDrive,stepDrive} from './drive.js';import {ACTIONS,LAYOUTS,layoutOf,bindKey,defaultKeys,keyName,dragSteer} from './controls.js';import {PRESETS} from './presets.js';import {LOOKS} from './showroom.js';import {hudReading} from './hud.js';import {stops,Rest} from './menu.js';
 const $=id=>document.getElementById(id),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.textContent=h;return e};
 export class UI{
  constructor(g){this.g=g;this.tw=0;this.pl=0;this.build()}
  progress(p){if(!$('bar'))return;$('bar').style.transform=`scaleX(${p})`;$('pct').textContent=Math.round(p*100)+'%'}
  ready(){$('load').classList.add('gone');setTimeout(()=>$('load').remove(),900)}
  fatal(e){$('load').classList.remove('gone');$('pct').textContent='';$('lmsg').textContent=/webgl/i.test(String(e))?'This needs WebGL 2, and the browser did not provide it. Try Chrome, Edge or Firefox with hardware acceleration on.':'It stopped while loading: '+(e.message||e)+'. Reload to try again.'}
- build(){const g=this.g;const md=$('modes');for(const [id,m] of Object.entries(MODES)){const b=el('button','sign');b.id='go-'+id;b.append(el('b',0,m.name),el('span',0,m.line));b.onclick=()=>g.begin(id);md.append(b)}
+ build(){const g=this.g;const md=$('modes');for(const [id,m] of Object.entries(MODES)){const b=el('button');b.id='go-'+id;b.dataset.item=id;b.append(el('b',0,m.name),el('span',0,m.line));b.onclick=()=>g.begin(id,this.item==id?this.stop:0);md.append(b)}
+  this.rest=new Rest;for(const b of md.children){b.addEventListener('focus',()=>this.pick(b.dataset.item));b.addEventListener('pointerenter',e=>{if(e.pointerType!='mouse')return;clearTimeout(this.over);this.over=setTimeout(()=>{this.pick(b.dataset.item);if($('modes').contains(document.activeElement))b.focus({preventScroll:true})},130)});b.addEventListener('pointerleave',()=>clearTimeout(this.over))}
   $('garageBtn').onclick=()=>this.garage(true);$('setBtn').onclick=()=>this.settings(true);$('setBtn2').onclick=()=>this.settings(true);$('setupBtn').onclick=()=>this.settings(true,'setup');$('keysBtn').onclick=()=>this.settings(true,'controls');$('gSetup').onclick=()=>this.settings(true,'setup');$('gBack').onclick=()=>this.garage(false);$('sBack').onclick=()=>this.settings(false);$('resume').onclick=()=>g.pause(false);$('quit').onclick=()=>g.toMenu();$('goOn').onclick=()=>g.resumeDrive();$('pCar').onclick=()=>this.garage(true);$('pRoad').onclick=()=>{g.pause(false);g.recover()};$('fullBtn').onclick=()=>g.fullscreen();$('again').onclick=()=>g.begin('arcade');$('home').onclick=()=>g.toMenu();$('dbgBtn').onclick=()=>{g.dbg.toggle()};
   const step=d=>this.stepCar(d);$('suPrev').onclick=()=>step(-1);$('suNext').onclick=()=>step(1);$('cPrev').onclick=()=>step(-1);$('cNext').onclick=()=>step(1);
   for(const [id,c] of Object.entries(CARS)){const b=el('button',0,c.name);b.dataset.car=id;b.onclick=()=>{g.room.pick(id);this.newCar()};$('cars').append(b)}
@@ -16,7 +17,7 @@ export class UI{
   const sel=(id,opts,get,put)=>{const s=$(id);for(const [v,n] of opts){const o=el('option',0,n);o.value=v;s.append(o)}s.value=get();s.onchange=()=>{put(s.value);g.save()};(this.sels||(this.sels=[])).push([s,get])};
   sel('sPlace',[['route','Travel through all of them'],...BIOMES.map(b=>[b.id,b.name])],()=>g.set?.place||'route',v=>{g.set.place=v;if(g.garage&&g.mode=='menu')g.placeChanged=true;else if(g.mode=='menu')g.toMenu(),this.settings(true);else if(g.mode!='arcade'){const r=g.routeFor(g.mode);g.route=r;g.world.setRoute(r);g.traffic.clear();g.traffic.populate(g.player.s);g.biomeId=-1;g.applyPlace(true);g.fade=1}});
   sel('sHour',Object.entries(HOURS),()=>g.set?.hour||'auto',v=>{g.set.hour=v;g.force=null;g.applyPlace(false);g.sky.time=Math.min(g.sky.time,3)});sel('sWeather',[['auto','As the place prefers'],...Object.entries(WEATHER).map(([k,w])=>[k,w.name])],()=>g.set?.weather||'auto',v=>{g.set.weather=v;g.force=null;g.applyPlace(false)});
-  sel('sStyle',[['auto','Matched to the mode'],...Object.entries(STYLES).map(([k,s])=>[k,s.name+'. '+s.note])],()=>g.set?.style||'auto',v=>{g.set.style=v;g.styleSet(v=='auto'?(MODES[g.mode]?.style||'soft'):v)});sel('sQuality',[['auto','Automatic. Keeps it smooth'],...Object.entries(GRAPHICS).map(([k,q])=>[k,q.name+'. '+q.note])],()=>g.set?.quality||'auto',v=>g.graphics(v));sel('sFps',[['0','As fast as the screen'],['60','60 a second'],['30','30 a second. Cooler and quieter']],()=>String(g.set?.fps||0),v=>g.frameRate(+v));sel('sGauge',[['auto','Matched to the car'],['classic','Analogue dials'],['digital','Eighties digital'],['modern','Modern screen']],()=>g.player?.gauge||'auto',v=>g.player.gauge=v);sel('sUnit',[['kmh','km/h'],['mph','mph']],()=>g.set?.unit||'kmh',v=>{g.set.unit=g.player.unit=v;g.player.uDirty=true;this.setupText()});
+  sel('sStyle',[['auto','Matched to the mode'],...Object.entries(STYLES).map(([k,s])=>[k,s.name+'. '+s.note])],()=>g.set?.style||'auto',v=>{g.set.style=v;g.styleSet(v=='auto'?(MODES[g.mode=='menu'?g.scene_:g.mode]?.style||'soft'):v)});sel('sQuality',[['auto','Automatic. Keeps it smooth'],...Object.entries(GRAPHICS).map(([k,q])=>[k,q.name+'. '+q.note])],()=>g.set?.quality||'auto',v=>g.graphics(v));sel('sFps',[['0','As fast as the screen'],['60','60 a second'],['30','30 a second. Cooler and quieter']],()=>String(g.set?.fps||0),v=>g.frameRate(+v));sel('sGauge',[['auto','Matched to the car'],['classic','Analogue dials'],['digital','Eighties digital'],['modern','Modern screen']],()=>g.player?.gauge||'auto',v=>g.player.gauge=v);sel('sUnit',[['kmh','km/h'],['mph','mph']],()=>g.set?.unit||'kmh',v=>{g.set.unit=g.player.unit=v;g.player.uDirty=true;this.setupText()});
   const rng=(id,get,put,f)=>{const s=$(id),o=$(id+'V');const sh=()=>o.textContent=f(+s.value);s.oninput=()=>{sh()};s.onchange=()=>{put(+s.value);g.save();sh()};(this.rngs||(this.rngs=[])).push(()=>{s.value=get();sh()})};
   rng('sLanes',()=>g.set.lanes,v=>g.lanes(v),v=>v*2+' lanes');rng('sTraffic',()=>g.set.traffic,v=>{g.set.traffic=v;g.traffic.density=v;if(v<.05)g.traffic.clear()},v=>v<.05?'Empty road':v<.7?'Light':v<1.3?'Normal':'Busy');rng('sVol',()=>g.set.vol,v=>{g.set.vol=v;g.audio.vol=v},v=>Math.round(v*100)+'%');
   const chk=(id,get,put)=>{const s=$(id);s.onchange=()=>{put(s.checked);g.save()};this.rngs.push(()=>s.checked=get())};const mine=()=>{g.set.preset='own';g.useDriving();this.presetText();this.setupText()};chk('sAssist',()=>g.set.assist,v=>{g.set.assist=v;mine()});rng('sLook',()=>g.set.look,v=>{g.set.look=v},v=>Math.round(v*100)+'%');sel('sTouch',[['drag','Slide a thumb'],['buttons','Arrow buttons']],()=>g.set?.touch||'drag',v=>{g.set.touch=v;document.body.dataset.touch=v});chk('sCruise',()=>g.set.cruise,v=>{g.set.cruise=v;g.player.cruise=v});chk('sShake',()=>g.set.shake,v=>g.set.shake=v);
@@ -34,7 +35,7 @@ export class UI{
  sync(){this.sels.forEach(([s,get])=>s.value=get());this.rngs.forEach(f=>f());this.carText();this.presetText();this.setupText();this.keyText();document.body.dataset.touch=this.g.set.touch;const d=this.g.set.drive;$('goOn').hidden=!d;if(d)$('goOnSub').textContent=`${CARS[d.car].name}, ${d.km.toFixed(1)} km in`;$('total').textContent=this.g.set.km>=1?`${Math.round(this.g.set.km).toLocaleString()} km driven so far`:''}
  /** the car being looked at: in the showroom, the one in the middle */
  get car(){return this.g.garage?this.g.room.id:this.g.set.car}
- carText(){const g=this.g,C=CARS[this.car]||CARS.sedan;$('cName').textContent=C.name;$('cKind').textContent=C.kind;$('ride').textContent='Your car: '+C.name;for(const b of $('cars').children)b.setAttribute('aria-pressed',b.dataset.car==this.car);$('cFacts').textContent=this.facts(this.car);const b=(id,v)=>$(id).style.width=clamp(v*100,6,100)+'%';const S=presetSetup(setupFor(this.car,g.set.setups),g.set.preset);b('b1',S.top/80);b('b2',Math.sqrt(S.power/250));b('b3',(S.grip-.6)/.7);b('b4',(S.brakes-5)/8);[...$('paints').children].forEach((x,i)=>x.setAttribute('aria-pressed',i==g.set.paint))}
+ carText(){const g=this.g,C=CARS[this.car]||CARS.sedan;$('cName').textContent=C.name;$('cKind').textContent=C.kind;$('ride').textContent=CARS[g.set.car].name;for(const b of $('cars').children)b.setAttribute('aria-pressed',b.dataset.car==this.car);$('cFacts').textContent=this.facts(this.car);const b=(id,v)=>$(id).style.width=clamp(v*100,6,100)+'%';const S=presetSetup(setupFor(this.car,g.set.setups),g.set.preset);b('b1',S.top/80);b('b2',Math.sqrt(S.power/250));b('b3',(S.grip-.6)/.7);b('b4',(S.brakes-5)/8);[...$('paints').children].forEach((x,i)=>x.setAttribute('aria-pressed',i==g.set.paint))}
  // ---------- settings: tabs, driving help, car setup, controls ----------
  buildTabs(){
   this.tabs=[['drive','Driving'],['setup','Car setup'],['controls','Controls'],['trip','Trip'],['screen','Screen and sound'],['credits','Credits']];
@@ -116,16 +117,34 @@ export class UI{
   }
   e.preventDefault?.();
   const all=[...p.querySelectorAll('button:not(:disabled),select,input,a')].filter(q=>q.getClientRects().length),mid=q=>{const b=q.getBoundingClientRect();return[dir[1]?b.left:b.left+Math.min(b.width/2,120),b.top+b.height/2]};
-  if(!p.contains(now)||!all.includes(now)){(p.querySelector('.main')||all[0])?.focus();return}
+  if(!p.contains(now)||!all.includes(now)){this.first(p,all)?.focus();return}
   const [x,y]=mid(now);let best=null,least=1e9;
   for(const q of all){if(q==now)continue;const [a,b]=mid(q),along=(a-x)*dir[0]+(b-y)*dir[1],off=Math.abs((a-x)*dir[1])+Math.abs((b-y)*dir[0]);if(along<6)continue;const cost=along+off*(dir[1]?.6:3);if(cost<least){least=cost;best=q}}
   if(best){best.focus();best.scrollIntoView({block:'nearest'})}
  }
- press(){const p=this.panel(),q=document.activeElement;if(!p)return;if(!p.contains(q)){(p.querySelector('.main')||p.querySelector('button')).focus();return}q.click()}
+ /** Where the keys start: the choice already marked, or the main button. */
+ first(p,all){return all.find(q=>q.matches('#modes [data-on]'))||all.find(q=>q.matches('.main,.first'))||all[0]}
+ press(){const p=this.panel(),q=document.activeElement;if(!p)return;if(!p.contains(q)){this.first(p,[...p.querySelectorAll('button:not(:disabled)')].filter(b=>b.getClientRects().length))?.focus();return}q.click()}
  /** Escape, Start or B: one step back, or pause while driving. */
  back(onlyBack){const g=this.g;if(!$('settings').hidden)this.settings(false);else if(!$('garage').hidden){if(g.room?.inside){g.room.show('front');this.lookText('front')}else this.garage(false)}else if(g.mode!='menu'&&!g.over&&!(onlyBack&&!g.paused))g.pause()}
  show(id){for(const k of['menu','garage','settings','pause','finish'])$(k).hidden=k!==id;document.body.dataset.ui=id||'game'}
- menu(){this.sync();this.show('menu');$('hud').dataset.mode='menu';$('drawer').classList.remove('open')}
+ /** Back from a drive, the choice is to keep going. */
+ menu(drove){this.sync();const d=this.g.set.drive,last=d&&(drove||!this.item||this.item=='resume')?'resume':this.item||'journey';this.item=null;this.pick(last);this.showScene();this.show('menu');$('hud').dataset.mode='menu';$('drawer').classList.remove('open')}
+ // ---------- the menu: what is looked at, its scene, and the route line ----------
+ pick(item,stop=0){
+  const g=this.g,d=g.set.drive;if(item=='resume'&&!d)item='journey';if(item==this.item&&stop==this.stop)return;
+  this.item=item;const mode=this.look=item=='resume'?d.mode:item;
+  const fixed=g.set.place=='route'||mode=='arcade'?-1:BIOMES.findIndex(b=>b.id==g.set.place),seq=this.seq=stops(MODES[mode].seq,fixed);
+  if(item=='resume')stop=Math.max(0,seq.indexOf(g.routeFor(mode).id(d.s)));if(!(stop>=0&&stop<seq.length))stop=0;this.stop=stop;const line=item+seq,fresh=line!=this.line;this.line=line;
+  for(const b of $('modes').children)b.toggleAttribute('data-on',b.dataset.item==item);
+  $('about').textContent=item=='resume'?$('goOnSub').textContent:MODES[mode].line;
+  const free=mode!='arcade'&&item!='resume'&&seq.length>1,B=BIOMES[seq[stop]];
+  $('lineNote').textContent=item=='resume'?`You are in ${B.name}`:mode=='arcade'?'Always from the first stage':free?`Start in ${B.name}. ${B.sub}`:`Only ${B.name}, as chosen in Settings`;
+  if(fresh)$('stops').replaceChildren(...seq.map((k,i)=>{const li=el('li'),b=el('button',0,BIOMES[k].name);b.disabled=!free;b.onclick=()=>g.begin(mode,i);b.onfocus=()=>this.pick(item,i);b.onpointerenter=e=>{if(free&&e.pointerType=='mouse')this.pick(item,i)};li.append(b);return li}));
+  [...$('stops').children].forEach((li,i)=>li.toggleAttribute('data-on',i==stop));
+ }
+ sceneId(){return `${this.look} ${this.seq[this.stop]}`}
+ showScene(){this.rest.shown=this.sceneId();this.g.menuScene(this.look,this.seq[this.stop])}
  settingsOpen(){return !$('settings').hidden}
  async garage(on){
   const g=this.g;
@@ -152,7 +171,7 @@ export class UI{
  console(){const d=$('drawer');d.classList.toggle('open');this.syncConsole()}
  photo(){document.body.classList.toggle('photo');if(!document.body.classList.contains('photo'))this.toast('Photo mode off')}
  syncConsole(){const g=this.g,p=g.player,i=g.audio.info;$('now').textContent=i.on?`${i.freq} ${i.name}: ${i.now}`:'Off';$('cab').textContent=`${p.cab.temp}° set, ${Math.round(p.cab.inT)}° inside, fan ${p.cab.fan}, ${p.cab.mode}`;const on={power:i.on,ac:p.cab.ac,defog:p.cab.defog,hazard:p.hazard,dome:p.dome,lights:p.lit};for(const b of $('ctl').querySelectorAll('button')){const c=b.dataset.c;b.setAttribute('aria-pressed',/^wip/.test(c)?p.wip.mode==+c[3]:!!on[c])}}
- update(dt){const g=this.g,p=g.player;if((this.tw-=dt)<0)$('toast').classList.remove('on');if((this.pl-=dt)<0)$('place').classList.remove('on');this.k=(this.k||0)+dt;if(this.k<.1)return;this.k=0;if($('drawer').classList.contains('open'))this.syncConsole();
+ update(dt){const g=this.g,p=g.player;if(g.mode=='menu'&&!$('menu').hidden&&this.rest.look(this.sceneId(),dt))this.showScene();if((this.tw-=dt)<0)$('toast').classList.remove('on');if((this.pl-=dt)<0)$('place').classList.remove('on');this.k=(this.k||0)+dt;if(this.k<.1)return;this.k=0;if($('drawer').classList.contains('open'))this.syncConsole();
   if(g.mode=='arcade'){$('aScore').textContent=String(Math.round(g.score)).padStart(6,'0');$('aTime').textContent=Math.ceil(g.clock);$('aTime').classList.toggle('low',g.clock<15);$('aStage').textContent=g.stage}
   this.drawHud()}
  drawHud(){

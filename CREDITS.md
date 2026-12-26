@@ -22,7 +22,7 @@ Models under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: 
 - Cactus (saguaro), by evolveduk: https://sketchfab.com/3d-models/d98fcb4869c6413f943fb127d60edb6e
 - Palm Tree tall, by pizzaguyty: https://sketchfab.com/3d-models/557ea8d4527f47e8bbc657e2764b7cab
 
-Logo lettering: shapes drawn from Overpass, SIL Open Font License 1.1 (https://overpassfont.org).
+Logo lettering: shapes drawn from Yellowtail, Apache License 2.0 (https://fonts.google.com/specimen/Yellowtail), and Michroma, SIL Open Font License 1.1 (https://fonts.google.com/specimen/Michroma).
 
 CC0: skies, ground scans, rocks, trees from Poly Haven (https://polyhaven.com); building facades from ambientCG (https://ambientcg.com).
 

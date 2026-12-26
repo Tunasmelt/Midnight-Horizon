@@ -1,5 +1,5 @@
 // The player's car: driving model, collisions, working cockpit, and every camera.
-import * as THREE from 'three';import {G,ROAD,bend,clamp,lerp,damp,sstep,mod,slopeX,slopeY,curvature,prog,BEND_GLSL} from './core.js';import {newDrive,stepDrive,setupFor,axleTurn,wheelTurn} from './drive.js';import {presetSetup} from './presets.js';import {between,follow} from './motion.js';
+import * as THREE from 'three';import {G,ROAD,bend,clamp,lerp,damp,sstep,mod,slopeX,slopeY,curvature,prog,BEND_GLSL} from './core.js';import {newDrive,stepDrive,setupFor,axleTurn,wheelTurn} from './drive.js';import {presetSetup} from './presets.js';import {between,follow} from './motion.js';import {Glass} from './glass.js';
 export const CARS={
  sedan:{name:'Meridian 80',kind:'Midsize sedan, 1984',mass:1.3,paint:[.36,.33,.27],trim:[1.75,1.45,1.15],eng:[4,46,.5],style:'classic',eye:[0,.285,.50],dash:'#ffb35c'},
  wagon:{name:'Overland Estate',kind:'Family wagon, 1983',mass:1.5,paint:[.03,.14,.17],trim:[1.5,1.3,1.1],eng:[6,40,.55],style:'classic',eye:[0,.285,.50],dash:'#9fe08a'},
@@ -24,7 +24,7 @@ export class Player{
   this.sun=new THREE.DirectionalLight(0xffffff,2);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);const c=this.sun.shadow.camera;c.left=c.bottom=-3.6;c.right=c.top=3.6;c.near=1;c.far=30;this.sun.shadow.bias=-.0008;this.sun.shadow.normalBias=.012;this.root.add(this.sun,this.sun.target);
   this.lamps=[0,1,2].map(()=>{const l=new THREE.PointLight(0xffffff,0,60,1.6);this.root.add(l);return l});this.dashL=new THREE.PointLight(0xffaa66,0,1.6,1.8);this.body.add(this.dashL);this.fill=new THREE.HemisphereLight(0xffffff,0x222222,.05);this.scene.add(this.fill);
   this.gc=this.canvas(1024,384);this.uc=this.canvas(768,576);
-  this.wip={mode:4,tau:99,prev:99,sw:1.2,T:99,active:false};this.cab={temp:21,fan:2,ac:true,mode:'face',defog:false,fogged:0,frost:0,inT:18};this.unit='kmh';this.gauge='auto';this.lights='auto';this.hazard=false;this.blink=0;this.dome=false}
+  this.glass=new Glass;this.wip={mode:4,tau:99,prev:99,sw:1.2,T:99,active:false};this.cab={temp:21,fan:2,ac:true,mode:'face',defog:false,fogged:0,frost:0,inT:18};this.unit='kmh';this.gauge='auto';this.lights='auto';this.hazard=false;this.blink=0;this.dome=false}
  canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return{c,x:c.getContext('2d'),t,w,h}}
  async load(id){if(this.models[id])return this.models[id];prog.t++;const [g,meta]=await Promise.all([this.w.L.loadAsync(`assets/${id}.glb`),this.meta||(this.meta=fetch('assets/cars.json').then(r=>r.json()))]);prog.n++;prog.cb&&prog.cb(prog.n/prog.t);return this.models[id]=this.assemble(id,g.scene,meta[id])}
  assemble(id,sc,M){const C=CARS[id],grp=new THREE.Group;const mdl={id,M,C,grp,under:new THREE.Group,wheels:{},paint:[],tail:[],head:[],blink:[],glass:[],int:[],ext:[]};const ms=[];sc.traverse(o=>{if(o.isMesh)ms.push(o)});
@@ -104,7 +104,7 @@ export class Player{
   m.wp=[0,1].map(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(9*4*3),3));const I=[];for(let i=0;i<8;i++){const a=i*4;for(let k=0;k<4;k++){const b=(k+1)%4;I.push(a+k,a+4+k,a+b,a+b,a+4+k,a+4+b)}}g.setIndex(I);const q=new THREE.Mesh(g,bend(new THREE.MeshStandardMaterial({color:0x08090a,roughness:.6,side:THREE.DoubleSide}),'FLIPY',{key:'c',noHook:true}));q.frustumCulled=false;grp.add(q);return q});
   m.piv=[[-gl.w*.30,.012],[gl.w*.10,.012]];m.wl=Math.min(gl.h*.93,gl.w*.43);
   // the windscreen itself
-  this.wsU=this.wsU||{uWorld:{value:null},uRs:{value:new THREE.Vector2(1,1)},uT:{value:0},uRainG:{value:0},uTau:{value:new THREE.Vector4(99,99,1.2,0)},uCond:{value:new THREE.Vector3(0,0,0)},uSpd:{value:0},uSkyC:{value:new THREE.Vector3},uTech1:{value:1}};
+  this.wsU=this.wsU||{uWorld:{value:null},uRs:{value:new THREE.Vector2(1,1)},uT:{value:0},uRainG:{value:0},uTau:{value:new THREE.Vector4(99,99,1.2,0)},uCond:{value:new THREE.Vector3(0,0,0)},uSpd:{value:0},uSkyC:{value:new THREE.Vector3},uTech1:{value:1},uTech2:{value:1},uMa:{value:new THREE.Vector4},uMb:{value:new THREE.Vector4},uSa:{value:new THREE.Vector4},uSb:{value:new THREE.Vector4},uSunV:{value:new THREE.Vector3(0,1,0)}};
   const U={...this.wsU,uGl:{value:new THREE.Vector4(gl.y0,gl.sl,gl.w,gl.h)},uPv:{value:new THREE.Vector4(...m.piv[0],...m.piv[1])},uWl:{value:m.wl}};
   m.wsIn=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,vertexShader:'varying vec3 vP,vN,vV;void main(){vP=position;vN=normalMatrix*normal;vec4 p=modelViewMatrix*vec4(position,1.);vV=-p.xyz;gl_Position=projectionMatrix*p;}',fragmentShader:WS_FRAG});
   m.wsOut=new THREE.MeshPhysicalMaterial({color:0x0c1014,roughness:.03,transparent:true,opacity:.58,envMapIntensity:1.5,depthWrite:false,side:THREE.DoubleSide});bend(m.wsOut,'FLIPY',{key:'g',noHook:true});
@@ -169,7 +169,10 @@ export class Player{
   this.wipe(dt,st);this.t0=(this.t0||0)+dt;this.t1=(this.t1||0)+dt;if(this.t0>=1/(this.gaugeRate||60)-.002){this.t0=0;if(this.view=='cockpit'||!this.gaugeDrawn)this.drawGauges(st);this.gaugeDrawn=true}if(this.uDirty||this.t1>1/8){this.t1=0;if(this.view=='cockpit'||this.uDirty)this.drawUnit(st);this.uDirty=false}}
  wipe(dt,st){const w=this.wip,m=this.m,modes=[0,[1.25,4.2],[1.3,1.3],[.78,.78]];let mode=w.mode==4?(st.rain>.75?3:st.rain>.32?2:st.rain>.04||st.snowF>.3?1:0):w.mode;w.eff=mode;w.tau+=dt;const cfg=modes[mode];if(w.active&&w.tau>=w.sw)w.active=false;if(cfg&&!w.active&&w.tau>=cfg[1]){w.prev=Math.min(w.tau,60);w.tau=0;w.sw=cfg[0];w.active=true;this.emit('wiper',{})}
   const k=w.active?.5-.5*Math.cos(Math.PI*2*w.tau/w.sw):0;const gl=m.gl;const P=[];m.wp.forEach((q,i)=>{const [px,py]=m.piv[i];const th=lerp(-.1,1.72,k);const dx=Math.cos(th),dy=Math.sin(th);const a=q.geometry.getAttribute('position').array;let o=0;for(let j=0;j<9;j++){const r=m.wl*j/8,u=px+dx*r,v=py+dy*r,w2=j<3?.004:.0075;const nx=-dy,ny=dx;for(const [e,f] of [[-1,.010],[1,.010],[1,.022],[-1,.022]]){const p=gl.at(u+nx*e*w2,v+ny*e*w2,this.view=='cockpit'?-f*.8:f);a[o++]=p.x;a[o++]=p.y;a[o++]=p.z}}q.geometry.getAttribute('position').needsUpdate=true;q.geometry.computeVertexNormals()});
-  const U=this.wsU;U.uT.value=(U.uT.value+dt)%3600;U.uTau.value.set(w.tau,w.prev,w.sw,w.active?1:0);U.uRainG.value=st.inTun?0:Math.max(st.rain,st.snowF*.55);this.dryT=Math.max(st.rain,st.snowF)<.03?this.dryT+dt:0;U.uCond.value.set(this.cab.fogged,this.cab.frost,this.dryT);U.uSpd.value=this.v}
+  const U=this.wsU;U.uT.value=(U.uT.value+dt)%3600;U.uTau.value.set(w.tau,w.prev,w.sw,w.active?1:0);U.uRainG.value=st.inTun?0:Math.max(st.rain,st.snowF*.55);this.dryT=Math.max(st.rain,st.snowF)<.03?this.dryT+dt:0;U.uCond.value.set(this.cab.fogged,this.cab.frost,this.dryT);U.uSpd.value=this.v;
+  const G_=this.glass;G_.step(dt,{rain:st.inTun?0:st.rain,wipers:w.active,defog:this.cab.defog&&this.cab.fan>0});const a=G_.all,b=G_.swept;U.uMa.value.set(a.dust,a.salt,a.grime,a.pollen);U.uMb.value.set(a.bugs,a.mist,a.frost,a.snow);U.uSa.value.set(b.dust,b.salt,b.grime,b.pollen);U.uSb.value.set(b.bugs,b.mist,b.frost,b.snow);this.glassOutside(m,a)}
+ /** From outside, dirty glass is paler and duller. Without marks it is showroom clean. */
+ glassOutside(m,a){const o=m.wsOut;if(!o)return;const on=a&&this.wsU.uTech2.value,d=on?a.dust*.5+a.salt*.12+a.pollen*.12:0,w=on?a.frost*.35+a.snow*.35:0;o.color.setRGB(.004+d*.30+w*.5,.005+d*.19+w*.55,.007+d*.10+w*.62);o.roughness=.03+Math.min(.5,(d+w)*.7+(on?a.grime*.08:0));o.opacity=.58+Math.min(.3,(d+w)*.45)}
  speedText(){const k=this.unit=='mph'?2.23694:3.6;return Math.round(Math.abs(this.v)*k)}
  gaugeStyle(){return this.gauge=='auto'?this.C.style:this.gauge}
  dialFace(x,F,col,A,cx,cy,r,lo,hi,_,step,lab,red){
@@ -196,17 +199,19 @@ export class Player{
   btn(120,178,96,56,'PWR',rad.on,'power');btn(228,178,96,56,'◀',0,'prev');btn(336,178,96,56,'▶',0,'next');btn(444,178,96,56,'VOL−',0,'vol-');btn(552,178,96,56,'VOL+',0,'vol+');
   const b=this.cab;x.fillStyle='#0d0f12';x.fillRect(20,256,728,142);x.fillStyle=c;x.font='700 54px ui-monospace,Consolas,monospace';x.textAlign='center';x.fillText(b.temp+'°',384,304);x.font='600 22px '+F;x.fillText('FAN '+'▮'.repeat(b.fan)+'▯'.repeat(4-b.fan),384,358);btn(36,272,110,52,'COOL',0,'temp-');btn(36,334,110,52,'WARM',0,'temp+');btn(158,272,110,52,'FAN−',0,'fan-');btn(158,334,110,52,'FAN+',0,'fan+');btn(500,272,110,52,'A/C',b.ac,'ac');btn(500,334,110,52,b.mode.toUpperCase(),0,'mode');btn(622,272,110,114,'DEFOG',b.defog,'defog');
   const W=['OFF','INT','LOW','HIGH','AUTO'];x.fillStyle='#cfd3d6';x.font='600 23px '+F;x.textAlign='left';x.fillText('WIPERS',24,440);W.forEach((s,i)=>btn(130+i*124,414,114,52,s,this.wip.mode==i,'wip'+i));btn(20,492,172,60,'LIGHTS '+this.lights.toUpperCase(),this.lit,'lights');btn(204,492,172,60,'HAZARD',this.hazard,'hazard');btn(388,492,172,60,'CABIN',this.dome,'dome');btn(572,492,172,60,this.unit=='mph'?'MPH':'KM/H',0,'unit');t.needsUpdate=true}
- control(id){const b=this.cab;const f={'temp-':()=>b.temp=clamp(b.temp-1,16,30),'temp+':()=>b.temp=clamp(b.temp+1,16,30),'fan-':()=>b.fan=clamp(b.fan-1,0,4),'fan+':()=>b.fan=clamp(b.fan+1,0,4),ac:()=>b.ac=!b.ac,mode:()=>b.mode={face:'feet',feet:'glass',glass:'face'}[b.mode],defog:()=>b.defog=!b.defog,lights:()=>this.lights={auto:'on',on:'off',off:'auto'}[this.lights],hazard:()=>this.hazard=!this.hazard,dome:()=>this.dome=!this.dome,unit:()=>this.unit=this.unit=='mph'?'kmh':'mph'};if(/^wip\d/.test(id))this.wip.mode=+id[3];else if(f[id])f[id]();else return false;this.uDirty=true;this.emit('click',{});return true}
+ control(id){const b=this.cab;const f={'temp-':()=>b.temp=clamp(b.temp-1,16,30),'temp+':()=>b.temp=clamp(b.temp+1,16,30),'fan-':()=>b.fan=clamp(b.fan-1,0,4),'fan+':()=>b.fan=clamp(b.fan+1,0,4),ac:()=>b.ac=!b.ac,mode:()=>b.mode={face:'feet',feet:'glass',glass:'face'}[b.mode],defog:()=>{b.defog=!b.defog;if(b.defog&&!b.fan)b.fan=1},lights:()=>this.lights={auto:'on',on:'off',off:'auto'}[this.lights],hazard:()=>this.hazard=!this.hazard,dome:()=>this.dome=!this.dome,unit:()=>this.unit=this.unit=='mph'?'kmh':'mph'};if(/^wip\d/.test(id))this.wip.mode=+id[3];else if(f[id])f[id]();else return false;this.uDirty=true;this.emit('click',{});return true}
  /** ray from the camera to the centre stack; returns the button under the pointer */
  hit(ndc,cam){if(this.view!='cockpit'||!this.m)return null;const r=new THREE.Raycaster();r.setFromCamera(ndc,cam);const h=r.intersectObject(this.m.up,false)[0];if(!h||!this.zones)return null;const u=h.uv.x,v=1-h.uv.y;const z=this.zones.find(z=>u>=z[0]&&u<=z[0]+z[2]&&v>=z[1]&&v<=z[1]+z[3]);return z?z[4]:null}
 }
 
 const WS_FRAG=`
-uniform sampler2D uWorld;uniform vec2 uRs;uniform float uT,uRainG,uSpd,uWl,uTech1;uniform vec4 uTau,uGl,uPv;uniform vec3 uCond,uSkyC;varying vec3 vP,vN,vV;
+uniform sampler2D uWorld;uniform vec2 uRs;uniform float uT,uRainG,uSpd,uWl,uTech1;uniform vec4 uTau,uGl,uPv;uniform vec3 uCond,uSkyC,uSunV;uniform vec4 uMa,uMb,uSa,uSb;uniform float uTech2;varying vec3 vP,vN,vV;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 // seconds since a blade last crossed this point
 float since(vec2 p){float r=1e3;for(int i=0;i<2;i++){vec2 q=p-(i==0?uPv.xy:uPv.zw);float R=length(q);if(R>uWl||R<uWl*.06)continue;float a=atan(q.y,q.x);float k=(a+.1)/1.82;if(k<0.||k>1.)continue;float t=acos(1.-2.*k)/6.2831853;float a1=t*uTau.z,a2=(1.-t)*uTau.z;float s=1e3;s=uTau.x>a1?uTau.x-a1:uTau.x+uTau.y-a1;if(uTau.x>a2)s=min(s,uTau.x-a2);else s=min(s,uTau.x+uTau.y-a2);r=min(r,s);}return r;}
+// 1 where a blade passes, 0 in the corners it never reaches; w is the ridge of dirt it pushes to its rim
+vec2 arc(vec2 p){float k=0.,w=0.;for(int i=0;i<2;i++){vec2 q=p-(i==0?uPv.xy:uPv.zw);float R=length(q),a=atan(q.y,q.x);float on=smoothstep(-.1,-.06,a)*smoothstep(1.73,1.68,a);k=max(k,smoothstep(uWl,uWl*.98,R)*smoothstep(uWl*.05,uWl*.09,R)*on);w=max(w,smoothstep(.016,.0,abs(R-uWl*1.005))*on);}return vec2(k,w*(1.-k));}
 void main(){vec2 p=vec2(vP.x,(vP.y-uGl.x)*uGl.y);vec2 su=gl_FragCoord.xy/uRs;float sn=since(p);vec2 n=vec2(0.);float cov=0.;float gli=0.;
  float rain=uRainG,dry=exp(-uCond.z*.09);
  if((rain>.01||dry>.05)&&uTech1>.5){float am=max(rain,.6*dry*step(rain,.05));
@@ -219,10 +224,23 @@ void main(){vec2 p=vec2(vP.x,(vP.y-uGl.x)*uGl.y);vec2 su=gl_FragCoord.xy/uRs;flo
   float film=smoothstep(.0,.55,sn)*.35*am;n+=(vec2(vn(p*60.+uT*.4),vn(p*60.+40.-uT*.4))-.5)*film*.22;
   float sm=smoothstep(.25,.0,sn)*step(sn,.25)*am;n+=(vec2(vn(p*vec2(160.,12.)),0.)-.5)*sm*.25;}
  vec2 off=-n*vec2(.045,.075);vec3 c=textureLod(uWorld,su+off,cov*1.2).rgb;c*=1.+cov*.10;c+=textureLod(uWorld,vec2(su.x,.8)-n*.12,5.).rgb*gli*.35;
- // condensation creeps in from the edges, frost likewise
- vec2 e=vec2(abs(p.x)/(uGl.z*.5),p.y/uGl.w);float edge=max(e.x*e.x,max(1.-e.y*1.6,(e.y-.55)*1.6));float cd=uCond.x*smoothstep(1.-uCond.x*1.25,1.35-uCond.x*.6,edge+.22*vn(p*9.));cd=clamp(cd,0.,.9);
+ vec2 e=vec2(abs(p.x)/(uGl.z*.5),p.y/uGl.w);float edge=max(e.x*e.x,max(1.-e.y*1.6,(e.y-.55)*1.6));
+ vec2 ar=arc(p);vec4 A=mix(uMa,uSa,ar.x)*uTech2,B=mix(uMb,uSb,ar.x)*uTech2;A*=1.+ar.y*.8;
+ // what the place leaves on the glass, lit by the view behind it and glowing toward the sun
+ vec3 amb=textureLod(uWorld,su,6.).rgb;float toSun=pow(max(dot(normalize(-vV),uSunV),0.),6.);vec3 lit=amb*.8+uSkyC*(.35+2.4*toSun);
+ float low=1.-smoothstep(0.,.55,e.y),grain=vn(p*900.)*.55+vn(p*420.)*.3+vn(p*60.)*.15;
+ if(A.z>.01){float st=vn(vec2(p.x*12.,p.y*110.));float g=A.z*(.45+.55*st)*(.55+.45*edge);c=mix(c,textureLod(uWorld,su+(vec2(st,vn(p*50.))-.5)*.012,3.6).rgb*1.04+lit*.05,g*.34);}
+ if(A.x>.01){float d=A.x*(.45+.55*smoothstep(.40,.80,grain))*(.34+.6*low+.35*vn(p*7.)+.3*edge);c=mix(c,lit*vec3(1.05,.80,.56),clamp(d*.55,0.,.72));}
+ if(A.y>.01){c=mix(c,lit*vec3(.96,1.,1.05),A.y*(.05+.10*smoothstep(.3,.8,vn(p*26.))+.08*edge));for(int L=0;L<2;L++){float cs=L==0?.022:.010;vec2 g=p/cs+float(L)*9.7,id=floor(g),f=fract(g)-.5;float h=h1(id+3.3);if(h>A.y*.55)continue;vec2 o=(vec2(h1(id*1.3),h1(id*2.1))-.5)*.4;float r=.13+.2*h1(id+7.),D=length((f-o)*vec2(1.,.8));c+=lit*smoothstep(r,r*.86,D)*(smoothstep(r*.2,r*.95,D)*.17+.09);}}
+ if(A.w>.01){c=mix(c,lit*vec3(1.1,.92,.42),A.w*(.05+.5*smoothstep(.66,.86,vn(p*400.)))*(.4+.6*low+.3*edge)*.6);
+  vec2 g=p/.05,id=floor(g),f=fract(g)-.5;float h=h1(id+5.1);if(h<A.w*(.05+.95*low*low)){float a=h1(id*3.7)*6.28;vec2 d=vec2(cos(a),sin(a)),q=f-(vec2(h1(id),h1(id.yx))-.5)*.3;float t=clamp(dot(q,d),-.3,.3);float n_=length(q-d*t);c=mix(c,vec3(.10,.055,.02)+lit*vec3(.42,.22,.08),smoothstep(.045,.02,n_)*.92);}}
+ if(B.x>.01){vec2 g=p/.13+2.7,id=floor(g),f=fract(g)-.5;float h=h1(id+1.9);if(h<B.x*.42){vec2 q=f-(vec2(h1(id*1.9),h1(id*2.3))-.5)*.5;float r=.035+.05*h1(id+4.),D=length(q*vec2(1.,.7))+(vn(q*60.+id*5.)-.5)*.05;c=mix(c,vec3(.05,.045,.03)+lit*vec3(.5,.46,.24),smoothstep(r,r*.4,D)*.7);}}
+ // mist and frost creep in from the edges
+ float cx=max(uCond.x,B.y*.85),cy=max(uCond.y,B.z);
+ float cd=cx*smoothstep(1.-cx*1.25,1.35-cx*.6,edge+.22*vn(p*9.));cd=clamp(cd,0.,.9);
  if(cd>.01){vec3 b=vec3(0.);for(int i=0;i<6;i++){float a=float(i)*1.047;b+=textureLod(uWorld,su+vec2(cos(a),sin(a))*.02,5.).rgb;}b/=6.;c=mix(c,b*.9+.02,cd);}
- float fr=uCond.y*smoothstep(.45,1.1,edge+.5*vn(p*34.)*vn(p*11.));if(fr>.01){vec3 b=textureLod(uWorld,su,6.).rgb;c=mix(c,b*1.1+.05*vn(p*140.),clamp(fr,0.,.92));}
+ float ice=1.-abs(2.*vn(p*vec2(70.,55.)+vn(p*30.)*2.)-1.);float fr=cy*smoothstep(.50,1.12,edge+.34*vn(p*13.)*ice+.16*vn(p*70.));if(fr>.01){vec3 b=textureLod(uWorld,su,6.).rgb;c=mix(c,b*.95+lit*(.18+.4*pow(ice,6.)),clamp(fr,0.,.92));}
+ if(B.w>.01){float hh=B.w*(.065+.085*vn(vec2(p.x*8.,1.))+.03*vn(vec2(p.x*37.,4.))+.05*e.x*e.x);float s_=max(smoothstep(hh+.010,hh-.010,p.y+.012*vn(p*70.)),B.w*(1.-ar.x)*smoothstep(.62,.80,vn(p*19.)*.6+vn(p*60.)*.25+edge*.32));c=mix(c,(amb*1.15+uSkyC*.8)*(.82+.25*vn(p*90.)),s_*.95);}
  vec3 N=normalize(vN),Vv=normalize(vV);float F=.02+.35*pow(1.-abs(dot(N,Vv)),5.);c+=uSkyC*F*.35;float dirt=vn(p*7.)*vn(p*31.);c+=uSkyC*dirt*.012;c*=.965;
  gl_FragColor=vec4(c,1.);}
 `;
