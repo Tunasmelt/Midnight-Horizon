@@ -2,6 +2,8 @@
 const AUDIUS = 'https://api.audius.co/v1', APP = 'app_name=MidnightExpress';
 /** Services that allow no game to play them. They run in their own app, next to the game. */
 const ALONG = [[/(^|\.)spotify\.com$/, 'Spotify'], [/(^|\.)music\.apple\.com$/, 'Apple Music'], [/(^|\.)deezer\.com$/, 'Deezer'], [/(^|\.)tidal\.com$/, 'Tidal'], [/(^|\.)soundcloud\.com$/, 'SoundCloud'], [/(^|\.)music\.amazon\.[a-z.]+$/, 'Amazon Music']];
+/** The name of a file in a link. Some links carry broken codes; those stay as they are. */
+const nameOf = u => { const t = u.pathname.split('/').pop() || ''; let s = t; try { s = decodeURIComponent(t); } catch { /* keep it */ } return s.replace(/\.[^.]+$/, '') || u.hostname; };
 const ID = /^[\w-]{6,64}$/;
 
 /** What a pasted text is: { kind: 'audius' | 'youtube' | 'list' | 'stream' | 'along' | 'words' | 'no', ... }. */
@@ -20,12 +22,12 @@ export function read(text) {
     if (/^(RD|WL$|LL$)/.test(out.list || '')) delete out.list; return out.list || out.video ? out : { kind: 'no', why: 'Copy the link of a playlist or a video' };
   }
   if (u.protocol === 'http:') return { kind: 'no', why: 'Browsers only play stations with a link that starts with https' };
-  return /\.(m3u|pls|xspf)$/i.test(u.pathname) ? { kind: 'list', url: u.href } : { kind: 'stream', url: u.href, title: decodeURIComponent(u.pathname.split('/').pop() || '').replace(/\.[^.]+$/, '') || host };
+  return /\.(m3u|pls|xspf)$/i.test(u.pathname) ? { kind: 'list', url: u.href } : { kind: 'stream', url: u.href, title: nameOf(u).slice(0, 80) };
 }
 
 /** The tracks in an M3U or PLS file: [{ title, url }]. Anything that is not an https link is left out. */
 export function readList(text) {
-  const out = [], add = (url, title) => { try { const u = new URL(url); if (u.protocol === 'https:' && !u.username) out.push({ url: u.href, title: (title || decodeURIComponent(u.pathname.split('/').pop() || u.hostname).replace(/\.[^.]+$/, '') || u.hostname).slice(0, 80) }); } catch { /* a file on somebody else's disk */ } };
+  const out = [], add = (url, title) => { try { const u = new URL(url); if (u.protocol === 'https:' && !u.username) out.push({ url: u.href, title: (title || nameOf(u)).slice(0, 80) }); } catch { /* a file on somebody else's disk */ } };
   const lines = String(text ?? '').replace(/^\uFEFF/, '').split(/\r\n|\r|\n/).map(l => l.trim());
   if (/^\[playlist\]/i.test(lines.find(Boolean) || '')) { const at = {}; for (const l of lines) { const m = l.match(/^(File|Title)(\d+)\s*=\s*(.*)$/i); if (m) (at[m[2]] ??= {})[m[1].toLowerCase()] = m[3]; } for (const k of Object.keys(at).sort((a, b) => a - b)) if (at[k].file) add(at[k].file, at[k].title); return out.slice(0, 500); }
   let title = ''; for (const l of lines) { if (/^#EXTINF:/i.test(l)) title = l.slice(l.indexOf(',') + 1).trim(); else if (l && !l.startsWith('#')) { add(l, title); title = ''; } } return out.slice(0, 500);

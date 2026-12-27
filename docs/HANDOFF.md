@@ -12,6 +12,8 @@ The Stop hook rewrites the auto block below. Read it at session start; never @-i
 - 2026-12-27: FEAT-019 on `feat/rooms`, stacked on `feat/downtown`. Two browsers against `npm start` is the way to try a room.
 - 2026-12-27: FEAT-020 on `feat/free-songs`, stacked on `feat/rooms`. The songs in `docs/SONGS.md` are no longer needed for the stations.
 - 2026-12-27: FEAT-021 on `feat/smash`, stacked on `feat/free-songs`; FEAT-022 on `feat/reel-look`, stacked on that. A fifth event (Cops and Robbers) needs `reopen-red FEAT-018`: its locked test counts four events.
-- Next: FEAT-013, step 1 in `docs/WORLD_PLAN.md`, once the owner has answered its three questions. FEAT-001 can go before it.
+- 2026-12-27: FEAT-024 and FEAT-025 on `feat/cops-rooms-map`, FEAT-026 on `feat/heavy-crashes`, FEAT-027 on `feat/garage`, FEAT-028 on `feat/music-links`, FEAT-013, FEAT-014 and FEAT-029 on `feat/skies`, each stacked on the one before, the first on `feat/reel-look`.
+- YouTube playback was never seen working: from the build machine YouTube wants proof that no robot is asking. Its window opens and the list loads. Audius and a local stream did play.
+- Next: the owner's yes or no on `reopen-red FEAT-018` for FEAT-023; then shore, snow stripes and rounder trees in `docs/WORLD_PLAN.md`; FEAT-001.
 - Harness state (`.harness/`) is not in git, so a fresh clone shows every feature as draft.
 - Not yet checked: frame rate on a real graphics card, the radio by ear, a real phone, a gamepad.
