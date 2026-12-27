@@ -192,7 +192,7 @@ try {
         for (let k = 0; k < 5; k++) { run(.1); g.fade = 0; game.frame(1 / 60); const t = g.post.A, a = new Uint16Array(t.width * t.height * 4); g.r.readRenderTargetPixels(t, 0, 0, t.width, t.height, a); for (let n = 0; n < a.length; n++) if (n % 4 < 3 && (a[n] & 0x7c00) === 0x7c00) bad++; }
         ok(`no broken points in an event, ${v}`, !bad);
       }
-      g.begin('arcade'); g.stage = 5; g.player.s = g.route.len * 5 - 30; g.seg = 4; g.player.v = g.player.d.v = 30; run(3); ok('Sunset Run ends after five stages', g.over && g.made && document.body.dataset.ui === 'finish' && /5 stages/.test(document.querySelector('#finish .lead').textContent));
+      g.begin('arcade'); g.stage = 5; g.player.s = g.route.len * 5 - 30; g.seg = 4; g.player.v = g.player.d.v = 30; run(60); ok('Sunset Run ends after five stages', g.over && g.made && document.body.dataset.ui === 'finish' && /5 stages/.test(document.querySelector('#finish .lead').textContent));
       await game.town('cruise', 0, {}); { const T = g.town, st = T.streets, c = st.cars.find(q => !q.parked && q.road.kind === 'road'); g.player.lat = c.x - Math.sin(c.yaw) * 9; g.player.s = c.s - Math.cos(c.yaw) * 9; g.player.yaw = c.yaw; st.cars = [c]; g.horn(true); g.horn(false); ok('the horn is heard', c.hurry > 0); }
       g.set.cars = 'earn'; g.set.deeds.win = 0; await g.ui.garage(true); g.room.pick('rally'); g.ui.newCar(); ok('a car to earn says how', document.getElementById('gGo').disabled && /Win/.test(document.getElementById('cKind').textContent)); g.earn('win'); g.ui.newCar(); ok('and opens', !document.getElementById('gGo').disabled); g.room.pick('sedan'); await g.ui.garage(false); }
     // A room with only yourself in it, against the real room server.

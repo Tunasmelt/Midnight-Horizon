@@ -225,7 +225,7 @@ Append-only. Supersede, never edit.
 - Alternatives: reopening the locked tests and dropping the old rules; realistic injuries.
 - Consequences: it costs no points and ends no event. Police who see it give chase. In a room everybody has pedestrians of their own, as before.
 
-## ADR-038: One formatter for the code
+## ADR-038 — One formatter for the code
 - Date: 2026-12-28
 - Decision: `js/` is formatted by Prettier with the settings in `.prettierrc.json` (160 wide), through `npm run format`. It is fetched when needed and is not a dependency.
 - Why: 307 lines were longer than 400 characters, up to 1,331. Mistakes such as the wrong indicator sat in the middle of them, and every change showed up as a whole changed line.
