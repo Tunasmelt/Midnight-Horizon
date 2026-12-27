@@ -284,3 +284,4 @@ body[data-ui=garage] #garage{bottom:78px;padding-bottom:12px}
 .more{border-top:1px solid rgba(244,239,226,.16);padding-top:4px}.more>summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}.more[open]{display:grid;gap:14px}.more>*+.rows{margin-top:0}
 #machine{font-size:15px;color:rgba(244,239,226,.75)}
 @media(pointer:coarse){#settings .pin{width:44px;height:44px;right:-8px;top:-12px}.grid label[data-pin],[data-pin]:not(label){padding-right:40px}}
+.fingers [data-pin=keys]{display:none}
