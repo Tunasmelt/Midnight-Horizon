@@ -838,6 +838,8 @@ export class Town {
       want = base ? base + Math.min(LEVELS[this.force.level].extra, this.g.phone || this.room ? 1 : 3) : 0,
       T = this.type('t_police');
     if (T?.id !== 't_police') return;
+    // No police, no chase.
+    if (!base) this.force.calm();
     this.cops = this.cops.filter(c => Math.hypot(c.x - me.x, c.s - me.s) < (c.hurt?.dead ? 140 : c.after ? 600 : 330));
     while (this.cops.length > want) this.cops.pop();
     if (this.cops.length < want && (this.nextCop = (this.nextCop ?? 0) - dt) < 0) {
