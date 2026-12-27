@@ -11,7 +11,7 @@ last_verified: 2026-12-26
 | --- | --- | --- | --- | --- |
 | SEC-01 | Repo (public) | An ElevenLabs or hosting key gets committed | Harness refuses `.env` and key-like text. No key is needed to run or build the game | in place |
 | SEC-02 | `vendor/` | Altered library code | `vendor/` is guarded; update it only on purpose, from the official release | in place |
-| SEC-03 | npm | Malicious or vulnerable package | Two dev-only packages, lockfile committed, `npm audit` at each gate | in place |
+| SEC-03 | npm | Malicious or vulnerable package | One package on the server (ws) and a few for development, lockfile committed, `npm audit` at each gate | in place |
 | SEC-04 | Player's own music file | File name shown as HTML | Show it with `textContent` or canvas text only | in place: the code never writes HTML strings |
 | SEC-05 | Page load | Google Fonts sees the visitor's address | Bundle the two fonts | open, Phase 4 |
 | SEC-06 | Public host | Injected scripts, framing | Content-Security-Policy header | open, Phase 4 |

@@ -1,6 +1,6 @@
 // Who is in which room. Passes messages on between friends and stores nothing.
 // Works on plain lines { send(text), close() }, so it needs no network to be tested.
-export const MOST = 6, ROOMS = 200, SIZE = 12000, PACE = 90, AWAY = 15000, QUIET = 60000;
+export const MOST = 6, ROOMS = 200, SIZE = 12000, PACE = 90, AWAY = 15000, QUIET = 90000;
 const LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ';
 const num = (v, a, b) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : a);
 export const cleanName = v => (typeof v === 'string' ? v : '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14).trim() || 'Friend';

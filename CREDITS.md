@@ -26,7 +26,7 @@ Logo lettering: shapes drawn from Yellowtail, Apache License 2.0 (https://fonts.
 
 CC0: skies, ground scans, rocks, trees from Poly Haven (https://polyhaven.com); building facades from ambientCG (https://ambientcg.com).
 
-Code: three.js, MIT (vendor/LICENSE-three.txt). Sound effects are generated in js/audio.js. The five radio tracks in assets/radio were generated for this game with ElevenLabs Music (model eleven_music_v2_5); check your ElevenLabs plan's terms before commercial use.
+Code: three.js, MIT (vendor/LICENSE-three.txt). The room server uses ws, MIT (https://github.com/websockets/ws). Sound effects are generated in js/audio.js. The five radio tracks in assets/radio were generated for this game with ElevenLabs Music (model eleven_music_v2_5); check your ElevenLabs plan's terms before commercial use.
 
 "The Long Way Home" (assets/radio/velvet-1.mp3) was generated for this game with ACE-Step 1.5 (https://github.com/ace-step/ACE-Step-1.5, MIT), with original lyrics, through a public Hugging Face demo.
 

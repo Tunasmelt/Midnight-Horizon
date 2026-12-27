@@ -159,11 +159,18 @@ try {
     for (const id of ['hauler', 'compact', 'sedan']) { await g.car(id); run(3); ok(`${id} drives in the city`, Number.isFinite(p.v)); }
     g.toMenu(); g.begin('journey'); run(5);
     ok('leaving brings the expressway back', !g.town.on && g.mode === 'journey' && Math.abs(p.yaw) < 0.2);
+    // A room with only yourself in it, against the real room server.
+    const wait = async (f, ms = 8000) => { for (let t = 0; t < ms; t += 50) { g.party.step(.05); if (f()) return true; await new Promise(r => setTimeout(r, 50)); } return false; };
+    g.toMenu(); document.getElementById('partyBtn').click(); document.getElementById('rmMake').click();
+    ok('a room opens and has a code', await wait(() => /^[A-Z]{4}$/.test(g.party.room?.code)) && document.getElementById('rmCodeNow').textContent === g.party.room.code);
+    g.party.start('circuit', 1); ok('its event starts', await wait(() => g.town.room?.going)); run(3); ok('nobody else is on the grid', g.town.race.racers.size === 1 && g.town.streets.cars.length === 0);
+    g.toMenu(); ok('the menu leads back to the room', document.body.dataset.ui === 'party' && g.party.on); document.getElementById('rmLeave').click(); ok('the room can be left', !g.party.on && !g.town.room);
+    document.getElementById('rmCode').value = 'qq qq'; document.querySelector('#rmJoin button').click(); ok('an unknown code says so', await wait(() => !g.party.on, 15000) && /No room/.test(document.getElementById('rmNote').textContent));
     g.toMenu(); g.graphics('auto');
     return bad;
   });
   for (const w of city) console.log(`FAIL  ${w}`);
-  console.log(`Downtown: ${city.length ? `${city.length} failed` : 'all good'}`);
+  console.log(`Downtown and rooms: ${city.length ? `${city.length} failed` : 'all good'}`);
   failed += city.length;
 
   const drawn = await page.evaluate(() => {

@@ -1,11 +1,13 @@
 // The events in the city and who is winning. Pure numbers.
 import { BLOCK } from './map.js';
 export const EVENTS = {
-  cruise: { name: 'Cruise', line: 'The whole city, no clock. Jump the broken bridge, or just look around.' },
-  blitz: { name: 'Blitz', line: 'Three gates and a finish, in order, before the clock runs out.' },
-  checkpoint: { name: 'Checkpoint', line: 'Reach every gate in any order, then the finish. Five rivals want to be first.' },
-  circuit: { name: 'Circuit', line: 'Three laps round the same gates against five rivals.' },
+  cruise: { name: 'Cruise', line: 'The whole city, no clock. Jump the broken bridge, or just look around.', room: 'The whole city, together. No clock and nobody wins.' },
+  blitz: { name: 'Blitz', line: 'Three gates and a finish, in order, before the clock runs out.', room: 'The same gates in the same order. Beat the clock, and each other.' },
+  checkpoint: { name: 'Checkpoint', line: 'Reach every gate in any order, then the finish. Five rivals want to be first.', room: 'Reach every gate in any order, then the finish.' },
+  circuit: { name: 'Circuit', line: 'Three laps round the same gates against five rivals.', room: 'Three laps round the same gates.' },
 };
+/** Where the game is hosted. Rooms need its server. */
+export const LIVE = 'midnight-express-one.vercel.app';
 export const COURSES = {
   blitz: [
     { name: 'Market run', start: [1, 1], gates: [[4, 2], [8, 3], [9, 1], [8, 0]], time: 100 }, { name: 'Over the water', start: [2, 2], gates: [[3, 4], [5, 6], [8, 7], [10, 5]], time: 105 },

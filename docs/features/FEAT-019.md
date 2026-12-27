@@ -37,6 +37,9 @@ The owner asked to race friends in a room, with the game hosted on Vercel. One p
 - js/net/friend.js (planned)
 - js/net/room.js (planned)
 - js/net/peer.js (planned)
+- js/net/party.js (planned)
+- server/attach.js (planned)
+- js/traffic.js
 - js/city/town.js
 - js/city/race.js
 - js/main.js

@@ -29,7 +29,18 @@ export class Town {
       this.streets = new Streets(this.g.traffic.types || TYPES); this.people = new People(this.city); this.drawPlan();
     })().catch(e => { this.ready = null; throw e; });
   }
-  get amount() { const k = this.g.set.traffic ?? 1, p = this.g.phone ? .55 : 1; return { cars: Math.round(30 * k * p), parked: Math.round(10 * p), people: Math.round((this.g.phone ? 20 : 44) * Math.min(1.2, .4 + k * .6)) }; }
+  /** The friends to draw and bump into: those heard of in the last few seconds. */
+  get near() { const now = this.room?.now() ?? 0; return [...this.friends.values()].filter(f => f.T && now - f.at < 5000); }
+  /** Brings in every friend of this event who is not here yet. */
+  meet() {
+    const R = this.race, room = this.room, slots = R.course && grid(R.course, 6), all = room.others();
+    for (const f of all) {
+      if (!R.racers.has(f.id)) R.add(f.id, f.name); if (this.friends.has(f.id)) continue;
+      this.friends.set(f.id, f); f.T = this.type(STANDIN[f.car]); f.col = f.paint.map(v => clamp(+v || 0, 0, 1)); f.list.length = 0; f.at = room.now(); f.v = 0;
+      if (slots) { const q = slots[room.place(f.id)] || slots[5]; Object.assign(f, { x: q.x, s: q.s, yaw: q.yaw, y: 0, tip: 0 }); } else f.at = -1e9;
+    }
+  }
+  get amount() { const k = this.g.set.traffic ?? 1, p = this.g.phone ? .55 : 1; return { cars: this.room ? 0 : Math.round(30 * k * p), parked: this.room ? 0 : Math.round(10 * p), people: Math.round((this.g.phone ? 20 : 44) * Math.min(1.2, .4 + k * .6)) }; }
 
   /** Switches the world over. Nothing of the expressway is drawn while the city is on. */
   enter() {
@@ -45,13 +56,13 @@ export class Town {
 
   begin(event, course = this.course, stay = false) {
     this.enter(); const g = this.g; this.event = EVENTS[event] ? event : 'cruise'; this.course = course; const R = this.race = new Race(this.event, course), room = this.room;
-    R.add('me', room?.name || 'You'); this.rivals = []; const others = room ? room.others() : [], n = room ? others.length + 1 : 1;
+    R.add('me', 'You'); this.rivals = []; this.friends = new Map(); this.given = 0;
     if (R.course) {
-      const alone = !room && this.event !== 'blitz', slots = grid(R.course, Math.max(6, n)), mine = room ? room.slot() : alone ? 5 : 0, at = slots[mine];
+      const alone = !room && this.event !== 'blitz', slots = grid(R.course, 6), mine = room ? room.slot() : alone ? 5 : 0, at = slots[mine];
       this.put(at.x, at.s, at.yaw);
       if (alone) this.rivals = RIVALS.map(([name, skill, col], i) => { R.add(name); const T = this.type(['t_sedan', 't_compact', 't_hatch', 't_suv', 't_cab'][i]); return new Rival({ id: name, name, T, col, skill, at: slots[i] }); });
     } else if (!stay) this.put(room ? 503 + (room.slot() % 2) * -6 : 503, 240 - (room ? room.slot() * 8 : 0), 0);
-    for (const o of others) R.add(o.id, o.name);
+    if (room) this.meet();
     this.wet = 0; if (!stay) this.settle(R.course ? 75 : 26); this.done = false; this.best = g.set.best?.[this.key()] ?? null; g.auto = null; this.tell = 0;
   }
   get hour() { return this.g.mode === 'menu' ? 'golden' : HOURS[this.event]; }
@@ -60,9 +71,9 @@ export class Town {
 
   // ---------- one step of 1/120 s ----------
   step(dt, input, grip) {
-    const g = this.g, p = g.player, R = this.race, d = p.d, menu = g.mode === 'menu', hold = menu || !R.going || this.done;
+    const g = this.g, p = g.player, R = this.race, d = p.d, menu = g.mode === 'menu', room = this.room, hold = menu || !R.going || this.done || !!room && !room.going;
     Object.assign(d, { car: p.id, v: p.v, held: 0 }); const at = { x: p.lat, s: p.s, yaw: p.yaw }, size = { len: p.len, wid: p.wid, mass: p.C.mass };
-    const inp = hold ? { ...FREE, brk: menu || Math.abs(p.v) < .2 ? 0 : .8 } : input, solid = [...this.streets.cars, ...(this.rivals || []), ...this.friends.values()];
+    const inp = hold ? { ...FREE, brk: menu || Math.abs(p.v) < .2 ? 0 : .8 } : input, friends = this.near, solid = [...this.streets.cars, ...(this.rivals || []), ...friends];
     const vx0 = p.v * Math.sin(p.yaw), vs0 = p.v * Math.cos(p.yaw);
     const hits = roam(d, at, this.r, inp, { grip, setup: p.setup, assists: { steerHelp: p.steerHelp, curveHelp: 1 }, city: this.city, cars: solid, size }, dt);
     p.odo += Math.hypot(at.x - p.lat, at.s - p.s);
@@ -72,22 +83,24 @@ export class Town {
     const n = this.scene.knock(at, size, vx0, vs0); if (n) p.emit('car', { f: .12 + n * .04, side: 0, light: true });
     if (this.r.fell && !this.wet) { this.wet = .9; g.ui.toast('Splash. Back on the road in a moment.', 1.6); } if (this.wet) { this.wet -= dt; d.v = p.v *= .96; if (this.wet <= 0) { this.wet = 0; g.recover(); } }
     // Everyone else.
-    const me = { x: p.lat, s: p.s, yaw: p.yaw, v: p.v, len: p.len, wid: p.wid }, others = [me, ...(this.rivals || []), ...this.friends.values()];
+    const me = { x: p.lat, s: p.s, yaw: p.yaw, v: p.v, len: p.len, wid: p.wid }, others = [me, ...(this.rivals || []), ...friends];
     this.streets.step(dt, others);
     if (this.rivals?.length) { const block = [me, ...this.streets.cars, ...this.rivals]; for (const r of this.rivals) { const goal = this.nearest(r.id, r.x, r.s); if (goal && r.want !== goal.i) { r.want = goal.i; r.aim = { x: goal.x, s: goal.s }; } r.step(dt, goal ? r.aim : null, block, R.going); } this.part(this.rivals); }
     this.even = !this.even; if (this.even) this.people.step(dt * 2, [...others, ...this.streets.cars.filter(c => c.hit > 0 || Math.hypot(c.ox, c.os) > 1.5).map(c => ({ x: c.x, s: c.s, yaw: c.yaw, v: c.hit > 0 ? Math.hypot(c.vx, c.vs) : c.v, len: c.T.ln, wid: c.T.wd }))]);
     if ((this.refill -= dt) < 0) { this.refill = .4; const m = this.amount; this.streets.fill(p.lat, p.s, m.cars, { parked: m.parked }); this.people.fill(p.lat, p.s, m.people); }
-    if (!menu) for (const e of R.step(dt, this.places())) this.news(e);
+    // In a room the event runs on real time, so pausing or a slow computer wins nothing.
+    let gone = dt; if (room) { room.move({ x: p.lat, s: p.s, yaw: p.yaw, v: p.v, y: p.y, tip: p.tip, brake: p.brk > .1, blink: 0 }); if (!room.going) gone = 0; else { room.since ??= room.now(); const t = (room.now() - room.since) / 1000; gone = t - this.given; this.given = t; } }
+    if (!menu && gone > 0) for (const e of R.step(gone, this.places())) this.news(e);
   }
   /** Rivals never drive through each other. */
   part(list) { for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = list[i], b = list[j], dx = b.x - a.x, ds = b.s - a.s, r = Math.hypot(dx, ds); if (r < 2.3 && r > .01) { const k = (2.3 - r) / 2 / r; a.x -= dx * k; a.s -= ds * k; b.x += dx * k; b.s += ds * k; } } }
-  places() { const p = this.g.player, out = [{ id: 'me', x: p.lat, s: p.s }]; for (const r of this.rivals || []) out.push(r); for (const f of this.friends.values()) out.push(f); return out; }
+  places() { const p = this.g.player, out = [{ id: 'me', x: p.lat, s: p.s }]; for (const r of this.rivals || []) out.push(r); for (const f of this.friends.values()) { const r = this.race.racers.get(f.id); if (r) { r.x = f.x; r.s = f.s; } } return out; }
   nearest(id, x, s) { let best = null, least = 1e9; for (const i of this.race.open(id)) { const q = this.race.gates[i], r = Math.hypot(q.x - x, q.s - s); if (r < least) { least = r; best = { i, x: q.x, s: q.s, r }; } } return best; }
 
   news(e) {
     const g = this.g, R = this.race, who = R.racers.get(e.id)?.name, mine = e.id === 'me', room = this.room;
     if (e.type === 'count') { g.ui.big(e.n); g.audio.chime(); } else if (e.type === 'go') { g.ui.big('Go'); g.audio.chime(2); }
-    else if (e.type === 'gate' && mine) { g.audio.chime(); const left = R.goal - e.n; g.ui.toast(e.lap ? `Lap ${e.lap + 1} of ${LAPS}` : left === 1 ? 'Now the finish' : `Gate ${e.n} of ${R.goal}`, 1.4); room?.send({ t: 'gate', n: e.n }); }
+    else if (e.type === 'gate' && mine) { g.audio.chime(); const left = R.goal - e.n; g.ui.toast(e.lap ? `Lap ${e.lap + 1} of ${LAPS}` : left === 1 ? 'Now the finish' : `Gate ${e.n} of ${R.goal}`, 1.4); room?.send({ t: 'gate', gate: e.gate, n: e.n }); }
     else if (e.type === 'finish') { if (mine) { room?.send({ t: 'finish', at: R.time }); this.finish(e.place); } else if (!this.done) g.ui.toast(`${who} finished ${ord(e.place)}`, 2); if (this.done && room) this.table(); }
     else if (e.type === 'late') this.finish(0);
   }
@@ -96,10 +109,13 @@ export class Town {
     if (t && (!old || t < old)) { (g.set.best || (g.set.best = {}))[key] = Math.round(t * 10) / 10; g.save(); }
     this.result = { place, time: t, record: t && (!old || t < old), old }; g.audio.chime(2); this.table();
   }
-  table() { const R = this.race, { place, time, record, old } = this.result; this.g.ui.finishTown({ title: !time ? 'The clock won this one' : this.event === 'blitz' ? 'Made it' : place === 1 ? 'First across' : `${ord(place)} across`, lead: `${EVENTS[this.event].name}: ${R.course.name}`, big: time ? clock(time) : '', note: record && old ? `Your best so far, by ${(old - time).toFixed(1)} s` : record ? 'Your first time on the board' : old ? `Your best is ${clock(old)}` : 'Nothing lost. Another go?', list: R.racers.size > 1 ? R.rank().map((r, i) => [ord(i + 1), r.name, r.at ? clock(r.at) : 'on the way', r.id === 'me']) : [], wait: !!this.room && !this.room.host }); }
+  table() { const R = this.race, { place, time, record, old } = this.result; this.g.ui.finishTown({ title: !time ? 'The clock won this one' : this.event === 'blitz' ? 'Made it' : place === 1 ? 'First across' : `${ord(place)} across`, lead: `${EVENTS[this.event].name}: ${R.course.name}`, big: time ? clock(time) : '', note: this.room && !this.room.host ? `${this.room.boss} picks what comes next` : record && old ? `Your best so far, by ${(old - time).toFixed(1)} s` : record ? 'Your first time on the board' : old ? `Your best is ${clock(old)}` : 'Nothing lost. Another go?', list: R.racers.size > 1 ? R.rank().map((r, i) => [ord(i + 1), r.name, r.at ? clock(r.at) : 'on the way', r.id === 'me']) : [], wait: !!this.room && !this.room.host }); }
+
+  /** A friend told us they finished. */
+  friendIn(id, place) { if (this.done) this.table(); else this.g.ui.toast(`${this.friends.get(id)?.name || 'A friend'} finished ${ord(place)}`, 2); }
 
   /** The same event once more, or the next course. */
-  again(step = 0) { this.g.beginTown(this.event, this.course + step); }
+  again(step = 0) { const n = COURSES[this.event]?.length || 1; if (this.room) this.g.party.start(this.event, (((this.course + step) % n) + n) % n); else this.g.beginTown(this.event, this.course + step); }
 
   /** Back on the nearest open street, facing along it. */
   recover() {
@@ -115,7 +131,7 @@ export class Town {
   frame(dt) {
     const g = this.g, p = g.player, R = this.race, D = g.level.draw; if (this.level !== D) { this.level = D; this.scene.reach = D.view * 45; this.crowd.reach = Math.min(1.4, D.detail); this.scene.at = null; }
     this.scene.frame(dt, p.lat, p.s, this.streets.time);
-    g.traffic.cars = [...this.streets.cars, ...(this.rivals || []), ...[...this.friends.values()].filter(f => f.T)];
+    g.traffic.cars = [...this.streets.cars, ...(this.rivals || []), ...this.near];
     this.crowd.draw(this.people.list, p.s, g.cam.position);
     if ((this.lampT = (this.lampT || 0) - dt) < 0) { this.lampT = .25; p.lamp3 = this.city.lamps.filter(l => Math.abs(l.x - p.lat) < 40 && Math.abs(l.s - p.s) < 40).sort((a, b) => Math.hypot(a.x - p.lat, a.s - p.s) - Math.hypot(b.x - p.lat, b.s - p.s)).slice(0, 3); }
     const goals = g.mode === 'menu' || this.done ? [] : R.open('me').map(i => ({ ...R.gates[i], last: R.count('me') === R.goal - 1 })); this.scene.showGates(goals, p.s);
@@ -161,7 +177,8 @@ export class Town {
     x.drawImage(this.plan, -(p.lat + O) * K, -(SIZE + O - p.s) * K);
     const dot = (px, ps, r, col) => { x.fillStyle = col; x.beginPath(); x.arc((px - p.lat) * K, (p.s - ps) * K, r, 0, 7); x.fill(); };
     if (!this.done) for (const i of R.open('me')) { let dx = (R.gates[i].x - p.lat) * K, dy = (p.s - R.gates[i].s) * K, r = Math.hypot(dx, dy); if (r > 66) { dx *= 66 / r; dy *= 66 / r; } x.fillStyle = R.count('me') === R.goal - 1 ? '#4dff9a' : '#ffb54a'; x.beginPath(); x.arc(dx, dy, 5.5, 0, 7); x.fill(); }
-    for (const r of [...(this.rivals || []), ...this.friends.values()]) dot(r.x, r.s, 4, `rgb(${r.col.map(v => 90 + v * 200 | 0)})`);
+    for (const f of this.near) dot(f.x, f.s, 6, '#fff');
+    for (const r of [...(this.rivals || []), ...this.near]) dot(r.x, r.s, 4, `rgb(${r.col.map(v => 90 + v * 200 | 0)})`);
     x.rotate(p.yaw); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, -7); x.lineTo(5, 6); x.lineTo(0, 3); x.lineTo(-5, 6); x.fill(); x.restore();
   }
 }

@@ -8,7 +8,8 @@ The Stop hook rewrites the auto block below. Read it at session start; never @-i
 - 2026-12-27: FEAT-011 and FEAT-012 on `feat/menu-logo-glass`, stacked on FEAT-010.
 - 2026-12-27: FEAT-015 and FEAT-016 on `feat/wheels-and-handling`, stacked on FEAT-012.
 - 2026-12-27: PRs 1 to 5 merged by the owner. FEAT-017 on `feat/mobile`.
-- 2026-12-27: FEAT-018 on `feat/downtown`, stacked on `feat/mobile`. Next: FEAT-019, rooms for friends.
+- 2026-12-27: FEAT-018 on `feat/downtown`, stacked on `feat/mobile`. Audited, ten findings fixed.
+- 2026-12-27: FEAT-019 on `feat/rooms`, stacked on `feat/downtown`. Two browsers against `npm start` is the way to try a room.
 - Next: FEAT-013, step 1 in `docs/WORLD_PLAN.md`, once the owner has answered its three questions. FEAT-001 can go before it.
 - Harness state (`.harness/`) is not in git, so a fresh clone shows every feature as draft.
 - Not yet checked: frame rate on a real graphics card, the radio by ear, a real phone, a gamepad.

@@ -25,7 +25,7 @@
   <h1><img class="logo" src="assets/logo.svg" alt="Midnight Express" width="1069" height="350"></h1>
   <nav id="modes" class="list" aria-label="Drive"><button id="goOn" data-item="resume" hidden><b>Keep going</b><span id="goOnSub"></span></button></nav>
   <p id="about"></p>
-  <nav class="list small" aria-label="Car and settings"><button id="garageBtn"><b>Showroom</b><em id="ride"></em></button><button id="setBtn"><b>Settings</b></button></nav>
+  <nav class="list small" aria-label="Car and settings"><button id="garageBtn"><b>Showroom</b><em id="ride"></em></button><button id="partyBtn"><b>Race friends</b></button><button id="setBtn"><b>Settings</b></button></nav>
   <div id="line"><p id="lineNote"></p><ol id="stops"></ol></div>
   <p id="total"></p>
 </main>
@@ -100,6 +100,23 @@
   <dl id="keyList"></dl>
 </section>
 
+<section id="party" class="panel" hidden>
+  <h2>Race friends</h2><p class="lead" id="rmLead"></p>
+  <div id="rmFind">
+    <label>Your name<input id="rmName" maxlength="14" autocomplete="nickname" placeholder="Friend"></label>
+    <button id="rmMake" class="main">Make a room</button>
+    <form id="rmJoin"><label>Or type a friend’s code<input id="rmCode" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></label><button>Join</button></form>
+  </div>
+  <div id="rmIn" hidden>
+    <div id="rmTop"><b id="rmCodeNow" aria-label="Room code"></b><button id="rmShare">Send the link</button></div>
+    <ol id="rmPeople"></ol>
+    <div id="rmPick"><label>Event<select id="rmEvent"></select></label><label id="rmCourseBox">Course<select id="rmCourse"></select></label><p id="rmLine"></p><button id="rmStart" class="main">Start</button></div>
+  </div>
+  <p id="rmNote" role="status"></p>
+  <nav><button id="rmCar">Change car</button><button id="rmLeave">Back</button></nav>
+  <p class="fine">Friends’ devices talk to each other directly, so people in your room could see your internet address. Share the code only with people you know.</p>
+</section>
+
 <section id="finish" class="panel" hidden>
   <h2>That’s the sunset</h2><p class="lead">The clock ran out, the road did not.</p>
   <p class="big" id="fScore">0</p><p id="fRun">Stage <b id="fStage">1</b>, <b id="fDist">0 km</b></p><p id="fNote"></p>
@@ -116,7 +133,7 @@
   </div>
   <div id="radioNow"><b id="rName"></b><span id="rSong"></span></div>
   <div id="place"><b id="pName"></b><span id="pSub"></span></div>
-  <div id="town"><canvas id="map" width="300" height="300" aria-label="Map"></canvas><div id="tGoal"><i id="tArrow"></i><span id="tFar"></span></div><div id="tHead"><b id="tPos"></b><span id="tOf"></span><em id="tSub"></em></div></div><div id="big" aria-live="assertive"></div>
+  <div id="town"><canvas id="map" width="300" height="300" aria-label="Map"></canvas><div id="tGoal"><i id="tArrow"></i><span id="tFar"></span></div><div id="tHead"><b id="tPos"></b><span id="tOf"></span><em id="tSub"></em></div></div><div id="tags" aria-hidden="true"></div><div id="big" aria-live="assertive"></div>
   <div id="toast" role="status"></div>
 </div>
 <div id="drawer" aria-label="Car console"><div id="ctl"></div></div>
