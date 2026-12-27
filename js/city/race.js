@@ -11,10 +11,13 @@ export const EVENTS = {
 export const CHOICES = {
   cars: { name: 'Cars', list: { earn: 'Earn them', all: 'All open' } },
   cityHour: { name: 'Time', list: { auto: 'Usual', day: 'Day', golden: 'Sunset', night: 'Night' } }, cityWeather: { name: 'Weather', list: { auto: 'Usual', rain: 'Rain', fog: 'Fog', snow: 'Snow', hurricane: 'Hurricane' } },
+  skill: { name: 'Rivals', first: 'usual', list: { easy: 'Easy', usual: 'Usual', hard: 'Hard' } },
   side: { name: 'Side', list: { robbers: 'Robber', cops: 'Cop' } },
   damage: { name: 'Damage', list: { full: 'Until it’s wrecked', looks: 'Dents only', off: 'Off' } }, police: { name: 'Police', list: { on: 'On patrol', off: 'Off' } },
   people: { name: 'People', list: { gore: 'Run over, with gore', tumble: 'Tumble', safe: 'They get away' } },
 };
+/** What the skill makes of a rival. */
+export const SKILL = { easy: .8, usual: 1, hard: 1.13 };
 /** Where the game is hosted. Rooms need its server. */
 export const LIVE = 'midnight-express-one.vercel.app';
 export const COURSES = {

@@ -1,5 +1,6 @@
 // The picture of Downtown: ground, water, buildings, small things, lights and gates.
 import * as THREE from 'three';
+import { TALL, WIDE, GATE_VERTEX, GATE_FRAGMENT } from './gate.js';
 import { G, bend, depthMat, BEND_GLSL, SKY_GLSL, rng, lerp } from '../core.js';
 import { WET_POST } from '../world.js';
 import { BLOCK, N, SIZE, half, open, district, ground, RAMPS, BRIDGES, BROKEN, GAP, BANK, WATER, WALK, RAIL, RIVER } from './map.js';
@@ -218,7 +219,7 @@ export class CityScene {
 
   marks() {
     this.gates = Array.from({ length: 8 }, () => {
-      const own = { uC: { value: new THREE.Color(1, .6, .15) }, uTime: G.uTime, uK: { value: 1 } }, m = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 46, 40, 1, true).translate(0, 23, 0), new THREE.ShaderMaterial({ uniforms: own, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float vY;varying vec2 vU;void main(){vY=position.y;vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 uC;uniform float uTime,uK;varying float vY;varying vec2 vU;void main(){float a=pow(1.-vY/46.,2.4)*.34+smoothstep(1.4,.0,abs(vY-1.))*.5;a*=.75+.25*sin(vU.x*75.4+uTime*3.);a+=smoothstep(.93,1.,sin(vY*.7-uTime*4.))*.10*(1.-vY/46.);gl_FragColor=vec4(uC*a*uK*1.6,1.);}' }));
+      const own = { uC: { value: new THREE.Color(1, .6, .15) }, uTime: G.uTime, uK: { value: 1 } }, m = new THREE.Mesh(new THREE.CylinderGeometry(WIDE, WIDE, TALL, 40, 1, true).translate(0, TALL / 2, 0), new THREE.ShaderMaterial({ uniforms: own, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: GATE_VERTEX, fragmentShader: GATE_FRAGMENT }));
       m.own = own; m.frustumCulled = false; m.visible = false; m.renderOrder = 6; this.group.add(m); return m;
     });
   }

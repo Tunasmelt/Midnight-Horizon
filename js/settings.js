@@ -14,7 +14,7 @@ import { LEVELS } from './samples.js';
 export const PAGES = {
   drive: { name: 'Driving', keys: ['preset', 'steerHelp', 'curveHelp', 'assist', 'cruise', 'mine', 'setups'] },
   controls: { name: 'Controls', keys: ['keys', 'dead', 'stick', 'rumble', 'look', 'touch', 'touchChosen', 'pedals', 'wide'] },
-  world: { name: 'World', keys: ['place', 'hour', 'weather', 'lanes', 'traffic', 'damage', 'cars', 'cityHour', 'cityWeather', 'police', 'people', 'side'] },
+  world: { name: 'World', keys: ['place', 'hour', 'weather', 'lanes', 'traffic', 'damage', 'cars', 'cityHour', 'cityWeather', 'police', 'people', 'side', 'skill'] },
   picture: { name: 'Picture', keys: ['light', 'style', 'quality', 'fps', 'tech', 'shake', 'hud', 'hudSize', 'gauge', 'unit'] },
   sound: { name: 'Sound', keys: ['vol', 'radio', 'engineVol', 'roadVol', 'fxVol'] },
 };
@@ -22,7 +22,7 @@ export const PAGES = {
 export const PINS = {
   preset: 'Driving preset', steerHelp: 'Steering help', assist: 'Lane assist', cruise: 'Hold speed', curveHelp: 'Curve help', setups: 'Car setup',
   keys: 'Key layout', look: 'Look speed', rumble: 'Vibration', touch: 'Steer by touch', pedals: 'Pedals', dead: 'Dead zone', stick: 'Stick curve', wide: 'Full screen on a phone',
-  place: 'Place', hour: 'Hour', weather: 'Weather', traffic: 'Traffic', damage: 'Damage', cityWeather: 'Weather in Downtown', cityHour: 'Time in Downtown', lanes: 'Road width', police: 'Police', people: 'People in Downtown', side: 'Your side', cars: 'Cars',
+  place: 'Place', hour: 'Hour', weather: 'Weather', traffic: 'Traffic', damage: 'Damage', cityWeather: 'Weather in Downtown', cityHour: 'Time in Downtown', lanes: 'Road width', police: 'Police', people: 'People in Downtown', side: 'Your side', skill: 'Rivals', cars: 'Cars',
   light: 'Light mix', quality: 'Graphics mode', fps: 'Frame rate', style: 'Art style', hud: 'HUD', unit: 'Speed in', tech: 'Effects', shake: 'Camera shake', hudSize: 'HUD size', gauge: 'Dials',
   vol: 'Volume', engineVol: 'Engine volume', roadVol: 'Road volume', fxVol: 'Effects volume', radio: 'Radio volume',
 };
@@ -41,7 +41,7 @@ export const FIELDS = {
   sStyle: 'style', sQuality: 'quality', sFps: 'fps', sShake: 'shake', sHud: 'hud', sHudSize: 'hudSize', sGauge: 'gauge', sUnit: 'unit',
   sVol: 'vol', sRadio: 'radio', sEngineVol: 'engineVol', sRoadVol: 'roadVol', sFxVol: 'fxVol',
 };
-const FIRST = Object.fromEntries(Object.entries(CHOICES).map(([k, c]) => [k, Object.keys(c.list)[0]]));
+const FIRST = Object.fromEntries(Object.entries(CHOICES).map(([k, c]) => [k, c.first || Object.keys(c.list)[0]]));
 /** still: the device asks for less motion. */
 export function defaults({ still = false } = {}) {
   return {

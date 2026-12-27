@@ -1,5 +1,6 @@
 // A rival: finds its way along the streets to its next gate and drives there, a little better or worse than the others.
 import { tumble } from './wreck.js';
+import { touch } from './bump.js';
 import { BLOCK, half, junction, way, ground, neighbours } from './map.js';
 const EDGE = 2.4, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Rival {
@@ -43,5 +44,23 @@ export class Rival {
     if (ex > 0 && es > 0) { if (ex < es) this.x = cx + Math.sign(this.x - cx) * wx; else this.s = cs + Math.sign(this.s - cs) * ws; this.v *= 1 - 1.2 * dt; }
     this.y = Math.max(0, ground(this.x, this.s));
   }
+}
+const box = c => ({ x: c.x, s: c.s, yaw: c.yaw, len: c.T.ln, wid: c.T.wd }), heavy = c => (c.T.ln > 9 ? 6 : c.T.ln > 6 ? 3.2 : 1.4);
+/** Rivals and traffic cars are solid for each other: both are moved apart, and a blow slows one and pushes the other. Gives back the blows. */
+export function clash(rivals, cars) {
+  const blows = [];
+  for (const r of rivals) for (const q of cars) {
+    if (Math.abs(q.x - r.x) > 12 || Math.abs(q.s - r.s) > 12 || r.hop > 1.2 || q.hop > 1.2) continue;
+    const c = touch(box(r), box(q)); if (!c) continue;
+    const part = heavy(q) / (heavy(q) + heavy(r)), move = (o, k) => { if (o.road && !o.parked && !(o.hit > 0) && !o.hurt?.dead) { o.ox += c.nx * k; o.os += c.ns * k; } o.x += c.nx * k; o.s += c.ns * k; };
+    move(r, c.deep * part); move(q, -c.deep * (1 - part));
+    const speed = o => (o.hit > 0 || o.hurt?.dead ? [o.vx, o.vs] : [o.v * Math.sin(o.yaw), o.v * Math.cos(o.yaw)]), a = speed(r), b = speed(q), into = -((a[0] - b[0]) * c.nx + (a[1] - b[1]) * c.ns);
+    if (into <= 0) continue;
+    const push = into * 1.15; a[0] += c.nx * push * part; a[1] += c.ns * push * part;
+    if (r.hit > 0 || r.hurt?.dead) [r.vx, r.vs] = a; else r.v = Math.max(0, a[0] * Math.sin(r.yaw) + a[1] * Math.cos(r.yaw));
+    if (into > 1.5) { q.vx = b[0] - c.nx * push * (1 - part); q.vs = b[1] - c.ns * push * (1 - part); q.hit = Math.max(q.hit || 0, .5); q.turning = clamp(((r.x - q.x) * -c.ns + (r.s - q.s) * c.nx) * into * .05, -2, 2); q.blink = 0; }
+    blows.push({ r, q, into, nx: c.nx, ns: c.ns });
+  }
+  return blows;
 }
 export const RIVALS = [['Marlowe', .97, [.62, .32, .05]], ['Ines', .93, [.03, .2, .5]], ['Otto', .88, [.5, .02, .05]], ['Priya', .9, [.05, .3, .16]], ['Dex', .84, [.7, .68, .6]]];

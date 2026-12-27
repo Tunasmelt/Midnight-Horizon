@@ -2,11 +2,22 @@
 import { BLOCK, N, half, district, inside, rng, ground, open } from './map.js';
 import { touch } from './bump.js';
 import { SPOTS, Things, seatOf } from './life.js';
+import { wearOf } from './wear.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), LOOKS = 5, KNOCK = 4, MESSY = 6.5;
+/** How far the middle of each thing on the pavement keeps people away, besides their own width. */
+const ROOM = { bench: .6, table: .75, stall: 1, kiosk: .85, shelter: .5, booth: .5, cart: .75, planter: .45, bike: .45, board: .35, boxes: .45, pallet: .55, crate: .45, barrel: .32, bag: .3, bin: .3, mail: .3, hydrant: .22, papers: .3, meter: .12, bollard: .15, sign: .1, cone: .2, barrier: .5, signal: .16, tree: .25, pillar: .5, fence: .2 };
+/** People's own half width, how much room two of them want, and how far from the middle of the pavement they may walk: towards the houses and towards the road. */
+const SELF = .26, APART = .58, INNER = -1.15, OUTER = 1.7;
+const NONE = [];
+class Solid {
+  constructor(props) { this.map = new Map; for (const p of props) { const r = ROOM[p.kind]; if (!r) continue; const k = Math.floor(p.x / 6) * 1e4 + Math.floor(p.s / 6); (this.map.get(k) || this.map.set(k, []).get(k)).push({ p, r }); } }
+  each(x, s, f) { const a = Math.floor(x / 6), b = Math.floor(s / 6); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const q of this.map.get(i * 1e4 + j) || NONE) if (!q.p.fly && !q.p.post?.down) f(q.p, q.r); }
+}
 
 export class People {
   /** rule: 'safe' (they always get away), 'tumble' or 'gore'. alive: they use what stands in the street. light: the lights a driver sees. What happened to somebody is left in `events`. */
   constructor(city, seed = 9) { this.city = city; this.R = rng(seed); this.list = []; this.rule = 'safe'; this.alive = false; this.light = null; this.time = 0; this.events = []; }
+  get solid() { return this.solid_ || (this.solid_ = new Solid(this.city.props)); }
   get things() { return this.things_ || (this.things_ = new Things(this.city.props)); }
   /** The walk round a block, in the middle of the pavement. */
   static walk(i, j) { const x0 = i * BLOCK + half(i) + 2.7, x1 = (i + 1) * BLOCK - half(i + 1) - 2.7, s0 = j * BLOCK + half(j) + 2.7, s1 = (j + 1) * BLOCK - half(j + 1) - 2.7; return { x0, x1, s0, s1, w: x1 - x0, d: s1 - s0, round: 2 * (x1 - x0 + s1 - s0) }; }
@@ -24,16 +35,49 @@ export class People {
     if (d < clear || d > far) return false;
     // Most of them where the player can see them: along the street the car is in.
     if (Math.abs(px - x) > 17 && Math.abs(ps - s) > 17 && R() < .72) return false;
-    const p = { loop, t, way, side: (R() - .5) * 1.4, x: px, s: ps, y: 0, yaw: yaw + (way < 0 ? Math.PI : 0), look: Math.floor(R() * LOOKS), tint: R(), tall: .94 + R() * .12, pace: 1.1 + R() * .6, idle: R() < .16 ? 1e9 : 0, step: R(), clip: 'walk', dodge: 0, hop: 0, vx: 0, vs: 0 };
+    const p = { loop, t, way, side: (R() - .5) * 1.4, x: px, s: ps, y: 0, yaw: yaw + (way < 0 ? Math.PI : 0), look: Math.floor(R() * LOOKS), tint: R(), tall: 1, pace: 1.1 + R() * .6, idle: R() < .16 ? 1e9 : 0, step: R(), clip: 'walk', dodge: 0, hop: 0, vx: 0, vs: 0 };
     // Quiet streets have fewer people than busy ones.
     const kind = district(i, j); if ((kind === 'homes' || kind === 'works') && R() < .55) return false;
-    this.place(p); this.list.push(p);
+    this.dress(p); p.lane = this.free(p); this.place(p); if (this.tight(p)) return false; this.list.push(p);
     // Many are out with somebody: beside each other when they walk, face to face when they stand.
     if (R() > .42 || this.list.length >= (this.want ?? 1e9)) return true;
-    for (let k = R() < .3 ? 2 : 1; k > 0; k--) { const q = { ...p, side: p.idle ? p.side : p.side + (p.side > 0 ? -.85 : .85) * k, t: p.t + (p.idle ? way * .95 * k : (R() - .5) * .5), look: Math.floor(R() * LOOKS), tint: R(), tall: .94 + R() * .12, step: R() }; q.face = p.idle ? (k === 1 ? -1 : 1) : 0; if (p.idle) p.face = 1; q.side = clamp(q.side, -.8, .8); if (Math.abs(q.side - p.side) < .5 && !p.idle) q.t = p.t + way * 1.1 * k; this.place(q); this.list.push(q); }
+    for (let k = R() < .3 ? 2 : 1; k > 0; k--) { const q = { ...p, side: p.idle ? p.side : p.side + (p.side > 0 ? -.85 : .85) * k, t: p.t + (p.idle ? way * .95 * k : (R() - .5) * .5), look: Math.floor(R() * LOOKS), tint: R(), step: R() }; this.dress(q); q.face = p.idle ? (k === 1 ? -1 : 1) : 0; if (p.idle) p.face = 1; q.side = clamp(q.side, -.8, .8); if (Math.abs(q.side - p.side) < .5 && !p.idle) q.t = p.t + way * 1.1 * k; q.lane = q.side; this.place(q); if (!this.tight(q)) this.list.push(q); }
     return true;
   }
-  place(p) { const [x, s, yaw] = People.at(p.loop, p.t), h = yaw + (p.way < 0 ? Math.PI : 0); p.tx = x + Math.cos(yaw) * p.side; p.ts = s - Math.sin(yaw) * p.side; p.th = h; if (!p.dodge && !p.back) { p.x = p.tx; p.s = p.ts; p.yaw = h; } }
+  place(p) { const [x, s, yaw] = People.at(p.loop, p.t), h = yaw + (p.way < 0 ? Math.PI : 0); const side = p.lane ?? p.side; p.tx = x + Math.cos(yaw) * side; p.ts = s - Math.sin(yaw) * side; p.th = h; if (!p.dodge && !p.back) { p.x = p.tx; p.s = p.ts; p.yaw = h; } }
+  dress(p) { p.wear = wearOf(p.tint); p.tall = p.wear.tall; }
+  /** Would somebody stand in another person or in a thing there? */
+  tight(p) { let full = false; this.solid.each(p.x, p.s, (q, room) => { full ||= Math.hypot(q.x - p.x, q.s - p.s) < room + .1; }); return full || this.list.some(q => Math.abs(q.x - p.x) < APART && Math.abs(q.s - p.s) < APART && Math.hypot(q.x - p.x, q.s - p.s) < APART); }
+  /** How far beside the middle of the pavement somebody should walk now, to pass everything just ahead. The road is on the plus side. */
+  free(p, ahead = 1.9) {
+    const [x, s, yaw] = People.at(p.loop, p.t), f = [Math.sin(yaw) * p.way, Math.cos(yaw) * p.way], r = [Math.cos(yaw), -Math.sin(yaw)], own = clamp(p.side, INNER, OUTER), full = [], now = p.lane ?? own;
+    const see = (ox, os, room, far) => { const dx = ox - x, ds = os - s, along = dx * f[0] + ds * f[1]; if (along < -room || along > far + room) return; const side = dx * r[0] + ds * r[1]; if (side > INNER - room && side < OUTER + room) full.push([side, room]); };
+    this.solid.each(x, s, (q, room) => see(q.x, q.s, room + SELF, ahead));
+    for (const q of this.list) if (q !== p && !q.fall && !q.gone && Math.abs(q.x - x) < 4 && Math.abs(q.s - s) < 4) see(q.x, q.s, APART, q.act || q.idle || q.way !== p.way ? ahead : .5);
+    if (!full.length) return own;
+    const cost = c => { let n = Math.abs(c - own) * .5 + Math.abs(c - now); for (const [side, room] of full) { const into = room - Math.abs(c - side); if (into > .005) n += 4 + into * 12; } return n; };
+    let best = own, least = cost(own); for (const [side, room] of full) for (const c of [side - room, side + room]) { if (c < INNER || c > OUTER) continue; const n = cost(c); if (n < least) { least = n; best = c; } }
+    return best;
+  }
+  /** The way to go when somebody heads straight for a spot and something stands in between: along its edge. */
+  around(p, ux, us, own) {
+    const past = (ox, os, room) => { const dx = p.x - ox, ds = p.s - os, d = Math.hypot(dx, ds); if (d > room || d < .01) return; const nx = dx / d, ns = ds / d, into = ux * nx + us * ns; if (into >= 0) return; const turn = ux * -ns + us * nx >= 0 ? 1 : -1, k = Math.min(1, (room - d) * 4); ux = -ns * turn + nx * k; us = nx * turn + ns * k; const l = Math.hypot(ux, us) || 1; ux /= l; us /= l; };
+    this.solid.each(p.x, p.s, (q, room) => { if (q !== own) past(q.x, q.s, room + .12); });
+    for (const q of this.list) if (q !== p && !q.fall && Math.abs(q.x - p.x) < 1 && Math.abs(q.s - p.s) < 1) past(q.x, q.s, .52);
+    return [ux, us];
+  }
+  /** Two who still come too close step apart, if they are free to. */
+  part() {
+    const L = this.list, loose = p => !p.fall && !p.cross && p.dodge <= 0 && !(p.act && (p.act.prop || p.act.type === 'cross'));
+    for (let i = 0; i < L.length; i++) { const p = L[i]; for (let j = i + 1; j < L.length; j++) {
+      const q = L[j], dx = q.x - p.x, ds = q.s - p.s; if (Math.abs(dx) > .5 || Math.abs(ds) > .5) continue; const d = Math.hypot(dx, ds); if (d > .5) continue;
+      const a = loose(p), b = loose(q); if (!a && !b) continue; const k = (.5 - d) * .35 / (a && b ? 2 : 1), nx = d > .01 ? dx / d : 1, ns = d > .01 ? ds / d : 0; if (a) this.shove(p, -nx * k, -ns * k); if (b) this.shove(q, nx * k, ns * k);
+    } }
+  }
+  shove(p, dx, ds) {
+    if (p.act?.x !== undefined) { this.move(p, dx, ds); p.act.x = p.x; p.act.s = p.s; return; }
+    const yaw = People.at(p.loop, p.t)[2]; p.lane = clamp((p.lane ?? p.side) + dx * Math.cos(yaw) - ds * Math.sin(yaw), INNER, OUTER); if (p.idle > 0) p.side = p.lane; p.t += dx * Math.sin(yaw) + ds * Math.cos(yaw); if (!p.back) this.place(p);
+  }
   fill(x, s, want, { clear = 45, far = 130 } = {}) {
     this.list = this.list.filter(p => Math.hypot(p.x - x, p.s - s) < far + 20 || this.leave(p));
     this.want = want; for (let k = 0; this.list.length < want && k < 60; k++) this.add(x, s, clear, far);
@@ -44,10 +88,11 @@ export class People {
   out(x, s, yaw) {
     const i = clamp(Math.floor(x / BLOCK), 0, N - 1), j = clamp(Math.floor(s / BLOCK), 0, N - 1); if (district(i, j) === 'river') return null; const loop = People.walk(i, j); let t = 0, least = 1e9;
     for (let q = 0; q < loop.round; q += 3) { const [px, ps] = People.at(loop, q), d = Math.hypot(px - x, ps - s); if (d < least) { least = d; t = q; } } if (least > 14) return null;
-    const p = { loop, t, way: 1, side: 0, x, s, y: 0, yaw, look: Math.floor(this.R() * LOOKS), tint: this.R(), tall: 1, pace: 1.5, idle: 0, step: 0, clip: 'sprint', dodge: 0, hop: 0, vx: 0, vs: 0 }; this.place(p); const d = Math.hypot(p.tx - x, p.ts - s) || 1; Object.assign(p, { x, s, vx: (p.tx - x) / d * 5, vs: (p.ts - s) / d * 5, dodge: d / 5, back: true }); this.list.push(p); return p;
+    const p = { loop, t, way: 1, side: 0, x, s, y: 0, yaw, look: Math.floor(this.R() * LOOKS), tint: this.R(), tall: 1, pace: 1.5, lane: 0, idle: 0, step: 0, clip: 'sprint', dodge: 0, hop: 0, vx: 0, vs: 0 }; this.place(p); const d = Math.hypot(p.tx - x, p.ts - s) || 1; Object.assign(p, { x, s, vx: (p.tx - x) / d * 5, vs: (p.ts - s) / d * 5, dodge: d / 5, back: true }); this.dress(p); this.list.push(p); return p;
   }
   /** cars: { x, s, yaw, v, len, wid } for everything that could hit somebody. */
   step(dt, cars) {
+    this.now = (this.now || 0) + dt;
     let gone = false;
     for (const p of this.list) {
       if (p.fall) { this.tumble(p, dt); gone ||= p.gone; continue; }
@@ -71,18 +116,22 @@ export class People {
         if (v > 3 && Math.hypot(p.x - was[0], p.s - was[1]) < v * dt * .6) { const bx = Math.abs(p.x - was[0]) < Math.abs(p.vx * dt) * .5; if (bx) { p.vs = v * (p.vs < 0 ? -1 : 1); p.vx = 0; } else { p.vx = v * (p.vx < 0 ? -1 : 1); p.vs = 0; } }
         p.yaw = turnTo(p.yaw, Math.atan2(p.vx, p.vs), dt * 12); p.clip = 'sprint'; p.step += dt * 5 / 2.6; p.back = true;
       } else if (p.back) { // strolls back to its own path
-        const dx = p.tx - p.x, ds = p.ts - p.s, d = Math.hypot(dx, ds); if (d < .15 || d > 9) { p.back = false; p.clip = 'walk'; if (d > 9) this.place(p); }
-        else { const v = Math.min(1.9, d * 3 + .4); this.move(p, dx / d * v * dt, ds / d * v * dt); p.yaw = turnTo(p.yaw, Math.atan2(dx, ds), dt * 6); p.clip = 'walk'; p.step += v * dt / 1.25; }
+        const dx = p.tx - p.x, ds = p.ts - p.s, d = Math.hypot(dx, ds); if (d < .15 || d > 9) { p.back = false; p.late = 0; p.clip = 'walk'; if (d > 9) this.place(p); }
+        else { const v = Math.min(1.9, d * 3 + .4), w = (p.late = (p.late || 0) + dt) < 12 ? this.around(p, dx / d, ds / d) : [dx / d, ds / d]; this.move(p, w[0] * v * dt, w[1] * v * dt); p.yaw = turnTo(p.yaw, Math.atan2(dx, ds), dt * 6); p.clip = 'walk'; p.step += v * dt / 1.25; }
       } else if (p.act && this.busy(p, dt)) { /* has something to do */ }
       else if (p.idle > 0) { p.idle -= dt; p.clip = 'idle'; p.step += dt / 3; if (!p.faced) { p.faced = true; p.yaw = p.th + (p.face ? (p.face > 0 ? 0 : Math.PI) : (p.tint < .5 ? 1 : -1) * Math.PI / 2); } }
-      else { const t0 = p.t; p.t += p.way * p.pace * dt; const was = p.yaw; this.place(p); p.yaw = turnTo(was, p.th, dt * 5); p.clip = 'walk'; p.step += p.pace * dt / 1.25; if (this.alive) this.fancy(p, dt, t0); }
+      else { const t0 = p.t; this.steer(p, dt); p.t += p.way * p.pace * dt; const was = p.yaw; this.place(p); p.yaw = turnTo(was, p.th, dt * 5); p.clip = 'walk'; p.step += p.pace * dt / 1.25; if (this.alive) this.fancy(p, dt, t0); }
       if (p.hop > 0) { p.hop += dt * 2.2; if (p.hop >= 1) p.hop = 0; }
       // Whatever happens, nobody is ever inside a car.
       for (const c of cars) { if (Math.abs(p.x - c.x) > 9 || Math.abs(p.s - c.s) > 9) continue; for (let k = 0; k < 3; k++) { const t = touch({ x: p.x, s: p.s, yaw: 0, len: .7, wid: .7 }, c); if (!t) break; if (this.rule !== 'safe' && Math.abs(c.v) >= KNOCK) { this.hit(p, { vx: c.vx ?? Math.sin(c.yaw) * c.v, vs: c.vs ?? Math.cos(c.yaw) * c.v, by: c }); break; } this.leave(p); p.x += t.nx * (t.deep + .02); p.s += t.ns * (t.deep + .02); p.back = true; if (!p.hop) p.hop = .001; } }
       if (!p.fall) p.y = Math.max(0, ground(p.x, p.s)) + Math.sin(Math.PI * p.hop) * .55 + (p.act?.phase === 'at' ? p.act.high || 0 : 0);
     }
+    this.part();
     if (gone) this.list = this.list.filter(p => !p.gone);
   }
+
+  /** Walks a little more to one side when something is in the way. */
+  steer(p, dt) { if ((p.look_ = (p.look_ ?? p.tint * .18) - dt) < 0) { p.look_ = .18; p.to = this.free(p); } const to = p.to ?? p.side, now = p.lane ?? p.side; p.lane = now + clamp(to - now, -1.3 * dt, 1.3 * dt); }
 
   // ---------- things to do ----------
   /** Gives up whatever they were doing. */
@@ -102,13 +151,23 @@ export class People {
     // Corner 0 is south-west, then south-east, north-east, north-west.
     const i = Math.floor(k.x0 / BLOCK), j = Math.floor(k.s0 / BLOCK), east = n === 1 || n === 2, north = n > 1, side = this.R() < .5, I = i + east, J = j + north, to = side ? [i + (east ? 1 : -1), j] : [i, j + (north ? 1 : -1)];
     if (to[0] < 0 || to[1] < 0 || to[0] >= N || to[1] >= N || district(...to) === 'river' || !open(I, side ? j : i, side) && !open(side ? I : i, side ? Math.max(0, J - 1) : J, side)) return false;
-    const L = People.walk(...to), m = side ? [1, 0, 3, 2][n] : [3, 2, 1, 0][n], T = [0, L.w, L.w + L.d, L.w * 2 + L.d][m], w = side ? half(I) : half(J), from = [east ? k.x1 : k.x0, north ? k.s1 : k.s0], end = People.at(L, T + .001), off = clamp(p.side, -.8, .8) * .8, dir = side ? (east ? 1 : -1) : (north ? 1 : -1);
+    const L = People.walk(...to), m = side ? [1, 0, 3, 2][n] : [3, 2, 1, 0][n], T = [0, L.w, L.w + L.d, L.w * 2 + L.d][m], w = side ? half(I) : half(J), from = [east ? k.x1 : k.x0, north ? k.s1 : k.s0], end = People.at(L, T + .001), want = clamp(p.side, -.8, .8) * .8, dir = side ? (east ? 1 : -1) : (north ? 1 : -1);
+    // Everybody waits at the kerb in a place of their own.
+    const near = this.list.filter(q => q !== p && q.act?.type === 'cross' && Math.hypot(q.x - p.x, q.s - p.s) < 9 && q.act.side === side && Math.abs(q.act.from[0] - from[0]) + Math.abs(q.act.from[1] - from[1]) < 1).map(q => q.act.off), off = [0, .62, -.62, 1.24, -1.24].map(o => want + o).filter(o => Math.abs(o) < 1.5 && near.every(q => Math.abs(q - o) > .55)).sort((u, v) => Math.abs(u - want) - Math.abs(v - want))[0]; if (off === undefined) return false;
     p.act = { type: 'cross', phase: 'go', from, end, off, side, dir, i: I, j: J, loop: L, T, long: Math.abs(side ? end[0] - from[0] : end[1] - from[1]), kerb: 2.2, wide: w * 2 + 1, at: 0, late: 24, fast: 2.3 }; p.back = false; return true;
+  }
+  /** Somebody at x, s who looks along yaw sounds the horn. Whoever is on the road ahead runs; those near by on the pavement look up. */
+  honk(x, s, yaw) {
+    const f = [Math.sin(yaw), Math.cos(yaw)]; let most = 4;
+    for (const p of this.list) {
+      const dx = p.x - x, ds = p.s - s, along = dx * f[0] + ds * f[1], side = Math.abs(dx * f[1] - ds * f[0]); if (p.fall || along < -2 || along > 34 || side > 13 || p.heard > this.now) continue;
+      if (p.cross) { p.heard = this.now + 2; p.act.fast = 4.4; } else if (most > 0 && !p.act && !p.back && p.dodge <= 0 && Math.hypot(dx, ds) < 18) { most--; p.heard = this.now + 2; p.act = { type: 'look', phase: 'at', x: p.x, s: p.s, yaw: Math.atan2(-dx, -ds), clip: 'idle', t: 1.2 + p.tint }; }
+    }
   }
   /** One step of whatever they are doing. False when it is over. */
   busy(p, dt) {
     const a = p.act; if (a.prop?.fly) { this.leave(p); p.hop = .001; return false; }
-    if (a.type === 'jog') { if ((a.t -= dt) <= 0) { p.act = null; return false; } const was = p.yaw; p.t += p.way * 2.9 * dt; this.place(p); p.yaw = turnTo(was, p.th, dt * 5); p.clip = 'sprint'; p.step += dt * 2.9 / 2.6; return true; }
+    if (a.type === 'jog') { if ((a.t -= dt) <= 0) { p.act = null; return false; } const was = p.yaw; this.steer(p, dt * 2); p.t += p.way * 2.9 * dt; this.place(p); p.yaw = turnTo(was, p.th, dt * 5); p.clip = 'sprint'; p.step += dt * 2.9 / 2.6; return true; }
     if (a.type === 'cross') {
       const set = () => { p.x = a.side ? a.from[0] + a.dir * a.at : a.from[0] + a.off; p.s = a.side ? a.from[1] + a.off : a.from[1] + a.dir * a.at; }, walk = v => { a.at += v * dt; p.clip = v > 1.8 ? 'sprint' : 'walk'; p.step += v * dt / (v > 1.8 ? 2.6 : 1.25); }, yaw = a.side ? a.dir * Math.PI / 2 : a.dir > 0 ? 0 : Math.PI;
       p.yaw = turnTo(p.yaw, yaw, dt * 6);
@@ -117,10 +176,10 @@ export class People {
         if (a.at < a.kerb) return true; p.clip = 'idle'; p.step += dt / 3; const need = a.wide / a.fast + .4; if (this.light(a.i, a.j, a.side, this.time) === 'red' && this.light(a.i, a.j, a.side, this.time + need) === 'red') { a.phase = 'over'; p.cross = { i: a.i, j: a.j, north: a.side }; } else if ((a.late -= dt) <= 0) this.leave(p); return true;
       }
       walk(p.cross ? a.fast : 1.4); set(); if (p.cross && a.at > a.kerb + a.wide) p.cross = null;
-      if (a.at >= a.long) { p.loop = a.loop; p.t = a.T; p.way = this.R() < .5 ? 1 : -1; p.act = null; p.cross = null; p.side = 0; p.back = true; const [x, s, y] = People.at(p.loop, p.t); p.tx = x; p.ts = s; p.th = y; }
+      if (a.at >= a.long) { p.loop = a.loop; p.t = a.T; p.way = this.R() < .5 ? 1 : -1; p.act = null; p.cross = null; p.side = p.lane = a.off * .8; p.back = true; const [x, s, y] = People.at(p.loop, p.t); p.tx = x; p.ts = s; p.th = y; }
       return true;
     }
-    if (a.phase === 'go') { const dx = a.x - p.x, ds = a.s - p.s, d = Math.hypot(dx, ds); if (d < .12) { a.phase = 'at'; p.x = a.x; p.s = a.s; return true; } if ((a.late -= dt) <= 0) { this.leave(p); return false; } const v = Math.min(1.35, d * 4 + .2); this.move(p, dx / d * v * dt, ds / d * v * dt); p.yaw = turnTo(p.yaw, Math.atan2(dx, ds), dt * 6); p.clip = 'walk'; p.step += v * dt / 1.25; return true; }
+    if (a.phase === 'go') { const dx = a.x - p.x, ds = a.s - p.s, d = Math.hypot(dx, ds); if (d < .12) { a.phase = 'at'; p.x = a.x; p.s = a.s; return true; } if ((a.late -= dt) <= 0) { this.leave(p); return false; } const v = Math.min(1.35, d * 4 + .2), w = d > .5 ? this.around(p, dx / d, ds / d, a.prop) : [dx / d, ds / d]; this.move(p, w[0] * v * dt, w[1] * v * dt); p.yaw = turnTo(p.yaw, Math.atan2(dx, ds), dt * 6); p.clip = 'walk'; p.step += v * dt / 1.25; return true; }
     p.yaw = turnTo(p.yaw, a.yaw, dt * 7); p.clip = a.clip; p.step += dt / (a.clip === 'dance' ? 1.1 : a.clip === 'fist' ? .7 : 3); if ((a.t -= dt) <= 0) { this.leave(p); return false; } return true;
   }
 

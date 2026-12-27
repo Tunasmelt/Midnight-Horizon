@@ -26,7 +26,7 @@ export class Living {
   step(dt, me, movers) {
     const T = this.t, P = T.people, cars = T.streets.cars;
     // Drivers brake for whoever is on the road.
-    this.folk = P.list.filter(p => p.cross || p.fall).map(p => ({ x: p.x, s: p.s, yaw: 0, v: 0, len: .7, wid: .7 }));
+    this.folk = P.list.filter(p => p.cross || p.fall).map(p => ({ x: p.x, s: p.s, yaw: 0, v: 0, len: .7, wid: .7, folk: true }));
     for (const e of P.events.splice(0)) this.happened(e, me);
     for (const c of cars) if (c.mood?.mad > 0) this.fume(c, dt, me);
     for (const f of this.flocks) { if (!f.list.length || !f.up && Math.hypot(f.x - me.x, f.s - me.s) > 120) { const at = this.perch(me.x, me.s, f.list.length ? 50 : 25, 95); if (at) f.land(...at, 6 + Math.floor(R() * 12)); } f.scare = 9 + Math.min(14, Math.abs(me.v) * .5); f.step(dt, movers); }

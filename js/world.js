@@ -1,5 +1,5 @@
 // The world: biomes as data, terrain, road, barriers, and rule-based scenery built from a seed.
-import * as THREE from 'three';import {GLTFLoader} from '../vendor/loaders/GLTFLoader.js';
+import * as THREE from 'three';import {drawShops} from './names.js';import {GLTFLoader} from '../vendor/loaders/GLTFLoader.js';
 import {landmarks,taken,ROADSIDE} from './landmarks.js';import {STRAIT,bridgeNear,openAt,shoreAt} from './strait.js';import {Scenery} from './scenery.js';import {beachAt,GROUND_GLSL,WEAR_GLSL,SEA} from './ground.js';import {G,ROAD,LTILE,bend,depthMat,noise,noiseArr,rng,hash,lerp,clamp,sstep,mod,tex,texArray,SKY_GLSL,BEND_GLSL} from './core.js';
 
 /* Terrain numbers: P=[rolling height, start distance, ridge height, ridge start]  Q=[mesa height, mesa threshold, sea side(+1 right), base offset] */
@@ -74,6 +74,7 @@ function neonAtlas(){const c=document.createElement('canvas');c.width=1024;c.hei
  NEON.forEach((t,i)=>{const X=(i%8)*128,Y=(i/8|0)*384,col=NC[i%NC.length];x.fillStyle='#07060b';x.fillRect(X+6,Y+6,116,372);x.strokeStyle=col;x.lineWidth=5;x.strokeRect(X+13,Y+13,102,358);x.fillStyle=i%3==0?'#fff4ea':col;x.textAlign='center';x.textBaseline='middle';const ls=[...t];const h=Math.min(52,340/ls.length);x.font=`700 ${h*.98}px "Arial Narrow",Arial,sans-serif`;ls.forEach((l,k)=>x.fillText(l,X+64,Y+192+(k-(ls.length-1)/2)*h))});
  const H=['LOWLIGHT 88.1','MERIDIAN AIR','NIGHT MARKET','SLOW DOWN, LOOK UP','VESPER COLA','ORBITAL FERRY'];H.forEach((t,i)=>{const X=(i%2)*512,Y=768+(i/2|0)*85,g=x.createLinearGradient(X,Y,X+512,Y+85);g.addColorStop(0,NC[i]);g.addColorStop(1,NC[(i+3)%8]);x.fillStyle=g;x.fillRect(X+3,Y+3,506,79);x.fillStyle='#0b0714';x.textAlign='center';x.textBaseline='middle';x.font='800 44px Arial,sans-serif';x.fillText(t,X+256,Y+45,480)});
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+function shopAtlas(){const t=new THREE.CanvasTexture(drawShops(document.createElement('canvas')));t.flipY=false;t.anisotropy=8;document.fonts?.load?.('800 40px Overpass').then(()=>{drawShops(t.image);t.needsUpdate=true}).catch(()=>{});return t}
 function gantryTex(){const c=document.createElement('canvas');c.width=1024;c.height=512;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.draw=(names)=>{const x=c.getContext('2d');for(let i=0;i<4;i++){const X=(i%2)*512,Y=(i/2|0)*256;x.fillStyle='#0d4a38';x.fillRect(X,Y,512,256);x.strokeStyle='#e9f3ec';x.lineWidth=7;x.strokeRect(X+12,Y+12,488,232);x.fillStyle='#f2f8f3';x.textBaseline='middle';x.textAlign='left';x.font='600 50px "Segoe UI",Arial,sans-serif';const n=names[i%names.length];x.fillText(n.a,X+36,Y+82,330);x.fillText(n.b,X+36,Y+164,330);x.textAlign='right';x.fillText(n.ka,X+478,Y+82);x.fillText(n.kb,X+478,Y+164)}t.needsUpdate=true};return t}
 
 /* ---------- chunk generation: plain data from a seed, drawn later ---------- */
@@ -242,8 +243,8 @@ export class World{
   const w=[];for(let x=0;x<3200;x=x?x*1.35:16)w.unshift(-x);w.push(ROAD.half+12);this.low=new THREE.Mesh(gridGeo(w,ZN),make(true));this.low.position.y=-3.4-STRAIT.drop;this.low.frustumCulled=false;this.low.visible=false;this.group.add(this.low)}
  pools(){const P=this.P={};const dm=this.dm;const add=(k,p)=>{P[k]=p;this.group.add(p.m)};
   // buildings
-  add('bld',new Pool(boxGeo(),bend(new THREE.MeshStandardMaterial({roughness:.6}),'ANCHOR',{key:'bld',uniforms:{uFD:{value:this.fd},uFE:{value:this.fe}},vpars:'attribute vec4 iD;flat varying vec4 vD;varying vec3 vL,vLN;',vmain:'{vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vL=position*sc;vLN=normal;vD=iD;}',
-    fpars:'uniform highp sampler2DArray uFD,uFE;flat varying vec4 vD;varying vec3 vL,vLN;vec3 bE;float bR;',
+  add('bld',new Pool(boxGeo(),bend(new THREE.MeshStandardMaterial({roughness:.6}),'ANCHOR',{key:'bld',uniforms:{uFD:{value:this.fd},uFE:{value:this.fe},uShops:{value:shopAtlas()}},vpars:'attribute vec4 iD;flat varying vec4 vD;varying vec3 vL,vLN;',vmain:'{vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vL=position*sc;vLN=normal;vD=iD;}',
+    fpars:'uniform highp sampler2DArray uFD,uFE;uniform sampler2D uShops;flat varying vec4 vD;varying vec3 vL,vLN;vec3 bE;float bR;',
     color:`{float L=floor(vD.x+.5);float sz=L<.5?34.:L<1.5?100.:L<2.5?104.:L<3.5?52.:L<5.5?20.:L<6.5?21.:27.;vec2 uv=vec2(abs(vLN.x)>.5?vL.z:vL.x,vL.y)/sz;uv.x+=floor(vD.z*16.)/ (L<3.5?16.:6.);uv.y+=floor(vD.z*7.)*(L<3.5?.0:.1667);vec3 a=texture(uFD,vec3(uv,L)).rgb;vec3 e=texture(uFE,vec3(uv,L)).rgb;float base=mix(.55,1.,smoothstep(0.,9.,vL.y));
      float roof=step(.5,vLN.y);a=mix(a,vec3(.12),roof);e*=1.-roof;bE=e*e*vD.y*(uNight*2.1+.16*(1.-uNight));bR=mix(.8,.4,smoothstep(.16,.05,dot(a,vec3(.33)))*(1.-roof));
      a*=vColor.rgb*base;
@@ -256,7 +257,9 @@ export class World{
       float shut=step(.88,r);vec3 room=mix(vec3(1.,.70,.40),vec3(.78,.88,1.),step(.7,z))*(.35+.9*texture2D(uNoise,vec2(u*.31,y*.12+r)).r);float sh=step(y,2.3)*step(.4,fract(r*31.7))*(lobby?0.:1.);vec2 gd=vec2(floor(u*3.4),floor(y*1.7));float gr=fract(sin(dot(gd,vec2(12.9,78.2))+r*9.)*437.5);room*=mix(1.,(.3+.9*gr)*(.35+.65*step(.16,fract(y*1.7))),sh);room=mix(room,room*(.6+.8*vec3(gr,fract(gr*7.),fract(gr*13.))),sh*.7);room*=.65+.5*smoothstep(.6,3.1,y);
       float glass=max(pane,door)*(1.-bars*(1.-door))*(1.-shut);if(shut>.5&&pane+door>.5){a=vec3(.20,.21,.22)*(.55+.45*smoothstep(.1,.5,abs(fract(y*5.)-.5)));}
       if(glass>.5){float edge=door*(1.-smoothstep(.06,.06+px,.62-abs(x-(q<.5?1.5:-1.5))));a=mix(room*.13+.012,fr*.8,edge);bE=room*(1.-edge)*(uNight*.36+.035);bR=mix(.07,.6,edge);}
-      float band=step(3.5,y)*step(y,4.55);if(band>.5){a=ink*(.75+.4*n);float w=1.+1.2*z,ch=fract(u*2.6);float let=step(abs(x),w)*step(3.82,y)*step(y,4.24)*step(.2,ch)*step(ch,.86)*step(.26,fract(sin(floor(u*2.6)*7.13+floor((y-3.82)/.14)*(3.1+r))*437.5)+.18*step(ch,.36));if(lobby)let*=step(.8,z);a=mix(a,vec3(.8,.77,.68),let);bE=let*mix(vec3(1.,.8,.5),ink*2.4+.1,.4)*uNight*.8;}
+      float band=step(3.5,y)*step(y,4.55);if(band>.5){a=ink*(.75+.4*n);// Read from left to right on every side of the house.
+      float right=abs(vLN.x)>.5?-sign(vLN.x):sign(vLN.z);vec2 nm=vec2(x*right/4.2+.5,(y-3.5)/1.05);float no=floor(fract(r*71.3+z)*32.);
+      vec2 cell=vec2(mod(no,4.),floor(no/4.));float let=step(.01,nm.x)*step(nm.x,.99)*smoothstep(.32,.62,textureGrad(uShops,(cell+vec2(clamp(nm.x,.01,.99),1.-clamp(nm.y,.02,.98)))/vec2(4.,8.),vec2(dFdx(u)/16.8,dFdx(y)/8.4),vec2(dFdy(u)/16.8,dFdy(y)/8.4)).r);if(lobby)let*=step(.8,z);a=mix(a,vec3(.8,.77,.68),let);bE=let*mix(vec3(1.,.8,.5),ink*2.4+.1,.4)*uNight*.8;}
       if(y>4.75){a=mix(vec3(.36,.34,.31),vec3(.2,.19,.19),step(5.1,y))*(.75+.4*n);}a*=mix(.6,1.,smoothstep(0.,.9,y));}
      diffuseColor.rgb=a*(1.-.25*uWet);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),uSnow*roof);}`,rough:'roughnessFactor=bR;',emissive:'totalEmissiveRadiance+=bE;'}),1500,{data:1,depth:depthMat('ANCHOR'),cast:true}));
   // generic kit part: concrete / steel / light strips

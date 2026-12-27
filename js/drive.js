@@ -140,7 +140,7 @@ function pull(d, input, world, setup, car, grip, dt) {
   // Braking to a stop and holding on keeps the car stopped. Reverse needs the pedal pressed again.
   if (brk < 0.1) d.stopped = false;
   const reversing = brk > 0.4 && thr < 0.1 && !hand && !d.stopped;
-  if (d.brk > 0.01 && d.v > 0) a -= Math.min(setup.brakes, HOLD * 0.75 * grip) * world.grip * d.brk;
+  if (d.brk > 0.01 && d.v > 0) a -= Math.min(setup.brakes, HOLD * 0.75 * setup.grip) * world.grip * d.brk;
   else if (reversing && d.v <= 0.05) a -= 2.6 * Math.max(0, 1 + d.v / MAX_REVERSE);
   if (hand) a -= 5.5 * world.grip * Math.sign(d.v);
   if (d.v < 0 && !reversing && !hand) a += 4;

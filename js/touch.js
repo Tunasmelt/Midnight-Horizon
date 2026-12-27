@@ -42,6 +42,10 @@ export function layout({ w, h, safe = { l: 0, r: 0, t: 0, b: 0 }, swap = false, 
     boxes[k] = { x: to - left * small - (left - 1) * GAP, y: top + row * (small + GAP), w: small, h: small };
   });
   const under = top + rows * (small + GAP);
+  // The handbrake again, big, where the thumb that is not steering rests: beside NOS, above it, or wherever there is room.
+  const n = boxes.nos, others = [...Object.values(boxes), beside ? { x: from, y: top, w: Math.min(room, 132), h: small } : { x: from, y: under, w: 100, h: 40 }];
+  const spots = d => [[n.x - GAP - d, n.y + n.h - d], [n.x + n.w + GAP, n.y + n.h - d], [n.x + n.w - d, n.y - GAP - d], [n.x, n.y - GAP - d], [to - d, h - safe.b - EDGE - d], [from, low - d - GAP], [to - d, low - d - GAP], [from, low - 2 * (d + GAP)], [to - d, low - 2 * (d + GAP)], [w / 2 - d / 2, low - d - GAP]];
+  for (let d = s; !boxes.drift && d >= 44; d -= 4) { const at = spots(d).map(([x, y]) => ({ x, y, w: d, h: d })).find(b => b.x >= from && b.x + d <= to && b.y >= h * .4 && b.y + d <= h - safe.b && others.every(o => b.x + d <= o.x || o.x + o.w <= b.x || b.y + d <= o.y || o.y + o.h <= b.y)); if (at) boxes.drift = at; }
   if (!beside) return { boxes, speed: { x: from, y: under, w: 100, h: 40 }, under: under + 40 };
   return { boxes, speed: { x: from, y: top, w: Math.min(room, 132), h: small }, under };
 }

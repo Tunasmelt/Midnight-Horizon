@@ -1,7 +1,7 @@
 // Traffic cars in the city: they keep right, stop at lights, follow each other and turn at junctions. Pure numbers.
 import { tumble } from './wreck.js';
 import { touch } from './bump.js';
-import { tempers, manner, lean } from './temper.js';
+import { tempers, manner, lean, anger } from './temper.js';
 import { BLOCK, N, half, lanes, neighbours, open, ground, rng, inside, RIVER } from './map.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const CYCLE = 24, GREEN = 9.5, AMBER = 1.7;
@@ -86,7 +86,7 @@ export class Streets {
       if (c.parked) continue;
       if (c.shock > 0) { c.shock -= dt; c.v = 0; c.brake = 1; c.hazard = true; if (c.shock <= 0) c.hazard = false; continue; }
       const road = c.road, left = road.len - c.t, g = c.gap || { d: 1e9, v: 0 };
-      const how = manner(c); if (how.mad && c.mood.road !== road) { c.mood.road = road; c.mood.dare = this.R() < .4 ? road : null; } let want = c.top * how.top; if (road.kind === 'junction' && road.turn) want = 6.2;
+      if (c.hurry > 0) c.hurry -= dt; const how = manner(c); if (how.mad && c.mood.road !== road) { c.mood.road = road; c.mood.dare = this.R() < .4 ? road : null; } let want = c.top * how.top * (c.hurry > 0 ? 1.4 : 1); if (road.kind === 'junction' && road.turn) want = 6.2;
       let stop = 1e9;
       if (road.kind === 'road') {
         const sign = light(road.b[0], road.b[1], road.north, this.time);
@@ -103,7 +103,7 @@ export class Streets {
       if (c.t >= road.len) { c.t -= road.len; if (road.kind === 'road') { c.from = road.yaw(); c.fromB = road.b; c.road = bend(road, c.then); } else { c.road = c.then; c.then = this.next(c.road); c.from = undefined; } }
       const back = Math.min(1, dt * .8 * clamp(c.v / 3));
       // Held up behind a wreck for a while: goes round it on the left.
-      if (c.pass > 0) c.pass -= c.v * dt; else if (c.gap?.dead && c.gap.d < 12 && c.v < 2 && (c.held = (c.held || 0) + dt) > 3) { c.pass = 26; c.held = 0; }
+      if (c.pass > 0) c.pass -= c.v * dt; else if (c.gap?.dead && c.gap.d < 12 && c.v < 2) { if ((c.held = (c.held || 0) + dt) > 3) { c.pass = 26; c.held = 0; } } else if (c.v > 2) c.held = 0;
       const to = how.mad ? lean(c, me) : 0, wide = c.pass > 0 ? 3.4 : -to, y0 = c.road.yaw(c.t); c.ox -= (c.ox + Math.cos(y0) * wide) * (wide ? Math.min(1, dt * 1.4) : back); c.os -= (c.os - Math.sin(y0) * wide) * (wide ? Math.min(1, dt * 1.4) : back); c.spin -= c.spin * back * 1.6;
       this.put(c);
     }
@@ -142,12 +142,20 @@ export class Streets {
     }
     return true;
   }
+  /** Somebody at x, s sounds the horn: a driver who dawdles right ahead gets a move on, now and then angrily. Nobody runs a red light for it. */
+  honk(me) {
+    const f = [Math.sin(me.yaw), Math.cos(me.yaw)]; let c = null, least = 32;
+    for (const q of this.cars) { if (q.parked || q.keep || q.hit > 0 || q.hurt?.dead) continue; const dx = q.x - me.x, ds = q.s - me.s, along = dx * f[0] + ds * f[1]; if (along > 1 && along < least && Math.abs(dx * f[1] - ds * f[0]) < 2.4 && Math.cos(q.yaw - me.yaw) > .5) { least = along; c = q; } }
+    if (!c || c.hurry > 0) return null; c.hurry = 6; if (c.shock > 0) c.shock = Math.min(c.shock, .5); if (this.moody && this.R() < .12) anger(c, this.R, 'held'); return c;
+  }
+  /** Nobody can tell whether somebody who stands is parked or waiting, except by the light ahead. */
+  waits(c) { return c.road.kind === 'road' && light(c.road.b[0], c.road.b[1], c.road.north, this.time) !== 'green'; }
   /** Distance to the first thing in the way, and its speed. */
   ahead(c, others) {
     let d = 1e9, v = 0, dead = false; const f = [Math.sin(c.yaw), Math.cos(c.yaw)];
     const see = (x, s, yaw, qv, len, wid, polite, broken) => { const dx = x - c.x, ds = s - c.s, along = dx * f[0] + ds * f[1]; if (along < .5 || along > 60) return; const side = Math.abs(dx * f[1] - ds * f[0]), face = Math.cos(yaw - c.yaw), across = Math.abs(Math.sin(yaw - c.yaw)); if (side > (c.T.wd + wid) / 2 + .25 + across * len * .35) return; if (face < -.6 && !polite) return; const g = along - (c.T.ln + len * Math.abs(face) + wid * across) / 2; if (g < d) { d = Math.max(.1, g); v = Math.max(0, qv * face); dead = !!broken; } };
     for (const q of this.cars) if (q !== c && Math.abs(q.x - c.x) < 62 && Math.abs(q.s - c.s) < 62) see(q.x, q.s, q.yaw, q.v, q.T.ln, q.T.wd, !!q.hurt?.dead, q.hurt?.dead || q.parked || q.shock > 0);
-    for (const q of others) see(q.x, q.s, q.yaw, q.v, q.len, q.wid, true, q.hurt?.dead);
+    const mad = c.mood?.mad > 0; for (const q of others) if (!(mad && q.folk)) see(q.x, q.s, q.yaw, q.v, q.len, q.wid, true, q.hurt?.dead || q.player && Math.abs(q.v) < .6 && !this.waits(c));
     return { d, v, dead };
   }
 }

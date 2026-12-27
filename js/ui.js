@@ -1,5 +1,5 @@
 // Menus, HUD, the pull-up console and settings. Plain DOM over the canvas.
-import {GRAPHICS} from './quality.js';import {ROAD,clamp} from './core.js';import {BIOMES} from './world.js';import {STRAIT} from './strait.js';import {HOURS,WEATHER} from './sky.js';import {GARAGE,PAINTS} from './car.js';import {toDo,isOpen} from './deeds.js';import {STYLES} from './post.js';import {MODES} from './main.js';import {presetSetup} from './presets.js';import {setupFor,SETUP,DRIVE,newDrive,stepDrive} from './drive.js';import {ACTIONS,LAYOUTS,layoutOf,bindKey,keyName,dragSteer} from './controls.js';import {PRESETS} from './presets.js';import {LOOKS} from './showroom.js';import {hudReading,distanceText} from './hud.js';import {stops,Rest} from './menu.js';import {layout,pressed,SIDES} from './touch.js';import {EVENTS,CHOICES} from './city/race.js';import {PAGES,PINS,pin,cleanPins} from './settings.js';import {LIGHTS,MIXES,mixOf} from './light.js';import {TECHS} from './tech.js';
+import {GRAPHICS} from './quality.js';import {STAGES} from './run.js';import {ROAD,clamp} from './core.js';import {BIOMES} from './world.js';import {STRAIT} from './strait.js';import {HOURS,WEATHER} from './sky.js';import {GARAGE,PAINTS} from './car.js';import {toDo,isOpen} from './deeds.js';import {STYLES} from './post.js';import {MODES} from './main.js';import {presetSetup} from './presets.js';import {setupFor,SETUP,DRIVE,newDrive,stepDrive} from './drive.js';import {ACTIONS,LAYOUTS,layoutOf,bindKey,keyName,dragSteer} from './controls.js';import {PRESETS} from './presets.js';import {LOOKS} from './showroom.js';import {hudReading,distanceText} from './hud.js';import {stops,Rest} from './menu.js';import {layout,pressed,SIDES} from './touch.js';import {EVENTS,CHOICES} from './city/race.js';import {PAGES,PINS,pin,cleanPins} from './settings.js';import {LIGHTS,MIXES,mixOf} from './light.js';import {TECHS} from './tech.js';
 /** A star, drawn so that it looks the same everywhere. */
 const starIcon=()=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS('http://www.w3.org/2000/svg','path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');p.setAttribute('d','M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 17l-5.2 2.7 1-5.8L3.500 9.800l5.900-.9z');s.append(p);return s};
 const $=id=>document.getElementById(id),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.textContent=h;return e};
@@ -58,7 +58,7 @@ export class UI{
  /** Fingers on the arrows and pedals are followed as they slide; the buttons along the top are pressed one by one. */
  buildTouch(){
   const g=this.g,box=$('touch');this.keysT=Object.fromEntries([...box.querySelectorAll('[data-touch-key]')].map(b=>[b.dataset.touchKey,b]));this.fingers=new Map;
-  const DRIVE=['left','right','gas','brake','nos'];
+  const DRIVE=['left','right','gas','brake','nos','drift'];
   const read=()=>{const now=pressed(this.fingers.values(),Object.fromEntries(DRIVE.filter(k=>g.set.touch!='drag'||k!='left'&&k!='right').map(k=>[k,this.at_.boxes[k]])));for(const k of DRIVE){const on=now.includes(k);if(on&&!g.touch[k]&&g.set.rumble>0)navigator.vibrate?.(8);g.touch[k]=on;this.keysT[k].toggleAttribute('data-on',on)}};
   this.readTouch=read;
   for(const k of DRIVE){const b=this.keysT[k];
@@ -66,7 +66,7 @@ export class UI{
    b.addEventListener('pointermove',e=>{if(!this.fingers.has(e.pointerId))return;this.fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});read()});
    for(const q of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(q,e=>{if(this.fingers.delete(e.pointerId))read()})}
   const hold=(k,f)=>{const b=this.keysT[k];b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);b.toggleAttribute('data-on',true);f(true)});for(const q of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(q,()=>{b.toggleAttribute('data-on',false);f(false)})};
-  hold('hand',v=>{g.touch.hand=v});hold('horn',v=>{g.audio.start();g.audio.horn(v)});
+  hold('hand',v=>{g.touch.hand=v});hold('horn',v=>{g.audio.start();g.horn(v)});
   const tap={recover:()=>g.recover(),radio:()=>g.radio('next'),lights:()=>g.once.lights(),map:()=>g.once.map(),console:()=>this.console(),view:()=>g.cycleView(),pause:()=>g.pause()};
   for(const [k,f] of Object.entries(tap))this.keysT[k].onclick=f;
   box.addEventListener('contextmenu',e=>e.preventDefault());
@@ -230,7 +230,7 @@ export class UI{
   const free=mode!='arcade'&&item!='resume'&&seq.length>1,B=spot(seq[stop]);
   $('lineNote').textContent=item=='resume'?`You are in ${B.name}`:mode=='arcade'?'Always from the first stage':city?B.sub:free?`Start in ${B.name}. ${B.sub}`:`Only ${B.name}, as chosen in Settings`;
   if(fresh)$('stops').replaceChildren(...seq.map((k,i)=>{const li=el('li'),b=el('button',0,spot(k).name);b.disabled=!free;b.onclick=()=>g.begin(mode,i);b.onfocus=()=>this.pick(item,i);b.onpointerenter=e=>{if(free&&e.pointerType=='mouse')this.pick(item,i)};li.append(b);return li}));
-  [...$('stops').children].forEach((li,i)=>li.toggleAttribute('data-on',i==stop));$('cityOpts').hidden=!city;$('sideBtn').hidden=!city||seq[stop]!='robbers';
+  [...$('stops').children].forEach((li,i)=>li.toggleAttribute('data-on',i==stop));$('cityOpts').hidden=!city;$('sideBtn').hidden=!city||seq[stop]!='robbers';$('skillBtn').hidden=!city||!['checkpoint','circuit','robbers'].includes(seq[stop]);
  }
  sceneId(){return this.look=='town'?'town':`${this.look} ${this.seq[this.stop]}`}
  showScene(){this.rest.shown=this.sceneId();this.g.menuScene(this.look,this.seq[this.stop])}
@@ -258,7 +258,7 @@ export class UI{
  big(t){const e=$('big');if(t=='Go')$('toast').classList.remove('on');e.textContent=t;e.classList.add('on');clearTimeout(this.bigT);this.bigT=setTimeout(()=>e.classList.remove('on'),t=='Go'?700:800)}
  /** What the city's HUD says, a few times a second. */
  town(o){if(!o)return;$('tPos').textContent=o.head;$('tPos').classList.toggle('late',!!o.late);$('tOf').textContent=o.of?`of ${o.of}`:'';$('tSub').textContent=o.sub;const a=$('tGoal');a.classList.toggle('on',o.turn!=null&&this.g.set.hud!='off');if(o.turn!=null){$('tArrow').style.transform=`rotate(${(o.turn*57.3).toFixed(0)}deg)`;$('tFar').textContent=distanceText(o.far,this.g.player.unit)}const h=$('tHurt');h.classList.toggle('on',o.hurt>.02);h.firstChild.style.transform=`scaleX(${(1-o.hurt).toFixed(3)})`;h.classList.toggle('worn',o.hurt>.66);$('tCops').classList.toggle('on',!!o.chased);o.map.paint(this.mapX||(this.mapX=$('map').getContext('2d')),300)}
- finish(){const q=s=>$('finish').querySelector(s);q('h2').textContent='That’s the sunset';q('.lead').textContent='The clock ran out, the road did not.';$('fRun').hidden=false;$('fNote').textContent='';$('fList').replaceChildren();$('nextCourse').hidden=$('look').hidden=true;$('home').textContent='Main menu';$('again').hidden=false;$('again').textContent='Drive it again';$('fScore').textContent=Math.round(this.g.score).toLocaleString();$('fStage').textContent=this.g.stage;$('fDist').textContent=(this.g.player.odo/1000).toFixed(1)+' km';this.show('finish')}
+ finish(){const q=s=>$('finish').querySelector(s);const g=this.g;q('h2').textContent=g.made?'You reached the sunset':'That’s the sunset';q('.lead').textContent=g.made?`All ${STAGES} stages, with ${Math.ceil(g.left)} seconds to spare.`:'The clock ran out, the road did not.';$('fRun').hidden=false;$('fNote').textContent='';$('fList').replaceChildren();$('nextCourse').hidden=$('look').hidden=true;$('home').textContent='Main menu';$('again').hidden=false;$('again').textContent='Drive it again';$('fScore').textContent=Math.round(this.g.score).toLocaleString();$('fStage').textContent=this.g.stage;$('fDist').textContent=(this.g.player.odo/1000).toFixed(1)+' km';this.show('finish')}
  view(v){document.body.dataset.view=v}
  place(B){if(this.g.mode=='menu'||this.g.mode=='town'&&this.g.town.event!='cruise'){$('place').classList.remove('on');this.pl=0;return}$('pName').textContent=B.name;$('pSub').textContent=B.sub;$('place').classList.add('on');this.pl=5}
  toast(t,s=2,sub=''){const e=$('toast');e.textContent=t;if(sub)e.append(el('small',0,sub));e.classList.add('on');this.tw=s}
@@ -266,7 +266,7 @@ export class UI{
  photo(){document.body.classList.toggle('photo');if(!document.body.classList.contains('photo'))this.toast('Photo mode off')}
  syncConsole(){const g=this.g,p=g.player,i=g.audio.info;$('now').textContent=i.on?`${i.freq} ${i.name}: ${i.by||i.now}`:'Off';$('cab').textContent=`${p.cab.temp}° set, ${Math.round(p.cab.inT)}° inside, fan ${p.cab.fan}, ${p.cab.mode}`;const on={power:i.on,ac:p.cab.ac,defog:p.cab.defog,hazard:p.hazard,dome:p.dome,lights:p.lit};for(const b of $('ctl').querySelectorAll('button')){const c=b.dataset.c;b.setAttribute('aria-pressed',/^wip/.test(c)?p.wip.mode==+c[3]:!!on[c])}}
  update(dt){const g=this.g,p=g.player;if(g.mode=='menu'&&!$('menu').hidden&&this.rest.look(this.sceneId(),dt))this.showScene();if((this.tw-=dt)<0)$('toast').classList.remove('on');if((this.pl-=dt)<0)$('place').classList.remove('on');this.k=(this.k||0)+dt;if(this.k<.1)return;this.k=0;if(this.atlasOpen())this.sheetText();if($('drawer').classList.contains('open'))this.syncConsole();
-  if(g.mode=='arcade'){$('aScore').textContent=String(Math.round(g.score)).padStart(6,'0');$('aTime').textContent=Math.ceil(g.clock);$('aTime').classList.toggle('low',g.clock<15);$('aStage').textContent=g.stage}
+  if(g.mode=='arcade'){$('aScore').textContent=String(Math.round(g.score)).padStart(6,'0');$('aTime').textContent=Math.ceil(g.clock);$('aTime').classList.toggle('low',g.clock<15);$('aStage').textContent=`${g.stage}/${STAGES}`}
   this.drawHud()}
  drawHud(){
   const g=this.g,p=g.player,h=$('hud'),route=g.route,info=g.audio.info,k=route.seg(p.s);

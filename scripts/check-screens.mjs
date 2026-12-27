@@ -2,7 +2,7 @@
 //   npm run test:screens
 import { openGame } from './browser.mjs';
 
-const SIZES = [[320, 568, 1], [360, 740, 1], [568, 320, 1], [667, 375, 1], [740, 360, 1], [844, 390, 1], [932, 430, 1], [820, 1180, 1], [1180, 820, 1], [1366, 768, 0], [2560, 1080, 0]];
+const SIZES = [[320, 568, 1], [360, 740, 1], [568, 320, 1], [667, 375, 1], [740, 360, 1], [844, 390, 1], [932, 430, 1], [820, 1180, 1], [1180, 820, 1], [1366, 768, 0], [1366, 620, 0], [1280, 585, 0], [1536, 730, 0], [1100, 620, 0], [2560, 1080, 0]];
 const { page, close } = await openGame(844, 390, '&fingers'), wrong = new Map;
 const run = js => page.evaluate(code => new Function('g', `return (async()=>{${code}})()`)(window.__g), js), url = page.url();
 /** Runs in the page: everything that is wrong with what is on the screen now. */
@@ -15,6 +15,8 @@ const inspect = fingers => {
   for (const e of document.querySelectorAll('button,select')) {
     if (e.closest('#dbg,#debug')) continue; const r = box(e); if (!r) continue; const s = scroller(e), q = s?.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
     if (!s && (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1)) out.add(`off the screen: ${name(e)}`);
+    // On a computer nothing of the menu or the showroom hides behind an edge that has to be scrolled.
+    if (!fingers && e.closest('#menu,#garage') && !e.closest('#cars') && (r.bottom > H + 1 || s && r.bottom > q.bottom + 1)) out.add(`has to be scrolled to: ${name(e)}`);
     if (e.tagName === 'BUTTON' && !e.querySelector('small,em') && e.scrollWidth > e.clientWidth + 2) out.add(`text cut off: ${name(e)}`);
     if (fingers && (r.height < 32 || r.width < 32)) out.add(`too small for a finger: ${name(e)}`);
     if (!e.disabled && x > 0 && y > 0 && x < W && y < H && (!q || x > q.left && x < q.right && y > q.top && y < q.bottom)) { const t = document.elementFromPoint(x, y); if (t && t !== e && !e.contains(t) && !t.contains(e)) out.add(`covered: ${name(e)} by ${name(t)}`); }

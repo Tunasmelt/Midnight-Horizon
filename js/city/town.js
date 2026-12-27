@@ -9,8 +9,8 @@ import { plan, ink, onRound, INK, EDGE, SPAN, LOW } from './plan.js';
 import { roam, newRoam, FREE } from './roam.js';
 import { Streets } from './streets.js';
 import { People } from './people.js';
-import { Race, grid, EVENTS, COURSES, CHOICES, LAPS } from './race.js';
-import { Rival, RIVALS } from './rival.js';
+import { Race, grid, EVENTS, COURSES, CHOICES, LAPS, SKILL } from './race.js';
+import { Rival, RIVALS, clash } from './rival.js';
 import { CityScene, GIVES } from './scene.js';
 import { Bits } from './bits.js';
 import { Cop, Raider } from './police.js';
@@ -74,10 +74,10 @@ export class Town {
     this.enter(); const g = this.g; this.event = EVENTS[event] ? event : 'cruise'; this.course = course; const room = this.room, heist = this.event === 'robbers', R = this.race = heist ? new Heist(course, { lead: !room || room.host }) : new Race(this.event, course), mySide = !heist ? null : room ? sideOf(room.slot(), room.run()) : g.set.side === 'cops' ? 'cops' : 'robbers';
     R.add('me', 'You', mySide); this.told = new Map(); this.away = []; this.snapped = []; this.beat = this.goldT = 0; this.hurtT = 0; this.rivals = []; this.cops = []; this.chased = false; if (!stay) { this.mark = null; this.scene.tidy(); } this.friends = new Map(); this.given = 0;
     if (R.course) {
-      const alone = !room && this.event !== 'blitz', slots = grid(R.course, 6), mine = room ? room.slot() : alone ? 5 : 0, at = slots[mine];
+      const alone = !room && this.event !== 'blitz', good = SKILL[g.set.skill] ?? 1, slots = grid(R.course, 6), mine = room ? room.slot() : alone ? 5 : 0, at = slots[mine];
       this.put(at.x, at.s, at.yaw);
-      if (alone && heist) this.rivals = RIVALS.map(([name, skill, col], i) => { const side = i < 2 ? mySide : other(mySide), cop = side === 'cops'; R.add(name, name, side); const T = cop ? this.type('t_police') : this.type(['t_muscle', 't_rally', 't_hatch', 't_suv', 't_modern'][i]); return Object.assign(new Raider({ id: name, name, T, col: cop ? [.75, .75, .74] : col, skill, at: slots[i] }), { lights: cop, team: side }); });
-      else if (alone) this.rivals = RIVALS.map(([name, skill, col], i) => { R.add(name); const T = this.type(['t_muscle', 't_rally', 't_bantam', 't_suv', 't_cab'][i]); return new Rival({ id: name, name, T, col, skill, at: slots[i] }); });
+      if (alone && heist) this.rivals = RIVALS.map(([name, skill, col], i) => { const side = i < 2 ? mySide : other(mySide), cop = side === 'cops'; R.add(name, name, side); const T = cop ? this.type('t_police') : this.type(['t_muscle', 't_rally', 't_hatch', 't_suv', 't_modern'][i]); return Object.assign(new Raider({ id: name, name, T, col: cop ? [.75, .75, .74] : col, skill: skill * good, at: slots[i] }), { lights: cop, team: side }); });
+      else if (alone) this.rivals = RIVALS.map(([name, skill, col], i) => { R.add(name); const T = this.type(['t_muscle', 't_rally', 't_bantam', 't_suv', 't_cab'][i]); return new Rival({ id: name, name, T, col, skill: skill * good, at: slots[i] }); });
     } else if (!stay) this.put(room ? 503 + (room.slot() % 2) * -6 : 503, 240 - (room ? room.slot() * 8 : 0), 0);
     if (room) this.meet();
     if (stay) g.player.mend(); this.wet = 0; if (!stay) this.settle(R.course ? 75 : 26); this.done = false; this.best = g.set.best?.[this.key()] ?? null; g.auto = null; this.tell = 0;
@@ -108,6 +108,7 @@ export class Town {
     const me = { x: p.lat, s: p.s, yaw: p.yaw, v: p.v, len: p.len, wid: p.wid, player: true }, others = [me, ...(this.rivals || []), ...this.cops, ...this.away.map(c => ({ x: c.x, s: c.s, yaw: c.yaw, v: c.v, len: c.T.ln, wid: c.T.wd, hurt: c.hurt })), ...friends];
     this.streets.step(dt, this.living.folk.length ? [...others, ...this.living.folk] : others); this.chain(); this.fuses(dt); if (!menu) this.patrol(dt, me);
     if (this.rivals?.length && R.gold) this.raid(dt, me); else if (this.rivals?.length) { const block = [me, ...this.streets.cars, ...this.rivals, ...this.cops]; for (const r of this.rivals) { const goal = this.nearest(r.id, r.x, r.s); if (goal && r.want !== goal.i) { r.want = goal.i; r.aim = { x: goal.x, s: goal.s }; } r.step(dt, goal ? r.aim : null, block, R.going); } this.part(this.rivals); }
+    if (this.rivals?.length) for (const { q, into, nx, ns } of clash(this.rivals, this.streets.cars)) if (into > 5) this.dentCar(q, into * .6, { side: clamp((nx * Math.cos(q.yaw) - ns * Math.sin(q.yaw)) * 1.3, -1, 1), along: clamp((nx * Math.sin(q.yaw) + ns * Math.cos(q.yaw)) * 1.3, -1, 1) }, 1);
     this.even = !this.even; if (this.even) { const movers = [...others, ...this.streets.cars.filter(c => c.hit > 0 || c.hurt?.dead || c.mood?.mad > 0 || Math.abs(c.ox) + Math.abs(c.os) > 1.5).map(c => { const flung = c.hit > 0 || c.hurt?.dead; return { x: c.x, s: c.s, yaw: c.yaw, v: flung ? Math.hypot(c.vx, c.vs) : c.v, ...(flung && { vx: c.vx, vs: c.vs }), len: c.T.ln, wid: c.T.wd }; })]; this.living.rules(); this.people.step(dt * 2, movers); this.living.step(dt * 2, me, movers); }
     if ((this.refill -= dt) < 0) { this.refill = .4; const m = this.amount; this.streets.fill(p.lat, p.s, m.cars, { parked: m.parked, friends, others: this.away }); this.people.fill(p.lat, p.s, m.people, { clear: 45, far: 105 }); }
     // In a room the event runs on real time, so pausing or a slow computer wins nothing.
@@ -116,6 +117,8 @@ export class Town {
     if (!menu && gone > 0) for (const e of R.step(gone, this.places())) this.news(e);
     if (room) this.share(dt, friends);
   }
+  /** The player sounds the horn. */
+  honk() { const p = this.g.player; this.streets.honk({ x: p.lat, s: p.s, yaw: p.yaw }); this.people.honk(p.lat, p.s, p.yaw); }
   /** Both sides of Cops and Robbers, as far as the game drives them. */
   raid(dt, me) {
     const R = this.race, block = [me, ...this.streets.cars, ...this.rivals, ...this.cops], all = [{ ...me, id: 'me' }, ...this.rivals], by = all.find(q => q.id === R.by);
