@@ -10,10 +10,10 @@ Phases hold milestones, and each milestone maps to requirements. A phase closes 
 | --- | --- | --- | --- |
 | 0 | Playable baseline | none (ADR-006) | built |
 | 1 | Drives and looks like a finished game | FEAT-005, FEAT-006, FEAT-007, FEAT-008, FEAT-009, FEAT-010, FEAT-011, FEAT-012, FEAT-015, FEAT-016, FEAT-017 | in progress |
-| 1a | A city to play in | FEAT-018, FEAT-019 | in progress |
+| 1a | A city to play in | FEAT-018, FEAT-019, FEAT-021, FEAT-022, FEAT-024, FEAT-025, FEAT-026, FEAT-027, FEAT-029, FEAT-023 | built, waits for the owner; FEAT-023 waits for a yes |
 | 1b | Know how fast it runs | FEAT-001 | next |
-| 2 | Finish the look | FEAT-013, FEAT-014, FEAT-002 | planned in `docs/WORLD_PLAN.md`, waits for the owner |
-| 3 | More music | FEAT-003 | waits for a spending decision |
+| 2 | Finish the look | FEAT-013, FEAT-014, FEAT-002 | FEAT-013 and FEAT-014 built; FEAT-002 open |
+| 3 | More music | FEAT-003, FEAT-020, FEAT-028 | built with free tracks |
 | 4 | Let others play | FEAT-004 | live on Vercel; the clean build is still to do |
 
 ## Every gate runs

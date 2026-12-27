@@ -53,13 +53,13 @@ float tunIn(float s){return max(step(uTun.x,s)*step(s,uTun.y),step(uTun.z,s)*ste
 float tunSoft(float s){return max(smoothstep(uTun.x-2.,uTun.x+45.,s)*(1.-smoothstep(uTun.y-45.,uTun.y+2.,s)),smoothstep(uTun.z-2.,uTun.z+45.,s)*(1.-smoothstep(uTun.w-45.,uTun.w+2.,s)));}
 // Downtown's lamps stand on both sides of every street of its grid.
 float townLamp(float across,float along,float y){float d=abs(across-floor(across/100.+.5)*100.);float f=fract(along/100.)*100.;float q=min(abs(f-14.),min(abs(f-50.),abs(f-86.)));float e=max(abs(d-8.),0.);return 1./(q*q+e*e+y*y+30.);}
-vec3 lampLight(vec3 p){float s=-p.z+uS0;if(uTown>.5){float y=max(6.4-p.y,1.);return uLampCol*uLampOn*105.*(townLamp(p.x,s,y)+townLamp(s,p.x,y))*smoothstep(11.,5.,p.y);}float ds=abs(fract(s/uLampGap+.5)-.5)*uLampGap;float dx=min(abs(abs(p.x)-uLampX),abs(p.x)*1.15);float dy=max(9.5-p.y,1.);float q=ds*ds+dx*dx+dy*dy;return uLampCol*uLampOn*(150./(q+28.))*smoothstep(13.,6.,p.y);}
+vec3 lampLight(vec3 p){float s=-p.z+uS0;if(uTown>.5){float y=max(6.4-p.y,1.);vec3 q=uLampCol*uLampOn*105.*(townLamp(p.x,s,y)+townLamp(s,p.x,y))*smoothstep(11.,5.,p.y);return q/(1.+.55*max(0.,max(q.r,max(q.g,q.b))-.9));}float ds=abs(fract(s/uLampGap+.5)-.5)*uLampGap;float dx=min(abs(abs(p.x)-uLampX),abs(p.x)*1.15);float dy=max(9.5-p.y,1.);float q=ds*ds+dx*dx+dy*dy;return uLampCol*uLampOn*(150./(q+28.))*smoothstep(13.,6.,p.y);}
 vec3 shadeHook(vec3 lit,vec3 alb,vec3 emi){
  float s=-vSP.z;float tIn=0.;if(abs(vSP.x)<uHalf+1.&&vSP.y<11.)tIn=tunSoft(s);
  vec3 c=lit-emi;c*=1.-.93*tIn;
  c+=alb*lampLight(vSP)*(1.-tIn);
  if(tIn>0.){float row=abs(fract((s+uS0)/12.)-.5)*12.;c+=alb*tIn*vec3(1.,.78,.5)*(.42+.5*exp(-row*row*.12));}
- if(uHead.y>.01&&(s>1.||uTown>.5)){float s0=s;float hs=sin(uHead.z),hc=cos(uHead.z),hx=vSP.x-uHead.x,cx=hx*hc-s*hs;s=s*hc+hx*hs;float bw=1.1+s*.15;float bm=exp(-pow((cx-.55)/bw,2.))+exp(-pow((cx+.55)/bw,2.));float k=smoothstep(2.,7.,s)*(1.6*exp(-s/17.)+.22*exp(-s/60.))*smoothstep(3.2,.4,vSP.y-s*.012);c+=alb*vec3(1.,.93,.78)*min(bm*k,1.1)*uHead.y*(1.-.72*uSnow)*step(1.,s);s=s0;}
+ if(uHead.y>.01&&(s>1.||uTown>.5)){float s0=s;float hs=sin(uHead.z),hc=cos(uHead.z),hx=vSP.x-uHead.x,cx=hx*hc-s*hs;s=s*hc+hx*hs;float bw=.75+s*.16;float bm=exp(-pow((cx-.55)/bw,2.))+exp(-pow((cx+.55)/bw,2.));float k=smoothstep(2.7,10.,s)*(1.7*exp(-s/17.)+.2*exp(-s/60.))*smoothstep(2.1,.35,vSP.y-s*.012)*mix(1.,.5,smoothstep(.1,.6,vSP.y));c+=alb*vec3(1.,.93,.78)*min(bm*k,.8)*uHead.y*(1.-.72*uSnow)*step(1.,s);s=s0;}
  c+=emi;
  vec3 v=vWP-uCam;float dist=length(v);vec3 d=v/max(dist,.001);
  // Snow lets light through: it is blue in the shade and shines where you look toward the sun.
@@ -140,8 +140,13 @@ export const depthMat=(mode='BEND',opt={})=>bend(new THREE.MeshDepthMaterial({de
 /* ---------- loading ---------- */
 export const prog={n:0,t:0,cb:null};const tick=()=>{prog.n++;prog.cb&&prog.cb(prog.n/prog.t)};
 const TL=new THREE.TextureLoader();
-export function tex(name,{srgb=true,repeat=true,aniso=8}={}){prog.t++;return new Promise((ok,no)=>TL.load(`assets/${name}`,t=>{if(srgb)t.colorSpace=THREE.SRGBColorSpace;if(repeat)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso;tick();ok(t)},undefined,()=>no(new Error('Could not load '+name))))}
+/** Small copies of the big pictures get the game going. The full ones follow: every texture that has one carries full(), and late holds those everybody needs. */
+export const start={quick:false,late:[]};
+const swapFor=(t,get)=>{let p=null;return()=>p=p||get().then(async n=>{await n.image?.decode?.().catch(()=>{});t.dispose();t.source=n.source;t.needsUpdate=true}).catch(()=>{p=null})};
+const first=async(name,o,get)=>{const small=await get(`first/${name}`,{...o,late:false}).catch(()=>null);if(!small)return get(name,{...o,late:false});small.full=swapFor(small,()=>get(name,{...o,late:false}));if(o.late)start.late.push(small.full);return small};
+export function tex(name,{srgb=true,repeat=true,aniso=8,late}={}){if(late!==undefined&&late!==false&&start.quick)return first(name,{srgb,repeat,aniso,late:late===true},tex);prog.t++;return new Promise((ok,no)=>TL.load(`assets/${name}`,t=>{if(srgb)t.colorSpace=THREE.SRGBColorSpace;if(repeat)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso;tick();ok(t)},undefined,()=>no(new Error('Could not load '+name))))}
 /** Turns a tall strip of n square tiles into a texture array. */
-export async function texArray(name,n,srgb=true){prog.t++;const im=new Image();im.src=`assets/${name}`;await im.decode();const s=im.width,c=document.createElement('canvas');c.width=s;c.height=s*n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const src=x.getImageData(0,0,s,s*n).data,out=new Uint8Array(src.length),row=s*4;
- for(let l=0;l<n;l++)for(let y=0;y<s;y++)out.set(src.subarray((l*s+(s-1-y))*row,(l*s+(s-1-y))*row+row),(l*s+y)*row);
+export async function texArray(name,n,{srgb=true,late}={}){if(late&&start.quick)return first(name,{srgb,late:true},(m,o)=>texArray(m,n,o));prog.t++;const im=new Image();im.src=`assets/${name}`;await im.decode();const s=im.width,c=document.createElement('canvas');c.width=s;c.height=s*n;const x=c.getContext('2d',{willReadFrequently:true});
+ // Each tile upside down, as the graphics card wants it.
+ x.setTransform(1,0,0,-1,0,0);for(let l=0;l<n;l++)x.drawImage(im,0,l*s,s,s,0,-(l+1)*s,s,s);const out=new Uint8Array(x.getImageData(0,0,s,s*n).data.buffer);
  const t=new THREE.DataArrayTexture(out,s,s,n);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;tick();return t}

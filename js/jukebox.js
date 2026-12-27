@@ -62,7 +62,7 @@ export class Jukebox {
     this.sync(); this.say('YouTube plays in its own window. Press play there if it waits for you'); this.wait = setTimeout(() => { if (!this.met && this.frame === f) this.say('YouTube did not answer here. Try it on the game’s own web page'); }, 9000);
   }
   /** Folded away it has to stop: YouTube does not allow a player nobody sees. */
-  fold(on) { this.folded = on; $('tube').classList.toggle('folded', on); $('tubeFold').textContent = on ? 'Show' : 'Hide and pause'; this.tell(on ? 'pauseVideo' : 'playVideo'); }
+  fold(on) { this.folded = on; $('tube').classList.toggle('folded', on); $('tubeFold').textContent = on ? 'Show' : 'Hide'; this.tell(on ? 'pauseVideo' : 'playVideo'); }
   post(m) { this.frame?.contentWindow?.postMessage(JSON.stringify(m), 'https://www.youtube-nocookie.com'); }
   tell(func, args = []) { this.post({ event: 'command', func, args }); }
   heard(e) {

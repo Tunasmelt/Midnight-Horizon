@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Midnight Express</title>
-<meta name="claude:search" content="A slow, cozy 3D driving game in the browser. Drive one of eight cars with a working dashboard, radio, wipers, climate control and mirrors along an 18-lane expressway through a neon city, a container port, red desert, a coast, a snowy pass and an autumn forest. Three modes, four art styles from modern to 16-bit pixels, and a debug menu. Night driving, road trip, OutRun-like.">
+<meta name="claude:search" content="A slow, cozy 3D driving game in the browser. Drive one of seventeen cars with a working dashboard, radio, wipers, climate control and mirrors along an 18-lane expressway through a neon city, a container port, red desert, a coast, a snowy pass and an autumn forest. Three modes, four art styles from modern to 16-bit pixels, and a debug menu. Night driving, road trip, OutRun-like.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Silkscreen:wght@400;700&display=swap">
+<link rel="preload" href="assets/fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <meta name="theme-color" content="#070b17">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,6 +15,72 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<!-- modules: node scripts/make-first.mjs modules -->
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="vendor/three.core.min.js">
+<link rel="modulepreload" href="js/core.js">
+<link rel="modulepreload" href="js/keep.js">
+<link rel="modulepreload" href="js/strait.js">
+<link rel="modulepreload" href="js/drive.js">
+<link rel="modulepreload" href="js/presets.js">
+<link rel="modulepreload" href="js/showroom.js">
+<link rel="modulepreload" href="js/carousel.js">
+<link rel="modulepreload" href="js/motion.js">
+<link rel="modulepreload" href="js/quality.js">
+<link rel="modulepreload" href="js/menu.js">
+<link rel="modulepreload" href="js/optics.js">
+<link rel="modulepreload" href="js/touch.js">
+<link rel="modulepreload" href="js/controls.js">
+<link rel="modulepreload" href="js/world.js">
+<link rel="modulepreload" href="vendor/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="vendor/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="vendor/utils/SkeletonUtils.js">
+<link rel="modulepreload" href="js/landmarks.js">
+<link rel="modulepreload" href="js/scenery.js">
+<link rel="modulepreload" href="js/sky.js">
+<link rel="modulepreload" href="js/skyline.js">
+<link rel="modulepreload" href="js/traffic.js">
+<link rel="modulepreload" href="js/crush.js">
+<link rel="modulepreload" href="js/city/wreck.js">
+<link rel="modulepreload" href="js/lamps.js">
+<link rel="modulepreload" href="js/car.js">
+<link rel="modulepreload" href="js/glass.js">
+<link rel="modulepreload" href="js/wheels.js">
+<link rel="modulepreload" href="js/marks.js">
+<link rel="modulepreload" href="js/post.js">
+<link rel="modulepreload" href="js/audio.js">
+<link rel="modulepreload" href="js/playlist.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/deeds.js">
+<link rel="modulepreload" href="js/hud.js">
+<link rel="modulepreload" href="js/city/race.js">
+<link rel="modulepreload" href="js/city/map.js">
+<link rel="modulepreload" href="js/harm.js">
+<link rel="modulepreload" href="js/city/bits.js">
+<link rel="modulepreload" href="js/jukebox.js">
+<link rel="modulepreload" href="js/music.js">
+<link rel="modulepreload" href="js/debug.js">
+<link rel="modulepreload" href="js/city/town.js">
+<link rel="modulepreload" href="js/city/plan.js">
+<link rel="modulepreload" href="js/city/roam.js">
+<link rel="modulepreload" href="js/city/bump.js">
+<link rel="modulepreload" href="js/city/streets.js">
+<link rel="modulepreload" href="js/city/people.js">
+<link rel="modulepreload" href="js/city/rival.js">
+<link rel="modulepreload" href="js/city/scene.js">
+<link rel="modulepreload" href="js/city/police.js">
+<link rel="modulepreload" href="js/city/heist.js">
+<link rel="modulepreload" href="js/city/atlas.js">
+<link rel="modulepreload" href="js/net/share.js">
+<link rel="modulepreload" href="js/city/crowd.js">
+<link rel="modulepreload" href="js/net/party.js">
+<link rel="modulepreload" href="js/net/judge.js">
+<link rel="modulepreload" href="js/net/room.js">
+<link rel="modulepreload" href="js/net/friend.js">
+<link rel="modulepreload" href="js/net/peer.js">
+<!-- end of modules -->
+<script>/* The player's own car is the biggest file, so it sets off first. */(()=>{let id='sedan';try{id=JSON.parse(localStorage.getItem('mx-settings')||'{}').car||id}catch{}if(!/^[a-z]+$/.test(id))id='sedan';const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href=`assets/${id}.glb`;document.head.append(l)})()</script>
 </head>
 <body data-ui="load">
 <canvas id="view" aria-label="Driving view"></canvas>
@@ -155,7 +221,7 @@
   <div id="town"><canvas id="map" width="300" height="300" aria-label="Map"></canvas><div id="tGoal"><i id="tArrow"></i><span id="tFar"></span></div><div id="tHead"><b id="tPos"></b><span id="tOf"></span><em id="tSub"></em></div><div id="tHurt" aria-label="Condition of the car"><i></i></div><div id="tCops">Police</div></div><div id="tags" aria-hidden="true"></div><div id="big" aria-live="assertive"></div>
   <div id="toast" role="status"></div>
 </div>
-<aside id="tube" aria-label="YouTube" hidden><div id="tubeBox"></div><b id="tubeName"></b><nav><button id="tubeNext">Next</button><button id="tubeFold">Hide and pause</button><button id="tubeOff">Close</button></nav></aside>
+<aside id="tube" aria-label="YouTube" hidden><div id="tubeBox"></div><b id="tubeName"></b><nav><button id="tubeNext">Next</button><button id="tubeFold">Hide</button><button id="tubeOff">Close</button></nav></aside>
 <div id="drawer" aria-label="Car console"><div id="ctl"></div></div>
 <div id="touch"><div id="tPad" aria-label="Slide to steer"><i id="tKnob"></i></div><button data-touch-key="left" aria-label="Steer left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-8 7 8 7z" fill="currentColor"/></svg></button><button data-touch-key="right" aria-label="Steer right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l8 7-8 7z" fill="currentColor"/></svg></button><button data-touch-key="brake" aria-label="Brake, then reverse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h10v14H7z M7 9.5h10M7 14.5h10"/></svg></button><button data-touch-key="gas" aria-label="Go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4v7H9v-7H5z" fill="currentColor"/></svg></button><button data-touch-key="map" aria-label="Map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l5-2 6 2 5-2v12l-5 2-6-2-5 2zM9 5v12M15 7v12"/></svg></button><button data-touch-key="recover" aria-label="Back on the road"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12a6 6 0 106-6H7"/><path d="M10 3L7 6l3 3"/></svg></button><button data-touch-key="radio" aria-label="Next station"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l9-2v11"/><circle cx="7" cy="17" r="2" fill="currentColor"/><circle cx="16" cy="15" r="2" fill="currentColor"/></svg></button><button data-touch-key="hand" aria-label="Handbrake"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M10 16V8h2.5a2.3 2.3 0 010 4.6H10"/></svg></button><button data-touch-key="horn" aria-label="Horn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l8 4V6l-8 4z"/><path d="M18 9.5c1 1.5 1 3.5 0 5"/></svg></button><button data-touch-key="lights" aria-label="Headlights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c5 0 8 2.5 8 6s-3 6-8 6z"/><path d="M8 8l-4 1M8 12H4M8 16l-4 1"/></svg></button><button data-touch-key="console" aria-label="Radio, climate and lights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 16h14"/><circle cx="9" cy="8" r="2" fill="currentColor"/><circle cx="15" cy="16" r="2" fill="currentColor"/></svg></button><button data-touch-key="view" aria-label="Change view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l1.5-2h5L16 8h4v10H4z"/><circle cx="12" cy="13" r="3"/></svg></button><button data-touch-key="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button></div>
 <aside id="dbg" hidden aria-label="Debug menu"></aside>
