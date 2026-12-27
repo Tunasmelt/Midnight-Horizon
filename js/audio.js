@@ -59,13 +59,23 @@ export class Audio{
  /** The track after this one. It may have been fetched ahead already. */
  coming_(S){const o=this.src,t=o&&o.S===S&&o.then;if(o)o.then=null;return t||this.list(S).next()}
  /** the next track on this station, now */
- nextTrack(){if(this.user){this.playOwn(1);return}if(!this.ok)return;const S=STATIONS[this.st];if(this.src)this.src.next=true;this.put(S,this.coming_(S),{fade:.6})}
+ nextTrack(){if(this.user){this.user.guest?this.user.next?.():this.playOwn(1);return}if(!this.ok)return;const S=STATIONS[this.st];if(this.src)this.src.next=true;this.put(S,this.coming_(S),{fade:.6})}
  /** the player's own files, one after the other */
- files(list){const f=[...list];if(!f.length)return;if(!this.ok)this.start();this.own=f;this.ownAt=-1;this.tk=(this.tk||0)+1;if(this.src){this.fadeOut(this.src,.1);this.src=null}this.voices&&this.voices.gain.setTargetAtTime(0,this.c.currentTime,.03);this.on=true;this.playOwn(1)}
- playOwn(d){this.stopOwn(true);const f=this.own[this.ownAt=(this.ownAt+d+this.own.length)%this.own.length],a=new window.Audio(URL.createObjectURL(f));this.user=a;this.userName=f.name.replace(/\.[^.]+$/,'').slice(0,28);this.c.createMediaElementSource(a).connect(this.mix);a.onended=()=>{if(this.user===a)this.playOwn(1)};a.play().catch(()=>{})}
- stopOwn(keep){if(!this.user)return;this.user.pause();URL.revokeObjectURL(this.user.src);this.user=null;if(!keep)this.own=null}
- get info(){const S=STATIONS[this.st];if(this.user)return{on:this.on,freq:'MINE',name:'Your music',now:this.userName,level:this.level};return{on:this.on,freq:S.freq,name:S.name,now:this.real=='on'&&this.title||S.tag,by:this.real=='on'&&this.by||S.tag,maker:this.real=='on'&&this.maker||'',level:this.level,tag:S.tag}}
- radio(id){if(id=='power')this.on=!this.on;else if(id=='next')this.tune(this.st+1);else if(id=='prev')this.tune(this.st-1);else if(id=='track')this.nextTrack();else if(id=='vol+')this.rv=clamp(this.rv+.1,0,1.2);else if(id=='vol-')this.rv=clamp(this.rv-.1,0,1.2);if(this.ok){this.rg.gain.setTargetAtTime(this.on?this.rv:0,this.c.currentTime,.05);if(this.user)this.on?this.user.play():this.user.pause()}}
+ files(list){this.playList([...list].map(f=>({title:f.name.replace(/\.[^.]+$/,''),file:f})),'Your files')}
+ /** Tracks that are not on a station: [{ title, by, url or file, page }]. */
+ playList(tracks,name){if(!tracks.length)return;if(!this.ok)this.start();if(!this.ok)return;this.hush();this.own=tracks;this.ownName=name||'Your music';this.ownAt=-1;this.lost=0;this.on=true;this.rg.gain.setTargetAtTime(this.rv,this.c.currentTime,.05);this.playOwn(1)}
+ /** The station makes room. */
+ hush(){this.stopOwn();this.tk=(this.tk||0)+1;if(this.src){this.fadeOut(this.src,.1);this.src=null}this.voices&&this.voices.gain.setTargetAtTime(0,this.c.currentTime,.03)}
+ /** Something else plays the music: the radio is silent and only passes on what is asked. */
+ guest(name,{next,power}={}){if(!this.ok)this.start();if(!this.ok)return;this.hush();this.on=true;this.guestNow='';this.user={guest:name,src:'',next,play(){power?.(true)},pause(){power?.(false)}}}
+ playOwn(d,plain){this.stopOwn(true);const n=this.own.length,q=this.own[this.ownAt=(this.ownAt+d+n)%n],a=new window.Audio;this.user=a;this.userName=q.title.slice(0,40);this.userBy=q.by||'';this.userPage=q.page||'';
+  // Music from elsewhere only goes through the car's speakers when its server allows it. Otherwise it plays as it is.
+  if(!plain&&!q.plain){if(q.url)a.crossOrigin='anonymous';this.c.createMediaElementSource(a).connect(this.mix)}else a.volume=clamp(this.vol*this.rv);
+  a.onplaying=()=>{this.lost=0};a.onended=()=>{if(this.user===a)this.playOwn(1)};a.onerror=()=>{if(this.user!==a)return;if(q.url&&!q.plain){q.plain=true;this.playOwn(0);return}if(++this.lost<Math.min(n,6))this.playOwn(1);else{this.stopOwn();this.onLost?.();this.tune(this.st)}};
+  a.src=q.file?URL.createObjectURL(q.file):q.url;a.play().catch(()=>{})}
+ stopOwn(keep){if(!this.user)return;const u=this.user;this.user=null;if(!u.guest){u.onerror=u.onended=null;u.pause();if(u.src.startsWith('blob:'))URL.revokeObjectURL(u.src);u.removeAttribute('src');u.load()}if(!keep)this.own=null}
+ get info(){const S=STATIONS[this.st];if(this.user){const G=this.user.guest;return{on:this.on,freq:'MINE',name:G||this.ownName,now:G?this.guestNow||'In its own player':this.userName,by:G?this.guestNow||'In its own player':this.userName+(this.userBy?`, ${this.userBy}`:''),maker:G?'':this.userBy,page:G?'':this.userPage,level:G?.3:this.level}}return{on:this.on,freq:S.freq,name:S.name,now:this.real=='on'&&this.title||S.tag,by:this.real=='on'&&this.by||S.tag,maker:this.real=='on'&&this.maker||'',level:this.level,tag:S.tag}}
+ radio(id){if(id=='power')this.on=!this.on;else if(id=='next')this.tune(this.st+1);else if(id=='prev')this.tune(this.st-1);else if(id=='track')this.nextTrack();else if(id=='vol+')this.rv=clamp(this.rv+.1,0,1.2);else if(id=='vol-')this.rv=clamp(this.rv-.1,0,1.2);if(this.ok){this.rg.gain.setTargetAtTime(this.on?this.rv:0,this.c.currentTime,.05);if(this.user){if(this.user.volume!==undefined)this.user.volume=this.own?.[this.ownAt]?.plain?clamp(this.vol*this.rv):1;if(id=='power')this.on?this.user.play():this.user.pause()}}}
  // ---- instruments ----
  env(t,a,d,v,to){const g=this.c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);g.connect(to);return g}
  osc(type,fr,t,dur,to,det=0){const o=this.c.createOscillator();o.type=type;o.frequency.value=fr;o.detune.value=det;o.connect(to);o.start(t);o.stop(t+dur+.05);return o}
@@ -93,7 +103,20 @@ export class Audio{
   const w=sp/30;S(this.wind.G.gain,Math.min(.22,w*w*.075)*(inside?.75:1.2)+st.wind*.035);S(this.wind.F.frequency,300+sp*13);S(this.road.G.gain,clamp(w)*.22);S(this.road.F.frequency,110+sp*3.4);S(this.tyre.G.gain,clamp(p.slip*.055,0,.16)*(st.snow>.4?.35:1)+clamp(st.wet*sp*.0011,0,.04));S(this.tyre.F.frequency,st.wet>.5?2400:950+p.slip*60);const r=st.inTun?0:st.rain;S(this.rainO.G.gain,r*.055);S(this.roof.G.gain,inside?r*.085:0);S(this.air.G.gain,inside?p.cab.fan*.0065+(p.cab.defog?.02:0):0);S(this.scr.G.gain,p.scrape?clamp(sp/25)*.11:0,.03);S(this.scr.F.frequency,900+sp*30);S(this.rl.frequency,inside?(this.real||this.user?13000:7600):st.view=='cine'?9000:2600,.2);S(this.rg.gain,this.on?this.rv*(inside?1:st.view=='cine'?1:.62):0,.1);
   if(p.blOn!==this.lb){this.lb=p.blOn;if(p.blink||p.hazard)this.hit(t,.05,p.blOn?2100:1500,6,.02,'bandpass',this.sfx)}
   const j=Math.floor(p.s/16);if(j!==this.lj){this.lj=j;if(sp>5&&inside){this.hit(t,.05*clamp(sp/28),85,1,.07,'lowpass',this.sfx);this.hit(t+3/Math.max(sp,5),.04*clamp(sp/28),80,1,.07,'lowpass',this.sfx)}}}
- event(e){if(!this.ok)return;const t=this.c.currentTime,X=this.sfx;if(e.type=='wall'||e.type=='car'){const f=e.f;this.hit(t,.2+f*.5,240,.7,.18+f*.2,'lowpass',X);this.hit(t,.05+f*.3,1900,1,.09+f*.15,'bandpass',X);if(f>.45)this.hit(t+.04,.16*f,5200,2,.35,'bandpass',X)}else if(e.type=='wiper'){this.hit(t+.05,.028,1300,1.2,.34,'bandpass',X);this.hit(t+.66,.022,1100,1.2,.32,'bandpass',X)}else if(e.type=='click')this.hit(t,.09,2600,5,.014,'bandpass',X)}
+ event(e){if(!this.ok)return;const t=this.c.currentTime,X=this.sfx;if(e.type=='wall'||e.type=='car'){const f=e.f;this.hit(t,.2+f*.5,240,.7,.18+f*.2,'lowpass',X);this.hit(t,.05+f*.3,1900,1,.09+f*.15,'bandpass',X);if(f>.45)this.hit(t+.04,.16*f,5200,2,.35,'bandpass',X)}else if(e.type=='break')this.breaks(e);else if(e.type=='wiper'){this.hit(t+.05,.028,1300,1.2,.34,'bandpass',X);this.hit(t+.66,.022,1100,1.2,.32,'bandpass',X)}else if(e.type=='click')this.hit(t,.09,2600,5,.014,'bandpass',X)}
+ /** Things breaking, and the police. */
+ breaks({kind,f}){
+  const t=this.c.currentTime,X=this.sfx,R=this.R,tick=(n,span,fr,q,d,v)=>{for(let i=0;i<n;i++)this.hit(t+R()*span,v*f*(.4+R()*.6),fr*(.6+R()*.9),q,d,'bandpass',X)};
+  if(this.lastB>t-.035&&kind!='boom')return;this.lastB=t;
+  if(kind=='boom'){this.hit(t,1.25*f,70,.5,1.5,'lowpass',X);this.hit(t,.8*f,420,.5,.55,'lowpass',X);this.hit(t+.02,.3*f,2400,.4,.3,'highpass',X);this.hit(t+.18,.5*f,120,.4,2.6,'lowpass',X);tick(14,1.4,1900,5,.1,.22);return}
+  if(kind=='glass'){this.hit(t,.22*f,5200,.6,.16,'highpass',X);tick(12,.42,5600,9,.05,.22)}
+  else if(kind=='wood'){this.hit(t,.4*f,320,1.4,.09,'bandpass',X);tick(6,.2,780,5,.05,.34)}
+  else if(kind=='water'){this.hit(t,.4*f,900,.5,.12,'bandpass',X);this.hit(t+.05,.16*f,2600,.3,2.6,'highpass',X)}
+  else if(kind=='soft'||kind=='fruit'){this.hit(t,.3*f,420,.8,.1,'lowpass',X);tick(5,.25,1500,1.5,.05,.1)}
+  else if(kind=='wreck'){this.hit(t,.95*f,130,.5,.7,'lowpass',X);this.hit(t,.45*f,900,.5,.4,'bandpass',X);tick(16,.9,2400,6,.09,.3);this.hit(t+.35,.2*f,3800,.4,1.7,'highpass',X)}
+  else{this.hit(t,.4*f,520,2.5,.12,'bandpass',X);for(const m of[1,1.52,2.31]){const g=this.env(t,.002,.35,.05*f,X);this.osc('triangle',410*m*(.9+R()*.2),t,.4,g)}tick(4,.3,2600,8,.05,.16)}}
+ siren(v){if(!this.ok)return;const t=this.c.currentTime;if(!this.si){if(!v)return;const o=this.c.createOscillator(),l=this.c.createOscillator(),d=this.c.createGain(),f=this.c.createBiquadFilter(),g=this.c.createGain();o.type='sawtooth';o.frequency.value=940;l.frequency.value=.42;d.gain.value=330;l.connect(d);d.connect(o.frequency);f.type='bandpass';f.frequency.value=1100;f.Q.value=.8;g.gain.value=0;o.connect(f);f.connect(g);g.connect(this.world);o.start();l.start();this.si=g}
+  if(Math.abs(v-(this.sv||0))<.01)return;this.sv=v;this.si.gain.setTargetAtTime(v*v*.2,t,.12)}
  thunder(d){if(!this.ok)return;const t=this.c.currentTime+d,v=clamp(.75-d*.15,.14,.7);this.hit(t,v*.4,900,.4,.5,'lowpass',this.world);this.hit(t+.06,v,120,.4,3.2,'lowpass',this.sfx);this.hit(t+.7,v*.5,80,.4,3.4,'lowpass',this.sfx)}
  horn(on){if(!this.ok)return;if(on&&!this.hn){const g=this.c.createGain();g.gain.value=.10;g.connect(this.sfx);this.hn=[392,494].map(f=>{const o=this.c.createOscillator();o.type='square';o.frequency.value=f;const l=this.c.createBiquadFilter();l.type='lowpass';l.frequency.value=1700;o.connect(l);l.connect(g);o.start();return o})}else if(!on&&this.hn){this.hn.forEach(o=>o.stop());this.hn=null}}
  chime(k=1){if(!this.ok)return;const t=this.c.currentTime;[0,4,7].forEach((m,i)=>{const g=this.env(t+i*.09,.005,.7,.08,this.sfx);this.osc('sine',mtof(72+m+(k>1?5:0)),t+i*.09,.7,g)})}
