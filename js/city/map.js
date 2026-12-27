@@ -90,7 +90,7 @@ export function buildCity(seed = 5) {
   const solid = (x, s, w, d, h = 9) => solids.push({ x, s, w, d, h });
   const house = (x, s, w, d, h, look, tint, lit = 0.7, y = 0) => { houses.push({ x, s, w, d, h, look, tint, lit, y, seed: R() }); if (!y) solid(x, s, w, d, h); };
   const part = (x, y, s, w, h, d, c, glow = 0, rough = 0) => parts.push({ x, y, s, w, h, d, c, glow, rough, seed: R() });
-  const tree = (x, s, cell, h, stiff = true) => { trees.push({ x, s, cell, h, turn: R() < 0.5 ? 1 : -1, tint: 0.8 + R() * 0.35 }); if (stiff) posts.push({ x, s, r: 0.28 }); };
+  const tree = (x, s, cell, h, stiff = true) => { const g = 0.85 + R() * 0.35, fall = cell === 2 && R() < 0.3; trees.push({ x, s, cell, h, turn: R() < 0.5 ? 1 : -1, tint: fall ? [g * 1.9, g * .95, g * .45] : cell === 2 ? [g * 1.05, g * 1.2, g * .8] : [g, g, g * .96] }); if (stiff) posts.push({ x, s, r: 0.28 }); };
   const prop = (kind, x, s, yaw = 0) => props.push({ kind, x, s, yaw });
   const NEON = [[1, .12, .42], [.1, .8, 1], [1, .5, .1], [.5, .2, 1]], pick = a => a[Math.floor(R() * a.length)], grey = (g, w = 0) => [g + w, g, g - w];
 
@@ -124,18 +124,18 @@ export function buildCity(seed = 5) {
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
     const kind = district(i, j), x0 = i * BLOCK + half(i) + WALK, x1 = (i + 1) * BLOCK - half(i + 1) - WALK, s0 = j * BLOCK + half(j) + WALK, s1 = (j + 1) * BLOCK - half(j + 1) - WALK;
     if (kind === 'river') continue;
-    if (kind === 'park') { for (let k = 0; k < 26; k++) { const x = i * BLOCK + 14 + R() * 72, s = j * BLOCK + 14 + R() * 72; if (Math.abs(x - 700) > 7 && Math.abs(s - 200) > 7 && !RAMPS.some(r => Math.hypot(r.x - x, r.s - s) < 26)) tree(x, s, pick([4, 4, 2, 3]), 7 + R() * 7); } for (let k = 0; k < 5; k++) prop('bench', i * BLOCK + 20 + R() * 60, j * BLOCK + (i % 2 ? 91 : 9.5) + 3, 0); continue; }
+    if (kind === 'park') { for (let k = 0; k < 26; k++) { const x = i * BLOCK + 14 + R() * 72, s = j * BLOCK + 14 + R() * 72; if (Math.abs(x - 700) > 7 && Math.abs(s - 200) > 7 && !RAMPS.some(r => Math.hypot(r.x - x, r.s - s) < 26)) tree(x, s, pick([2, 2, 2, 1, 9]), 7 + R() * 8); } for (let k = 0; k < 5; k++) prop('bench', i * BLOCK + 20 + R() * 60, j * BLOCK + (i % 2 ? 91 : 9.5) + 3, 0); continue; }
     if (kind === 'plaza') { // a fountain and benches
       const cx = (x0 + x1) / 2, cs = (s0 + s1) / 2; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; part(cx + Math.cos(a) * 6.5, 0, cs + Math.sin(a) * 6.5, 5, 0.8, 5, [.55, .53, .5], 0, 1); }
       part(cx, 0, cs, 2, 4.2, 2, [.5, .48, .46], 0, 1); part(cx, 4.2, cs, 4.6, .4, 4.6, [.5, .48, .46], 0, 1); solid(cx, cs, 15, 15, 1);
-      for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; tree(cx + Math.cos(a) * 30, cs + Math.sin(a) * 30, 4, 7 + R() * 2); if (k % 2) prop('bench', cx + Math.cos(a) * 14, cs + Math.sin(a) * 14, -a); } for (let k = 0; k < 14; k++) prop('table', cx + (R() - .5) * 60, cs + (R() < .5 ? -1 : 1) * (22 + R() * 10)); continue;
+      for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; tree(cx + Math.cos(a) * 30, cs + Math.sin(a) * 30, 2, 7 + R() * 2); if (k % 2) prop('bench', cx + Math.cos(a) * 14, cs + Math.sin(a) * 14, -a); } for (let k = 0; k < 14; k++) prop('table', cx + (R() - .5) * 60, cs + (R() < .5 ? -1 : 1) * (22 + R() * 10)); continue;
     }
     if (kind === 'lot') { for (let k = 0; k < 24; k++) prop('cone', x0 + 6 + R() * (x1 - x0 - 12), s0 + 4 + R() * (s1 - s0 - 8)); for (const [x, s] of [[x0 + 3, s0 + 3], [x1 - 3, s1 - 3], [x0 + 3, s1 - 3]]) { part(x, 0, s, 4, 5, 4, [.5, .3, .12], 0, 1); solid(x, s, 4, 4, 5); } continue; }
     // An alley cuts each block in two. Good for shortcuts.
     const north = (i + j) % 2 === 0, cut = kind === 'tower' ? 8 : 7, mx = (x0 + x1) / 2, ms = (s0 + s1) / 2;
     if (north) { row(kind, x0, mx - cut / 2, s0, s1, -1); row(kind, mx + cut / 2, x1, s0, s1, 1); } else { row(kind, x0, x1, s0, ms - cut / 2, -1); row(kind, x0, x1, ms + cut / 2, s1, 1); }
     for (let k = 0; k < 4; k++) { const t = 0.2 + R() * 0.6, o = (R() < .5 ? -1 : 1) * (cut / 2 - 1.2); prop(R() < .5 ? 'bin' : 'crate', north ? mx + o : x0 + t * (x1 - x0), north ? s0 + t * (s1 - s0) : ms + o); }
-    if (kind === 'homes') for (let k = 0; k < 6; k++) { const o = k < 3 ? 1 : -1, t = 0.15 + (k % 3) * 0.35; tree(north ? (o > 0 ? x1 - 1.4 : x0 + 1.4) : x0 + t * (x1 - x0), north ? s0 + t * (s1 - s0) : (o > 0 ? s1 - 1.4 : s0 + 1.4), pick([4, 2, 9]), 4 + R() * 4, false); }
+    if (kind === 'homes') for (let k = 0; k < 6; k++) { const o = k < 3 ? 1 : -1, t = 0.15 + (k % 3) * 0.35; tree(north ? (o > 0 ? x1 - 1.4 : x0 + 1.4) : x0 + t * (x1 - x0), north ? s0 + t * (s1 - s0) : (o > 0 ? s1 - 1.4 : s0 + 1.4), pick([2, 9, 2]), 4 + R() * 4, false); }
   }
   // A ring of houses closes the city off on three sides, so no street runs into nothing.
   for (let k = -1; k <= N; k++) {
@@ -154,7 +154,7 @@ export function buildCity(seed = 5) {
   }
   for (const i of cross) for (const side of [-1, 1]) {
     const x = i * BLOCK + side * (deck(i) - 0.3); solid(x, 550, 0.5, BANK[1] - BANK[0] + 6, 5);
-    for (let s = BANK[0] - 2; s <= BANK[1] + 2; s += 4) { const y = ground(x - side * 0.6, s); if (y > WATER) { part(x, y, s, .22, 1.1, .3, rail); part(x, y + 1, s, .2, .14, 4.1, rail); part(x, y - 1.2, s, .8, 1.2, 4.1, [.38, .37, .36], 0, 1); } }
+    for (let s = BANK[0] - 3; s <= BANK[1] + 3; s += 3) { const y = ground(x - side * 0.6, s); if (y > WATER) part(x, y - .3, s, .22, 1.35, .3, rail); }
   }
   solid(LAKE + 20, SIZE / 2, 30, SIZE * 1.6, 1);
   // The elevated railway: pillars along the kerb, a deck above the avenue.
@@ -170,13 +170,13 @@ export function buildCity(seed = 5) {
     const hw = half(k), a0 = j * BLOCK + half(j) + WALK + 1, a1 = (j + 1) * BLOCK - half(j + 1) - WALK - 1, put = (side, a, off) => (north ? [k * BLOCK + side * (hw + off), a] : [a, k * BLOCK + side * (hw + off)]);
     const river = north && j === RIVER;
     for (const side of [-1, 1]) {
-      for (const f of [0.14, 0.5, 0.86]) { const [x, s] = put(side, j * BLOCK + f * BLOCK, 0.7), y = ground(x, s); lamps.push({ x, s, y: Math.max(0, y), side, north }); if (!river) posts.push({ x, s, r: 0.2 }); }
+      for (const f of [0.14, 0.5, 0.86]) { const [x, s] = put(side, j * BLOCK + f * BLOCK, 0.7), y = ground(x, s); if (y <= WATER || north && k === BROKEN && j === RIVER) continue; lamps.push({ x, s, y: Math.max(0, y), side, north }); if (!river) posts.push({ x, s, r: 0.2 }); }
       if (river) continue;
       const b = north ? district(side > 0 ? k : k - 1, j) : district(j, side > 0 ? k : k - 1), leafy = b === 'homes' || b === 'park' || b === 'mid' || (k === N && side > 0);
       for (let a = a0 + 6; a < a1 - 4; a += 9 + R() * 9) {
         const f = (a - j * BLOCK) / BLOCK; if ([0.14, 0.5, 0.86].some(q => Math.abs(q - f) < 0.03)) continue;
         const [x, s] = put(side, a, 0.9 + R() * 0.3); if (k === RAIL && north && R() < .7) continue;
-        if (leafy && R() < 0.5) tree(x, s, pick(k === N ? [5, 6] : [4, 4, 2]), 5 + R() * 4);
+        if (leafy && R() < 0.5) tree(x, s, pick(k === N ? [5, 6] : [2]), 6 + R() * 3.5);
         else if (R() < 0.62) prop(pick(['meter', 'meter', 'bin', 'mail', 'hydrant', 'papers', 'cone', 'booth']), x, s, north ? (side > 0 ? -Math.PI / 2 : Math.PI / 2) : (side > 0 ? Math.PI : 0));
       }
     }

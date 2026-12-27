@@ -29,3 +29,7 @@ CC0: skies, ground scans, rocks, trees from Poly Haven (https://polyhaven.com); 
 Code: three.js, MIT (vendor/LICENSE-three.txt). Sound effects are generated in js/audio.js. The five radio tracks in assets/radio were generated for this game with ElevenLabs Music (model eleven_music_v2_5); check your ElevenLabs plan's terms before commercial use.
 
 "The Long Way Home" (assets/radio/velvet-1.mp3) was generated for this game with ACE-Step 1.5 (https://github.com/ace-step/ACE-Step-1.5, MIT), with original lyrics, through a public Hugging Face demo.
+
+People in Downtown come from the owner's NOIR Horror Hotel: bodies and clothes made with MakeHuman (https://static.makehumancommunity.org), by the MakeHuman team and contributors, among them Manuel Bastioni, Jonas Hauquier, Thomas Larsson, Fred Leefarr. Coat and glasses by punkduck, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Changes: simplified, textures resized, joined into one mesh each, motion baked.
+
+Walking and running come from motion data in DeepMimic (https://github.com/xbpeng/DeepMimic), MIT License. The full notice is in assets/LICENSE-deepmimic.txt.

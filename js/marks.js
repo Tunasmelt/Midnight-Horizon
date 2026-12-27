@@ -60,7 +60,7 @@ export class Marks {
   }
 
   lay(was, to, along, side, now, kind) {
-    const i = this.next, P = this.pos.array, I = this.info.array, w = to.w / 2, y = ROAD.top + 0.012;
+    const i = this.next, P = this.pos.array, I = this.info.array, w = to.w / 2, y = ROAD.top + 0.012 + (to.y || 0);
     this.next = (i + 1) % QUADS;
     // Each piece starts across the end of the one before, so a curved mark has no gaps.
     const across = [[was, was.nx ?? along, was.ns ?? -side], [to, along, -side]];

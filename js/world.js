@@ -13,6 +13,11 @@ export const BIOMES=[
 ];
 export const biomeIndex=id=>BIOMES.findIndex(b=>b.id===id);
 
+/** The wet road's mirror image. The ground must set rN and rPud. */
+export const WET_POST=`if(uReflOn>.5){vec3 V=normalize(uCam-vWP);float fr=.03+.97*pow(1.-clamp(V.y,0.,1.),4.);vec2 su=gl_FragCoord.xy/uRes;su.x=1.-su.x;float D=length(vWP-uCam);vec2 j=rN.xy*vec2(-.05,.09)/(1.+D*.012);
+     vec3 sharp=textureLod(uRefl,su+j,0.).rgb;vec3 bl=vec3(0.);for(int i=0;i<5;i++){float k=float(i)-1.2;bl+=textureLod(uRefl,su+j*1.6+vec2(0.,k*.017),2.6+abs(k)*.5).rgb;}bl*=.2;
+     float w=uWet*(1.-uSnow);vec3 r=mix(bl*.72,sharp,rPud);float st=w*mix(.42,.95,rPud)*clamp(fr*2.6+.05,0.,1.);outgoingLight=mix(outgoingLight,outgoingLight*.55+r,st*uReflOn);}`;
+
 /* ---------- the route: which biome is where, and tunnels hiding each change ---------- */
 export const TUN=340;
 export class Route{constructor(seq,len=5200,seed=7){this.seq=seq;this.len=len;this.seed=seed}
@@ -123,7 +128,7 @@ export class World{
   this.rocks={};for(const n of ['rock1','rock2','cliff']){const g=await L.loadAsync(`assets/${n}.glb`);let m;g.scene.traverse(o=>{if(o.isMesh)m=o});m.updateWorldMatrix(true,false);const ge=m.geometry.clone();ge.applyMatrix4(m.matrixWorld);this.rocks[n]={g:ge,m:m.material}}}
  constructor(scene){this.scene=scene;this.chunks=new Map;this.group=new THREE.Group;scene.add(this.group);this.seed=7;this.base=0;this.last=null;this.vis={}}
  build(){const g=this.group;while(g.children.length){const c=g.children.pop();c.geometry&&c.geometry.dispose()}g.children.length=0;G.uHalf.value=ROAD.half;G.uLampX.value=ROAD.half-2.5;
-  this.terrain();this.road();this.barriers();this.tunnel();this.water();this.pools();this.chunks.clear();this.last=null}
+  this.terrain();this.road();this.barriers();this.tunnel();this.water();this.pools();this.chunks.clear();this.last=null;if(this.gone)this.away(true)}
  terrain(){const H=ROAD.half,c=[0,1.5,1.6,4,8,13,19,26,34,44,56,70,86,104,126,150,180,214,252,296,350,420,510,630,790,1000,1300,1700,2300];const xs=[...c.map(v=>-(H+v)).reverse(),...c.map(v=>H+v)];
   const mat=new THREE.MeshStandardMaterial({roughness:.95,metalness:0,envMapIntensity:.75});
   const U={...TU,uGD:{value:this.gd},uGN:{value:this.gn}};for(const k of ['uNoise','uS0','uHalf'])delete U[k];
@@ -166,9 +171,7 @@ export class World{
     if(uRain>.02&&dist<34.){float rr=ring(P*1.4,uTime*1.3)+ring(P*1.9+7.3,uTime*1.7);rN.xy+=vec2(rr,rr*.7)*.28*uRain*(.3+rPud)*smoothstep(34.,8.,dist);}
     diffuseColor.rgb=a;}`,
    rough:'roughnessFactor=rR;',normal:'normal=normalize(normal+(viewMatrix*vec4(rN.x,0.,-rN.y,0.)).xyz*.55);',
-   post:`if(uReflOn>.5){vec3 V=normalize(uCam-vWP);float fr=.03+.97*pow(1.-clamp(V.y,0.,1.),4.);vec2 su=gl_FragCoord.xy/uRes;su.x=1.-su.x;float D=length(vWP-uCam);vec2 j=rN.xy*vec2(-.05,.09)/(1.+D*.012);
-     vec3 sharp=textureLod(uRefl,su+j,0.).rgb;vec3 bl=vec3(0.);for(int i=0;i<5;i++){float k=float(i)-1.2;bl+=textureLod(uRefl,su+j*1.6+vec2(0.,k*.017),2.6+abs(k)*.5).rgb;}bl*=.2;
-     float w=uWet*(1.-uSnow);vec3 r=mix(bl*.72,sharp,rPud);float st=w*mix(.42,.95,rPud)*clamp(fr*2.6+.05,0.,1.);outgoingLight=mix(outgoingLight,outgoingLight*.55+r,st*uReflOn);}`});
+   post:WET_POST});
   const xs=[];for(let i=-10;i<=10;i++)xs.push(H*i/10*1.0);xs[0]=-H-1.7;xs[20]=H+1.7;this.roadGeo=gridGeo(xs,ZN);const m=new THREE.Mesh(this.roadGeo,mat);m.frustumCulled=false;m.receiveShadow=true;m.position.y=.02;this.roadM=m;this.group.add(m)}
  strip(profile,mat,cast=true){ // extrude a 2D profile [x,y] along the road
   const n=profile.length,zs=ZN,p=[],uv=[],I=[];let L=[0];for(let i=1;i<n;i++)L[i]=L[i-1]+Math.hypot(profile[i][0]-profile[i-1][0],profile[i][1]-profile[i-1][1]);for(let i=0;i<n-1;i++){for(const z of zs)for(const k of [i,i+1]){p.push(profile[k][0],profile[k][1],z);uv.push(L[k],0)}}
@@ -213,7 +216,7 @@ export class World{
   // generic kit part: concrete / steel / light strips
   add('kit',new Pool(boxGeo(),bend(new THREE.MeshStandardMaterial({roughness:.65}),'ANCHOR',{key:'kit',uniforms:{uCD:{value:this.cd}},vpars:'attribute vec4 iD;flat varying vec4 vD;varying vec3 vL;',vmain:'{vL=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vD=iD;}',fpars:'uniform sampler2D uCD;flat varying vec4 vD;varying vec3 vL;',
     color:'{vec3 k=vColor.rgb;if(vD.y>.5){vec3 a=texture2D(uCD,vec2(vL.x+vL.z,vL.y)/6.+vD.z).rgb;float n=texture2D(uNoise,vec2(vL.x+vL.z,vL.y)/50.+vD.z).r;k*=a*2.1*(.6+.7*n);k*=1.-.5*smoothstep(.55,.8,texture2D(uNoise,vec2((vL.x+vL.z)/7.,vL.y/90.)+vD.z).g);}diffuseColor.rgb=k*(1.-.25*uWet);}',
-    emissive:'{float on=vD.x>5.5?uLampOn:uNight;vec3 ec=vD.x>5.5?uLampCol:vColor.rgb;float fl=vD.x>4.&&vD.x<5.6&&vD.z>.93?step(.25,fract(sin(floor(uTime*9.)*(3.+vD.z*7.))*437.)):1.;totalEmissiveRadiance+=ec*vD.x*on*fl*.8;}'}),3600,{data:1,depth:depthMat('ANCHOR'),cast:true}));
+    emissive:'{float on=vD.x>5.5?uLampOn:uNight;vec3 ec=vD.x>5.5?uLampCol:vColor.rgb;float fl=vD.x>4.&&vD.x<5.6&&vD.z>.93?step(.25,fract(sin(floor(uTime*9.)*(3.+vD.z*7.))*437.)):1.;totalEmissiveRadiance+=ec*vD.x*on*fl*.8;}'}),5200,{data:1,depth:depthMat('ANCHOR'),cast:true}));
   add('cont',new Pool(boxGeo(),bend(new THREE.MeshStandardMaterial({roughness:.55,metalness:.15}),'ANCHOR',{key:'cont',uniforms:{uCR:{value:this.cr}},vpars:'attribute vec4 iD;flat varying vec4 vD;varying vec3 vL,vLN;',vmain:'{vL=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vLN=normal;vD=iD;}',fpars:'uniform sampler2D uCR;flat varying vec4 vD;varying vec3 vL,vLN;float cR;',
     color:'{float u=abs(vLN.x)>.5?vL.z:vL.x;float rb=abs(fract(u/.36)-.5)*2.;float g=mix(.58,1.12,smoothstep(.25,.75,rb));vec3 t=texture2D(uCR,vec2(u,vL.y)/5.).rgb;float n=texture2D(uNoise,vec2(u,vL.y)/18.+vD.z).r;float fr=max(step(abs(vL.y-1.35),1.36)-step(abs(vL.y-1.35),1.2),0.);vec3 k=vColor.rgb*g*(.65+.6*n)*(.7+.6*dot(t,vec3(.4)));k=mix(k,vColor.rgb*.55,fr);float ru=smoothstep(.62,.78,n+.12*fr);k=mix(k,vec3(.16,.07,.035),ru*.7);cR=mix(.45,.9,ru);diffuseColor.rgb=k*(1.-.2*uWet);}',rough:'roughnessFactor=cR;'}),900,{data:1,depth:depthMat('ANCHOR'),cast:true}));
   // trees: camera-facing cutouts
@@ -237,6 +240,8 @@ export class World{
   const cg=new THREE.CylinderGeometry(.35,4.6,9.9,20,1,true);cg.translate(0,4.95,0);const cm=new THREE.ShaderMaterial({uniforms:{...G,uCone:this.uCone={value:1}},transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,vertexShader:`${BEND_GLSL}uniform vec3 uCam;varying vec3 vP,vN,vV;varying float vD;void main(){vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);vP=vec3(p.x,position.y,p.z);p.y*=uFlip;p.xy+=bendOff(-(modelMatrix*instanceMatrix[3]).z);vN=normalize(normal);vV=normalize(uCam-p.xyz);vD=distance(uCam,p.xyz);gl_Position=projectionMatrix*viewMatrix*p;}`,fragmentShader:'uniform float uLampOn,uTime,uCone;uniform vec3 uLampCol;uniform vec4 uFog;uniform sampler2D uNoise;varying vec3 vP,vN,vV;varying float vD;void main(){float e=pow(abs(dot(normalize(vN),vV)),2.2);float l=pow(clamp(vP.y/9.9,0.,1.),1.6);float n=.55+.9*texture2D(uNoise,vec2(vP.x*.02+uTime*.01,vP.y*.03-uTime*.012)).r;float a=e*l*n*smoothstep(2.,12.,vD)*smoothstep(240.,110.,vD);gl_FragColor=vec4(uLampCol*a*uLampOn*uCone*(.035+uFog.y*1.1),1.);}'});
   add('cone',new Pool(cg,cm,90,{recv:false}));P.cone.m.renderOrder=4}
  setRoute(r){this.route=r;this.onRoute?.();this.chunks.clear();this.last=null;const B=[...new Set(r.seq)].map(i=>BIOMES[i].name.toUpperCase());const k=(i)=>B[i%B.length];if(this.gt)this.gt.draw([0,1,2,3].map(i=>({a:k(i+1),b:k(i+2),ka:4+i*3,kb:19+i*11})))}
+ /** The expressway steps aside while Downtown is on, and comes back as it was. */
+ away(on){this.gone=on;for(const m of [this.terr,this.roadM,this.sea,this.median,...this.sideC,...this.sideR,...this.walls,...this.tun,...this.port])m.visible=!on;this.last=null;if(on)for(const k in this.P)this.P[k].m.count=0}
  /** Call every frame with the player's distance along the road. */
  update(s){const r=this.route,ci=Math.floor(s/CH),A=r.at(s);const st=mod(s,LTILE);
   for(const m of [this.terr,this.roadM,this.sea,this.median,...this.sideC,...this.sideR,...this.walls])m.position.z=mod(s,64);

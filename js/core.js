@@ -12,8 +12,10 @@ export const ROAD={top:.02,n:9,lane:3.5,med:1.6,inner:1.4,outer:3,get half(){ret
 const TAU=Math.PI*2;
 export const PX=[[110,TAU/3100,.4],[26,TAU/1270,1.9],[5,TAU/610,4.1]],PY=[[12,TAU/1900,1],[2.6,TAU/700,3.2]];
 const stk=(P,s)=>P.reduce((a,[A,k,p])=>a+A*Math.sin(k*s+p),0),dst=(P,s)=>P.reduce((a,[A,k,p])=>a+A*k*Math.cos(k*s+p),0);
-export const pathX=s=>stk(PX,s),pathY=s=>stk(PY,s),slopeX=s=>dst(PX,s),slopeY=s=>dst(PY,s);
-export const curvature=s=>PX.reduce((a,[A,k,p])=>a-A*k*k*Math.sin(k*s+p),0);
+/** Downtown is flat and open: no bends, no hills. */
+let bent=1;export const flat=on=>{bent=on?0:1;G.uBend.value=bent;G.uTown.value=on?1:0};
+export const pathX=s=>bent*stk(PX,s),pathY=s=>bent*stk(PY,s),slopeX=s=>bent*dst(PX,s),slopeY=s=>bent*dst(PY,s);
+export const curvature=s=>bent*PX.reduce((a,[A,k,p])=>a-A*k*k*Math.sin(k*s+p),0);
 
 /* ---------- tileable value-noise used by both the CPU (placement) and the GPU (terrain) ---------- */
 export const NP=256,LTILE=4096;
@@ -30,13 +32,13 @@ export const G={
  uSunDir:{value:V(0,1,0)},uSunCol:{value:V(1,1,1)},uFog:{value:V(.0006,.02,0,0)},uFogTint:{value:V(1,1,1)},
  uNight:{value:0},uLampOn:{value:0},uLampCol:{value:V(1,.62,.3)},uLampX:{value:20},uLampGap:{value:48},
  uTun:{value:V(1e6,1e6+1,1e6,1e6+1)},uWet:{value:0},uSnow:{value:0},uFlash:{value:0},uNoise:{value:noiseTex},uHalf:{value:ROAD.half},uDebug:{value:0},uTech:{value:V(1,1,1,1)},
- uRefl:{value:null},uReflOn:{value:0},uRes:{value:V(1,1)},uRain:{value:0},uFogStr:{value:1},uHead:{value:V(0,0,0)}};
+ uRefl:{value:null},uReflOn:{value:0},uRes:{value:V(1,1)},uBend:{value:1},uTown:{value:0},uRain:{value:0},uFogStr:{value:1},uHead:{value:V(0,0,0)}};
 export function setOrigin(s){for(let i=0;i<3;i++)G.uPX.value.setComponent(i,mod(PX[i][1]*s+PX[i][2],TAU));for(let i=0;i<2;i++)G.uPY.value.setComponent(i,mod(PY[i][1]*s+PY[i][2],TAU));G.uS0.value=mod(s,LTILE)}
 
 const f=v=>Number(v).toFixed(8);
 export const BEND_GLSL=`
-uniform vec3 uPX;uniform vec2 uPY;uniform float uFlip;
-vec2 bendOff(float d){return vec2(${PX.map(([A,k],i)=>`${f(A)}*(sin(${f(k)}*d+uPX.${'xyz'[i]})-sin(uPX.${'xyz'[i]}))`).join('+')},${PY.map(([A,k],i)=>`${f(A)}*(sin(${f(k)}*d+uPY.${'xy'[i]})-sin(uPY.${'xy'[i]}))`).join('+')});}
+uniform vec3 uPX;uniform vec2 uPY;uniform float uFlip,uBend;
+vec2 bendOff(float d){return uBend*vec2(${PX.map(([A,k],i)=>`${f(A)}*(sin(${f(k)}*d+uPX.${'xyz'[i]})-sin(uPX.${'xyz'[i]}))`).join('+')},${PY.map(([A,k],i)=>`${f(A)}*(sin(${f(k)}*d+uPY.${'xy'[i]})-sin(uPY.${'xy'[i]}))`).join('+')});}
 `;
 export const SKY_GLSL=`
 uniform sampler2D uSkyA,uSkyB;uniform float uSkyMix,uSkyRotA,uSkyRotB,uFlash,uFogStr;uniform vec3 uSkyColA,uSkyColB,uSunDir,uSunCol,uFogTint;uniform vec4 uFog;
@@ -45,17 +47,19 @@ vec3 skyAt(vec3 d,float lod){vec3 a=skyTap(uSkyA,d,uSkyRotA,uSkyColA,lod);if(uSk
 vec3 hazeCol(vec3 d){vec3 h=normalize(vec3(d.x,.05,d.z));vec3 c=skyAt(h,5.5);c=mix(c,vec3(dot(c,vec3(.3,.59,.11))),.12)*uFogTint;float g=pow(max(dot(d,uSunDir),0.),6.);return c+uSunCol*g*.05*uFogStr;}
 `;
 export const HOOK_GLSL=SKY_GLSL+`
-uniform float uTime,uNight,uLampOn,uLampX,uLampGap,uS0,uHalf,uDebug,uWet,uSnow,uRain;uniform vec3 uLampCol,uCam,uHead;uniform vec4 uTun,uTech;uniform sampler2D uNoise;
+uniform float uTime,uNight,uLampOn,uLampX,uLampGap,uS0,uHalf,uDebug,uWet,uSnow,uRain,uTown;uniform vec3 uLampCol,uCam,uHead;uniform vec4 uTun,uTech;uniform sampler2D uNoise;
 varying vec3 vSP,vWP;
 float tunIn(float s){return max(step(uTun.x,s)*step(s,uTun.y),step(uTun.z,s)*step(s,uTun.w));}
 float tunSoft(float s){return max(smoothstep(uTun.x-2.,uTun.x+45.,s)*(1.-smoothstep(uTun.y-45.,uTun.y+2.,s)),smoothstep(uTun.z-2.,uTun.z+45.,s)*(1.-smoothstep(uTun.w-45.,uTun.w+2.,s)));}
-vec3 lampLight(vec3 p){float s=-p.z+uS0;float ds=abs(fract(s/uLampGap+.5)-.5)*uLampGap;float dx=min(abs(abs(p.x)-uLampX),abs(p.x)*1.15);float dy=max(9.5-p.y,1.);float q=ds*ds+dx*dx+dy*dy;return uLampCol*uLampOn*(150./(q+28.))*smoothstep(13.,6.,p.y);}
+// Downtown's lamps stand on both sides of every street of its grid.
+float townLamp(float across,float along,float y){float d=abs(across-floor(across/100.+.5)*100.);float f=fract(along/100.)*100.;float q=min(abs(f-14.),min(abs(f-50.),abs(f-86.)));float e=max(abs(d-8.),0.);return 1./(q*q+e*e+y*y+30.);}
+vec3 lampLight(vec3 p){float s=-p.z+uS0;if(uTown>.5){float y=max(6.4-p.y,1.);return uLampCol*uLampOn*105.*(townLamp(p.x,s,y)+townLamp(s,p.x,y))*smoothstep(11.,5.,p.y);}float ds=abs(fract(s/uLampGap+.5)-.5)*uLampGap;float dx=min(abs(abs(p.x)-uLampX),abs(p.x)*1.15);float dy=max(9.5-p.y,1.);float q=ds*ds+dx*dx+dy*dy;return uLampCol*uLampOn*(150./(q+28.))*smoothstep(13.,6.,p.y);}
 vec3 shadeHook(vec3 lit,vec3 alb,vec3 emi){
  float s=-vSP.z;float tIn=0.;if(abs(vSP.x)<uHalf+1.&&vSP.y<11.)tIn=tunSoft(s);
  vec3 c=lit-emi;c*=1.-.93*tIn;
  c+=alb*lampLight(vSP)*(1.-tIn);
  if(tIn>0.){float row=abs(fract((s+uS0)/12.)-.5)*12.;c+=alb*tIn*vec3(1.,.78,.5)*(.42+.5*exp(-row*row*.12));}
- if(uHead.y>.01&&s>1.){float bw=1.1+s*.15,cx=vSP.x-uHead.x-uHead.z*s;float bm=exp(-pow((cx-.55)/bw,2.))+exp(-pow((cx+.55)/bw,2.));float k=smoothstep(2.,7.,s)*(1.6*exp(-s/17.)+.22*exp(-s/60.))*smoothstep(3.2,.4,vSP.y-s*.012);c+=alb*vec3(1.,.93,.78)*min(bm*k,1.1)*uHead.y*(1.-.72*uSnow);}
+ if(uHead.y>.01&&(s>1.||uTown>.5)){float s0=s;float hs=sin(uHead.z),hc=cos(uHead.z),hx=vSP.x-uHead.x,cx=hx*hc-s*hs;s=s*hc+hx*hs;float bw=1.1+s*.15;float bm=exp(-pow((cx-.55)/bw,2.))+exp(-pow((cx+.55)/bw,2.));float k=smoothstep(2.,7.,s)*(1.6*exp(-s/17.)+.22*exp(-s/60.))*smoothstep(3.2,.4,vSP.y-s*.012);c+=alb*vec3(1.,.93,.78)*min(bm*k,1.1)*uHead.y*(1.-.72*uSnow)*step(1.,s);s=s0;}
  c+=emi;
  vec3 v=vWP-uCam;float dist=length(v);vec3 d=v/max(dist,.001);
  float hy=max(vWP.y,0.);float dens=uFog.x+uFog.y*exp(-hy*.045)*.02;float fo=1.-exp(-pow(dist*dens,1.25));fo=clamp(fo,0.,1.)*(1.-tIn*.75);

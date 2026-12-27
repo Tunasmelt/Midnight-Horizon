@@ -25,3 +25,4 @@ Append-only, newest last, with IDs.
 - 2026-12-27: FEAT-016. Every player car answers, leans and settles in its own way: turn-in runs from 158 ms in the concept to 425 ms in the truck, where it was 200 to 283 (REQ-054, REQ-055).
 - 2026-12-27: Live at https://midnight-express-one.vercel.app. A push to `main` updates it (ADR-015).
 - 2026-12-27: FEAT-017. New phone controls: arrows left, pedals right, the rest along the top as icons. Fingers can slide between arrows. Full screen lying down, a lighter start and fewer traffic cars on phones (REQ-056 to REQ-058).
+- 2026-12-27: FEAT-018. Downtown: a whole city to drive in, with Cruise, Blitz, Checkpoint and Circuit, five rivals, traffic lights, pedestrians who step out of the way, a broken bridge to jump, and a map. No police and no damage (REQ-059 to REQ-064, ADR-016). Fixed before release: an expressway mode started after a city race stopped with an error.

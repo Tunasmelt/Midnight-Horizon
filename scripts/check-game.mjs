@@ -147,6 +147,25 @@ try {
   console.log(`controls, presets, showroom: ${comforts.length ? `${comforts.length} failed` : 'all good'}`);
   failed += comforts.length;
 
+  const city = await page.evaluate(async () => {
+    const g = __g, p = g.player, bad = [], ok = (n, v) => { if (!v) bad.push(n); }, run = n => { for (let i = 0; i < n; i++) game.frame(1 / 30); };
+    g.graphics('performance');
+    await game.town('cruise', 0, {}); run(20);
+    ok('Downtown opens', g.town.on && g.mode === 'town');
+    ok('streets have cars and people', game.state().errors.length === 0 && g.town.on);
+    await game.town('circuit', 0, {}); run(150); ok('a race has six cars and has begun', g.town.race && g.town.race.gates.length > 0);
+    g.pause(true); run(2); ok('the race can be paused', document.body.dataset.ui === 'pause'); g.pause(false); run(2);
+    g.recover(); run(2); ok('put back on a street', Number.isFinite(p.lat) && Number.isFinite(p.s) && Number.isFinite(p.yaw));
+    for (const id of ['hauler', 'compact', 'sedan']) { await g.car(id); run(3); ok(`${id} drives in the city`, Number.isFinite(p.v)); }
+    g.toMenu(); g.begin('journey'); run(5);
+    ok('leaving brings the expressway back', !g.town.on && g.mode === 'journey' && Math.abs(p.yaw) < 0.2);
+    g.toMenu(); g.graphics('auto');
+    return bad;
+  });
+  for (const w of city) console.log(`FAIL  ${w}`);
+  console.log(`Downtown: ${city.length ? `${city.length} failed` : 'all good'}`);
+  failed += city.length;
+
   const drawn = await page.evaluate(() => {
     let n = 0;
     const small = document.createElement('canvas'), dark = []; small.width = 32; small.height = 18;
