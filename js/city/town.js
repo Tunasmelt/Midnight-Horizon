@@ -35,23 +35,24 @@ export class Town {
   enter() {
     const g = this.g; if (this.on) return; this.on = true; flat(true); this.scene.show(true); g.world.away(true); g.traffic.clear(); g.player.free = true; g.player.y = g.player.tip = 0; this.r = newRoam();
   }
-  leave() { if (!this.on) return; const g = this.g; this.on = false; flat(false); this.scene.show(false); this.crowd.hide(); g.world.away(false); g.player.free = false; g.player.y = g.player.tip = 0; g.traffic.clear(); g.traffic.cars = []; this.race = null; g.ui.town(null); }
+  leave() { if (!this.on) return; const g = this.g; this.on = false; this.wet = 0; flat(false); this.scene.show(false); this.crowd.hide(); g.world.away(false); g.player.free = false; g.player.y = g.player.tip = 0; g.traffic.clear(); g.traffic.cars = []; this.race = null; g.ui.town(null); }
 
+  /** Puts the player's car somewhere, still and clean. */
   put(x, s, yaw, v = 0) { const p = this.g.player; p.place(s, 0, v); p.lat = x; p.yaw = yaw; p.y = p.tip = 0; p.set = v; p.d.yaw = 0; p.marks.lift(); this.r = newRoam(); this.r.y = ground(x, s); this.cam = null; this.g.camInit = true; }
   /** A quiet corner by the river for the menu. */
   pose() { this.enter(); this.race = new Race('cruise'); this.put(500 + 4.6, 636, 0, 0); this.settle(); }
   settle(clear = 26) { const p = this.g.player, n = this.amount; this.streets.cars = []; this.people.list = []; for (let k = 0; k < 6; k++) this.streets.fill(p.lat, p.s, n.cars, { clear, parked: n.parked }); for (let k = 0; k < 8; k++) this.people.fill(p.lat, p.s, n.people, { clear: 6, far: 120 }); this.refill = 0; }
 
-  begin(event, course = this.course) {
+  begin(event, course = this.course, stay = false) {
     this.enter(); const g = this.g; this.event = EVENTS[event] ? event : 'cruise'; this.course = course; const R = this.race = new Race(this.event, course), room = this.room;
     R.add('me', room?.name || 'You'); this.rivals = []; const others = room ? room.others() : [], n = room ? others.length + 1 : 1;
     if (R.course) {
       const alone = !room && this.event !== 'blitz', slots = grid(R.course, Math.max(6, n)), mine = room ? room.slot() : alone ? 5 : 0, at = slots[mine];
       this.put(at.x, at.s, at.yaw);
       if (alone) this.rivals = RIVALS.map(([name, skill, col], i) => { R.add(name); const T = this.type(['t_sedan', 't_compact', 't_hatch', 't_suv', 't_cab'][i]); return new Rival({ id: name, name, T, col, skill, at: slots[i] }); });
-    } else this.put(room ? 503 + (room.slot() % 2) * -6 : 503, 240 - (room ? room.slot() * 8 : 0), 0);
+    } else if (!stay) this.put(room ? 503 + (room.slot() % 2) * -6 : 503, 240 - (room ? room.slot() * 8 : 0), 0);
     for (const o of others) R.add(o.id, o.name);
-    this.settle(R.course ? 75 : 26); this.done = false; this.best = g.set.best?.[this.key()] ?? null; g.auto = null; this.tell = 0;
+    this.wet = 0; if (!stay) this.settle(R.course ? 75 : 26); this.done = false; this.best = g.set.best?.[this.key()] ?? null; g.auto = null; this.tell = 0;
   }
   get hour() { return this.g.mode === 'menu' ? 'golden' : HOURS[this.event]; }
   key() { return `${this.event}-${(this.race?.course?.name || '').toLowerCase().replace(/\W+/g, '-')}`; }
@@ -65,7 +66,7 @@ export class Town {
     const vx0 = p.v * Math.sin(p.yaw), vs0 = p.v * Math.cos(p.yaw);
     const hits = roam(d, at, this.r, inp, { grip, setup: p.setup, assists: { steerHelp: p.steerHelp, curveHelp: 1 }, city: this.city, cars: solid, size }, dt);
     p.odo += Math.hypot(at.x - p.lat, at.s - p.s);
-    Object.assign(p, { lat: at.x, s: at.s, yaw: at.yaw, v: d.v, set: 0, steer: d.steer, thr: d.thr, brk: d.brk, gear: d.gear, rpm: d.rpm, y: this.r.y, tip: this.r.tip, a: damp(p.a, d.ax, 9, dt) });
+    Object.assign(p, { lat: at.x, s: at.s, yaw: at.yaw, v: d.v, set: 0, steer: d.steer, thr: d.thr, brk: d.brk, gear: d.gear, rpm: d.rpm, y: this.r.y, tip: this.r.tip, a: damp(p.a, d.ax, 9, dt), vWorld: d.v });
     p.slip = damp(p.slip, Math.max(0, d.slip - 4) * .12 + (inp.hand && p.v > 6 ? 1 : 0), 8, dt); p.contact = Math.max(0, p.contact - dt * 4); p.scrape = 0;
     for (const h of hits) { if (p.contact < .1 || h.f > .4) p.emit(h.type === 'land' ? 'wall' : h.type, { f: h.f * (h.type === 'land' ? .6 : 1), side: 0 }); p.contact = 1; }
     const n = this.scene.knock(at, size, vx0, vs0); if (n) p.emit('car', { f: .12 + n * .04, side: 0, light: true });

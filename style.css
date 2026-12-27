@@ -212,3 +212,4 @@ button[role=tab][aria-selected=true]{background:none;border:0;color:var(--amber)
 .fingers [data-mode=town] #place{top:calc(var(--under,70px) + 100px)}
 @media(max-height:560px){#finish{gap:6px}#finish h2{font-size:26px}#finish .big{font-size:36px}#fList{font-size:15px;gap:0}#fList li{padding:2px 8px}}
 [data-mode=town] #place{bottom:236px;left:clamp(16px,2.4vw,40px)}[data-mode=town] #place b{font-size:34px}.fingers [data-mode=town] #place{bottom:auto}
+[data-mode=town] #big{padding-top:16vh}

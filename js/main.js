@@ -40,6 +40,8 @@ class Game{
   if(!S.mine||![S.mine.steerHelp,S.mine.curveHelp].every(Number.isFinite))S.mine=null;
   S.drive=loadDrive(S.drive,{modes:['journey','trance'],cars:Object.keys(CARS)});
   if(!Number.isFinite(S.km)||S.km<0)S.km=0;
+  // Courses and best times in Downtown.
+  const kept=(o,ok)=>Object.fromEntries(Object.entries(o&&typeof o=='object'&&!Array.isArray(o)?o:{}).filter(([,v])=>ok(v)));S.courses=kept(S.courses,v=>Number.isInteger(v)&&Math.abs(v)<1e6);S.best=kept(S.best,v=>Number.isFinite(v)&&v>0);
   S.touch=touchChoice(S);
   number('look',.3,2,1);
   // A player who never changed the first version's keys moves to the modern layout.
@@ -58,15 +60,17 @@ class Game{
   if(!this.set.wide||!this.phone)return;
   try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen?.({navigationUI:'hide'});await screen.orientation?.lock?.('landscape')}catch{}
  }
+ /** Back to the player's own station, after a mode that brought its own. */
+ ownStation(){if(this.audio.info.freq!='MINE'&&STATIONS[this.audio.st]?.id!=this.set.station){this.audio.find(this.set.station);this.audio.tune(this.audio.st,true)}}
  /** Opens Downtown. The city is loaded the first time it is asked for. */
- async beginTown(event,course){
-  const n=this.asked=(this.asked||0)+1;this.wide();this.audio.start();const wait=!this.town.city;if(wait)this.ui.toast('Opening the city',9);
+ async beginTown(event,course,stay){
+  const n=this.asked=(this.asked||0)+1;this.wide();this.ownStation();this.audio.start();const wait=!this.town.city;if(wait)this.ui.toast('Opening the city',9);
   try{await this.town.load()}catch(e){this.fail(e);this.ui.toast('The city did not load. Try again.',4);return false}
   if(n!=this.asked)return false;
   this.leaveRoom();this.auto=null;this.mode='town';this.paused=false;this.over=false;this.score=0;this.combo=0;this.route=new Route([0],1e9,7);const S=this.set,ids=Object.keys(EVENTS),id=ids.includes(event)?event:ids[event]||'cruise';
-  S.courses=S.courses&&typeof S.courses=='object'?S.courses:{};if(Number.isInteger(course))S.courses[id]=course;this.useDriving();this.town.begin(id,S.courses[id]||0);this.player.odo=0;this.player.hazard=false;this.biomeId=null;this.styleSet(S.style=='auto'?MODES.town.style:S.style);this.view(this.vw&&['cockpit','hood','chase','arcade'].includes(this.vw)&&this.wasTown?this.vw:MODES.town.view);this.wasTown=true;this.applyPlace(true);this.fade=1;this.save();this.ui.enter('town');return true;
+  if(Number.isInteger(course))S.courses[id]=course;this.useDriving();this.town.begin(id,S.courses[id]||0,stay&&this.town.on);this.player.odo=0;this.player.hazard=false;this.biomeId=null;this.styleSet(S.style=='auto'?MODES.town.style:S.style);this.view(this.vw&&['cockpit','hood','chase','arcade'].includes(this.vw)&&this.wasTown?this.vw:MODES.town.view);this.wasTown=true;this.applyPlace(true);this.fade=1;this.save();this.ui.enter('town');return true;
  }
- begin(mode,stop=0){if(mode=='town')return this.beginTown(stop);this.town.leave();this.wasTown=false;this.wide();this.leaveRoom();this.asked=(this.asked||0)+1;if(mode!='trance'&&this.audio.info.freq!='MINE'&&STATIONS[this.audio.st]?.id!=this.set.station){this.audio.find(this.set.station);this.audio.tune(this.audio.st,true)}this.mode=mode;const M=MODES[mode];this.paused=false;this.score=0;this.combo=0;this.over=false;this.stage=1;this.clock=130;this.auto=mode=='trance'?{lane:Math.min(4,ROAD.n-1)}:null;this.route=this.routeFor(mode);this.world.setRoute(this.route);const s=startAt(stop,{count:this.route.seq.length,len:this.route.len,tunnel:TUN,choose:mode!='arcade'});this.player.place(s,Math.min(ROAD.n-1,mode=='arcade'?ROAD.n>>1:Math.max(0,ROAD.n-4)),mode=='journey'?20:24);this.player.odo=0;this.counted=0;this.useDriving();this.player.hazard=false;this.traffic.clear();this.traffic.density=this.set.traffic;this.traffic.populate(s);this.biomeId=-1;this.styleSet(this.set.style=='auto'?M.style:this.set.style);this.view(M.view);this.applyPlace(true);this.audio.start();if(mode=='trance'){this.audio.on=true;this.audio.find('meridian');this.audio.tune(this.audio.st,true)}this.fade=1;this.ui.enter(mode);this.camInit=true}
+ begin(mode,stop=0){if(mode=='town')return this.beginTown(stop);this.town.leave();this.wasTown=false;this.wide();this.leaveRoom();this.asked=(this.asked||0)+1;if(mode!='trance')this.ownStation();this.mode=mode;const M=MODES[mode];this.paused=false;this.score=0;this.combo=0;this.over=false;this.stage=1;this.clock=130;this.auto=mode=='trance'?{lane:Math.min(4,ROAD.n-1)}:null;this.route=this.routeFor(mode);this.world.setRoute(this.route);const s=startAt(stop,{count:this.route.seq.length,len:this.route.len,tunnel:TUN,choose:mode!='arcade'});this.player.place(s,Math.min(ROAD.n-1,mode=='arcade'?ROAD.n>>1:Math.max(0,ROAD.n-4)),mode=='journey'?20:24);this.player.odo=0;this.counted=0;this.useDriving();this.player.hazard=false;this.traffic.clear();this.traffic.density=this.set.traffic;this.traffic.populate(s);this.biomeId=-1;this.styleSet(this.set.style=='auto'?M.style:this.set.style);this.view(M.view);this.applyPlace(true);this.audio.start();if(mode=='trance'){this.audio.on=true;this.audio.find('meridian');this.audio.tune(this.audio.st,true)}this.fade=1;this.ui.enter(mode);this.camInit=true}
  toMenu(){const drove=this.mode=='journey'||this.mode=='trance';this.keepDrive();this.leaveRoom();this.asked=(this.asked||0)+1;this.wasTown=false;this.town.quit?.();this.mode='menu';this.over=false;this.paused=false;this.ui.menu(drove)}
  /** The menu's live scene: the car already driving in the place and the look of the mode being looked at. */
  menuScene(mode,place){this.scene_=mode;
@@ -171,7 +175,7 @@ class Game{
   addEventListener('keyup',e=>{const act=actionFor(this.set.keys,e.code);if(act)K[act]=false;if(act=='horn')this.audio.horn(false)});
   const letGo=()=>{for(const k in K)K[k]=false;this.ui.letGo()};
   addEventListener('blur',letGo);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&this.mode!='menu'&&!this.paused&&!this.manual)this.pause(true)});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&this.mode!='menu'&&!this.paused&&!this.over&&!this.manual)this.pause(true)});
   const ndc=e=>{const b=this.cv.getBoundingClientRect();return new THREE.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2)};let drag=null;
   // in the showroom: drag turns the car, wheel or two fingers zoom, a click on a neighbour walks to it
   const fingers=new Map;let moved=0,gapWas=0;
