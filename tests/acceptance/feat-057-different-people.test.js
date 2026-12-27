@@ -19,7 +19,8 @@ describe('REQ-169 room', () => {
   const all = [[450, 250], [250, 350], [550, 750]].map(a => watch(...a));
   it('REQ-169.a nobody inside anybody', () => { for (const a of all) { expect(a.checks).toBeGreaterThan(20000); expect(a.inside / a.checks).toBeLessThanOrEqual(.001); } });
   it('REQ-169.b nobody through a thing', () => { for (const a of all) expect(a.through / a.checks).toBeLessThanOrEqual(.001); });
-  it('EC-2 still on the pavement', () => { for (const a of all) expect(a.road).toBe(0); });
+  it('EC-2 still on the pavement', () => { for (const a of all) expect(a.road).toBe(0);
+    const p = crowd(450, 250), [a] = p.list.filter(q => !q.idle && !q.act), b = { ...a, look: 1 }; p.list = [a, b]; for (let i = 0; i < 180; i++) { p.step(1 / 60, []); for (const q of p.list) if (!q.act) expect(onRoad(q)).toBe(false); } expect(Math.hypot(a.x - b.x, a.s - b.s)).toBeGreaterThan(.4); });
 });
 it('REQ-170.a a hundred people', () => {
   const p = crowd(450, 250).list.slice(0, 100); expect(p.length).toBe(100); const look = q => JSON.stringify([q.look, q.wear.hat, q.wear.bag, q.wear.tall > 1, q.wear.wide > 1]); expect(new Set(p.map(look)).size).toBeGreaterThanOrEqual(40);

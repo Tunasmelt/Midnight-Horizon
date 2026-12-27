@@ -46,7 +46,9 @@ describe('REQ-156 rivals and traffic', () => {
 const queue = (at, cars = 3) => { const st = new Streets([CAR], 5); st.R = rng(8); st.cars = []; for (let k = 0; k < cars; k++) st.cars.push(st.make([2, 1], [2, 2], at - 12 - k * 9, { T: CAR, lane: 0 })); const c = st.cars[0], [x, s] = c.road.at(at); return { st, me: { x, s, yaw: c.road.yaw(), v: 0, len: 4.9, wid: 1.8, player: true } }; };
 describe('REQ-157 behind a player who has stopped', () => {
   it('REQ-157.a they go round', () => { const { st, me } = queue(48), all = [...st.cars]; for (let i = 0; i < 60 / DT; i++) st.step(DT, [me]); for (const c of all) expect(c.s > me.s + 5 || c.road.a[1] !== 1 || Math.hypot(c.x - me.x, c.s - me.s) > 12, `${c.x} ${c.s}`).toBe(true); });
-  it('REQ-157.b not at a red light', () => { const { st, me } = queue(74), all = [...st.cars]; while (light(2, 2, true, st.time) !== 'red' || light(2, 2, true, st.time - .1) === 'red') st.time += .05; for (let i = 0; i < 10 / DT; i++) { st.step(DT, [me]); if (light(2, 2, true, st.time) !== 'red') break; for (const c of all) expect(c.s).toBeLessThan(me.s); } });
+  it('REQ-157.b not at a red light', () => { const { st, me } = queue(74), all = [...st.cars]; while (light(2, 2, true, st.time) !== 'red' || light(2, 2, true, st.time - .1) === 'red') st.time += .05; for (let i = 0; i < 10 / DT; i++) { st.step(DT, [me]); if (light(2, 2, true, st.time) !== 'red') break; for (const c of all) expect(c.s).toBeLessThan(me.s); }
+    // Once it is green and the player still stands there, they do.
+    for (let i = 0; i < 75 / DT; i++) st.step(DT, [me]); for (const c of all) expect(Math.hypot(c.x - me.x, c.s - me.s)).toBeGreaterThan(12); });
 });
 
 it('REQ-158.a grip counts once', () => {
