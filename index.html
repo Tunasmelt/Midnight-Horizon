@@ -5,7 +5,7 @@
 <title>Midnight Express</title>
 <meta name="claude:search" content="A slow, cozy 3D driving game in the browser. Drive one of seventeen cars with a working dashboard, radio, wipers, climate control and mirrors along an 18-lane expressway through a neon city, a container port, red desert, a coast, a snowy pass and an autumn forest. Three modes, four art styles from modern to 16-bit pixels, and a debug menu. Night driving, road trip, OutRun-like.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Silkscreen:wght@400;700&display=swap">
+<link rel="preload" href="assets/fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <meta name="theme-color" content="#070b17">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,6 +15,72 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<!-- modules: node scripts/make-first.mjs modules -->
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="vendor/three.core.min.js">
+<link rel="modulepreload" href="js/core.js">
+<link rel="modulepreload" href="js/keep.js">
+<link rel="modulepreload" href="js/strait.js">
+<link rel="modulepreload" href="js/drive.js">
+<link rel="modulepreload" href="js/presets.js">
+<link rel="modulepreload" href="js/showroom.js">
+<link rel="modulepreload" href="js/carousel.js">
+<link rel="modulepreload" href="js/motion.js">
+<link rel="modulepreload" href="js/quality.js">
+<link rel="modulepreload" href="js/menu.js">
+<link rel="modulepreload" href="js/optics.js">
+<link rel="modulepreload" href="js/touch.js">
+<link rel="modulepreload" href="js/controls.js">
+<link rel="modulepreload" href="js/world.js">
+<link rel="modulepreload" href="vendor/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="vendor/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="vendor/utils/SkeletonUtils.js">
+<link rel="modulepreload" href="js/landmarks.js">
+<link rel="modulepreload" href="js/scenery.js">
+<link rel="modulepreload" href="js/sky.js">
+<link rel="modulepreload" href="js/skyline.js">
+<link rel="modulepreload" href="js/traffic.js">
+<link rel="modulepreload" href="js/crush.js">
+<link rel="modulepreload" href="js/city/wreck.js">
+<link rel="modulepreload" href="js/lamps.js">
+<link rel="modulepreload" href="js/car.js">
+<link rel="modulepreload" href="js/glass.js">
+<link rel="modulepreload" href="js/wheels.js">
+<link rel="modulepreload" href="js/marks.js">
+<link rel="modulepreload" href="js/post.js">
+<link rel="modulepreload" href="js/audio.js">
+<link rel="modulepreload" href="js/playlist.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/deeds.js">
+<link rel="modulepreload" href="js/hud.js">
+<link rel="modulepreload" href="js/city/race.js">
+<link rel="modulepreload" href="js/city/map.js">
+<link rel="modulepreload" href="js/harm.js">
+<link rel="modulepreload" href="js/city/bits.js">
+<link rel="modulepreload" href="js/jukebox.js">
+<link rel="modulepreload" href="js/music.js">
+<link rel="modulepreload" href="js/debug.js">
+<link rel="modulepreload" href="js/city/town.js">
+<link rel="modulepreload" href="js/city/plan.js">
+<link rel="modulepreload" href="js/city/roam.js">
+<link rel="modulepreload" href="js/city/bump.js">
+<link rel="modulepreload" href="js/city/streets.js">
+<link rel="modulepreload" href="js/city/people.js">
+<link rel="modulepreload" href="js/city/rival.js">
+<link rel="modulepreload" href="js/city/scene.js">
+<link rel="modulepreload" href="js/city/police.js">
+<link rel="modulepreload" href="js/city/heist.js">
+<link rel="modulepreload" href="js/city/atlas.js">
+<link rel="modulepreload" href="js/net/share.js">
+<link rel="modulepreload" href="js/city/crowd.js">
+<link rel="modulepreload" href="js/net/party.js">
+<link rel="modulepreload" href="js/net/judge.js">
+<link rel="modulepreload" href="js/net/room.js">
+<link rel="modulepreload" href="js/net/friend.js">
+<link rel="modulepreload" href="js/net/peer.js">
+<!-- end of modules -->
+<script>/* The player's own car is the biggest file, so it sets off first. */(()=>{let id='sedan';try{id=JSON.parse(localStorage.getItem('mx-settings')||'{}').car||id}catch{}if(!/^[a-z]+$/.test(id))id='sedan';const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href=`assets/${id}.glb`;document.head.append(l)})()</script>
 </head>
 <body data-ui="load">
 <canvas id="view" aria-label="Driving view"></canvas>

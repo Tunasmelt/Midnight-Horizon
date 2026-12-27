@@ -18,6 +18,7 @@ There is no build step, and playing needs no `npm install`. Press Esc while driv
 npm install
 npm test             # unit and acceptance tests
 npm run test:game    # opens Chrome: 23 edge cases, 30 scenes
+npm run test:screens # every menu at eleven screen sizes
 ```
 
 ## Work on it

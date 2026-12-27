@@ -134,3 +134,33 @@ Append-only. Supersede, never edit.
 - Decision: a link from Audius plays through the car radio, because Audius lets any program play its tracks if it gives its name and names the maker. YouTube plays in YouTube's own player, visible, at least 200 by 200 pixels, with nothing over it, and pauses when it is hidden. Internet radio, M3U and PLS links and the player's own files play too. For Spotify, Apple Music, Deezer, Tidal, Amazon Music and SoundCloud the radio goes quiet and the player uses their own app.
 - Alternatives: signing in with Spotify, whose developer policy does not allow games; Apple Music, which needs a paid developer account; a server that passes music on, which nobody has the rights for.
 - Consequences: these services see the player's internet address. Nothing about the music is sent to the game's own server. On pages that block other sites, such as a preview inside another page, only files work.
+
+## ADR-023 — The game is kept on the device, by content
+- Context: on 2026-12-27 the owner asked for shorter loading and caching. A repeat visit still asked the server about 124 files, and a day after a release the browser could mix old pictures with new code.
+- Decision: `sw.js` keeps files under a print of their contents. `files.json`, made by `server/files.mjs` when Vercel releases, says which print each file has now. A visit asks for that list first, for at most 2.5 seconds, then fetches only what is new. The page itself starts with small copies of the big pictures and three traffic cars, and brings the rest while the menu is open.
+- Alternatives: a bundler, which would end "no build step" for everyone who works on this; long cache times with names that change, which needs the same bundler.
+- Consequences: `node scripts/make-first.mjs` after adding a module or changing a big picture; a test says so when it was forgotten. If `sw.js` ever has to go, release one that deletes its caches first.
+
+## ADR-024 — Draw less, then make it up
+- Context: the cost of a frame grows with the points drawn. Lighter modes drew 70 to 90 % of each side and let the browser stretch the result, which looked soft.
+- Decision: the finished picture is drawn up to the screen in one pass that weighs twelve neighbours along the edge they form, holds the result between the nearest four, and sharpens a little. The lighter modes draw fewer points for it. The coarse pixel styles go without.
+- Alternatives: gathering detail over several frames, which smears at speed and needs movement for every object; AI upscalers, which browsers do not offer.
+- Consequences: Performance has no edge smoothing, so it is sharpened less.
+
+## ADR-025 — Bodywork and life are counted apart for the player's car
+- Context: one number stood for dents and for how much a car had left, so what looked right on traffic cars ended the player's car in two or three crashes.
+- Decision: a blow bends the player's car as before but takes only part of it from its life: 30 % for another car, a quarter for a blast, a fifth for a lamp. Walls count in full from 70 km/h, which REQ-071.a fixes. No blow takes more than 34.5 %. After six seconds of quiet, life comes back. Traffic cars take 60 % more from the player.
+- Alternatives: a tougher car on every count, which would hardly dent; no wrecks for the player, which the owner asked for earlier.
+- Consequences: `ownBlow` is the only way the player's car takes damage.
+
+## ADR-026 — Players judge each other, and only on strong evidence
+- Context: on 2026-12-27 the owner asked for anti-cheat. Rooms have no server that drives the race (ADR-017), so each player's game reports its own gates and finish.
+- Decision: every game keeps nine seconds of where it saw each friend. A gate or a finish that this rules out does not count there, and the player is told once. When the connection was too poor to say, it counts. The debug menu stays shut in a room.
+- Alternatives: a server that runs the race, which costs money for as long as anyone drives; locking down the page, which a browser does not allow.
+- Consequences: someone who changes their own game can still fool themselves, and a clever one can drive a bit better than their car. Earned cars stay on the device and are taken on trust, because they give nobody else anything.
+
+## ADR-027 — The page says what it may run
+- Context: SEC-06 was open, and the game now plays music from other sites.
+- Decision: `vercel.json` sends a Content-Security-Policy: scripts only from the game itself, the two small ones inside the page named by their print; frames only from YouTube's player; sound and lists of songs from any https address, because the player chooses it. `sw.js` hands the same rules out with the page it keeps. A seat in a room carries a seal when `ROOM_SECRET` is set, so nobody can make up being first.
+- Alternatives: a list of music sites, which would break internet radio.
+- Consequences: after changing a script inside `index.html`, run `node scripts/make-rules.mjs`; a test says so when it was forgotten.
