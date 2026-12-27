@@ -33,6 +33,24 @@ export class Playlist {
   }
 }
 
-// Stub.
-export const nowPlaying = () => '';
-export class Shelf { get() { return Promise.resolve(null); } }
+/** What the radio display says about a track: its title and, when somebody else made it, who. */
+export const nowPlaying = track => (track ? track.title + (track.by ? `, ${track.by}` : '') : '');
+
+/** Keeps the tracks used last ready to play. The one not used for longest makes room. */
+export class Shelf {
+  constructor(load, most = 2) {
+    this.load = load;
+    this.most = most;
+    this.kept = new Map();
+  }
+  get size() { return this.kept.size; }
+  get(file) {
+    const sound = this.kept.get(file) || this.load(file);
+    this.kept.delete(file);
+    this.kept.set(file, sound);
+    if (this.kept.size > this.most) this.kept.delete(this.kept.keys().next().value);
+    // One that failed is forgotten, so it can be asked for again.
+    Promise.resolve(sound).catch(() => { if (this.kept.get(file) === sound) this.kept.delete(file); });
+    return sound;
+  }
+}

@@ -206,7 +206,7 @@ export class UI{
  toast(t,s=2,sub=''){const e=$('toast');e.textContent=t;if(sub)e.append(el('small',0,sub));e.classList.add('on');this.tw=s}
  console(){const d=$('drawer');d.classList.toggle('open');this.syncConsole()}
  photo(){document.body.classList.toggle('photo');if(!document.body.classList.contains('photo'))this.toast('Photo mode off')}
- syncConsole(){const g=this.g,p=g.player,i=g.audio.info;$('now').textContent=i.on?`${i.freq} ${i.name}: ${i.now}`:'Off';$('cab').textContent=`${p.cab.temp}° set, ${Math.round(p.cab.inT)}° inside, fan ${p.cab.fan}, ${p.cab.mode}`;const on={power:i.on,ac:p.cab.ac,defog:p.cab.defog,hazard:p.hazard,dome:p.dome,lights:p.lit};for(const b of $('ctl').querySelectorAll('button')){const c=b.dataset.c;b.setAttribute('aria-pressed',/^wip/.test(c)?p.wip.mode==+c[3]:!!on[c])}}
+ syncConsole(){const g=this.g,p=g.player,i=g.audio.info;$('now').textContent=i.on?`${i.freq} ${i.name}: ${i.by||i.now}`:'Off';$('cab').textContent=`${p.cab.temp}° set, ${Math.round(p.cab.inT)}° inside, fan ${p.cab.fan}, ${p.cab.mode}`;const on={power:i.on,ac:p.cab.ac,defog:p.cab.defog,hazard:p.hazard,dome:p.dome,lights:p.lit};for(const b of $('ctl').querySelectorAll('button')){const c=b.dataset.c;b.setAttribute('aria-pressed',/^wip/.test(c)?p.wip.mode==+c[3]:!!on[c])}}
  update(dt){const g=this.g,p=g.player;if(g.mode=='menu'&&!$('menu').hidden&&this.rest.look(this.sceneId(),dt))this.showScene();if((this.tw-=dt)<0)$('toast').classList.remove('on');if((this.pl-=dt)<0)$('place').classList.remove('on');this.k=(this.k||0)+dt;if(this.k<.1)return;this.k=0;if($('drawer').classList.contains('open'))this.syncConsole();
   if(g.mode=='arcade'){$('aScore').textContent=String(Math.round(g.score)).padStart(6,'0');$('aTime').textContent=Math.ceil(g.clock);$('aTime').classList.toggle('low',g.clock<15);$('aStage').textContent=g.stage}
   this.drawHud()}
@@ -221,7 +221,7 @@ export class UI{
   $('rev').style.strokeDasharray=`${(clamp(read.rpm)*100).toFixed(1)} 200`;$('speed').classList.toggle('hot',read.rpm>.86);
   $('indL').classList.toggle('on',!!p.blOn&&(p.blink<0||p.hazard));$('indR').classList.toggle('on',!!p.blOn&&(p.blink>0||p.hazard));
   $('trip').classList.toggle('on',!!read.next);if(read.next){$('tripNext').textContent=read.next;$('tripDist').textContent=read.distance;$('tripCar').style.left=clamp((p.s-k*route.len)/route.len)*100+'%'}
-  const song=info.on?info.freq+info.name+info.now:'';if(song!=this.song){this.song=song;this.songT=info.on?6:0;$('rName').textContent=`${info.freq} ${info.name}`;$('rSong').textContent=info.now}
+  const song=info.on?info.freq+info.name+info.now:'';if(song!=this.song){this.song=song;this.songT=info.on?6:0;$('rName').textContent=`${info.freq} ${info.name}`;$('rSong').textContent=info.by||info.now}
   this.songT-=.1;$('radioNow').classList.toggle('on',this.songT>0);
  }
 }

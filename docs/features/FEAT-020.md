@@ -33,7 +33,7 @@ The owner wants R&B, hip-hop, house, pop and funk sung by people, at no cost, in
 - style.css
 - assets/radio/tracks.json
 - CREDITS.md
-- tests/acceptance/feat-020-artists.test.js (planned)
+- tests/acceptance/feat-020-artists.test.js
 
 ## Open questions
 - none

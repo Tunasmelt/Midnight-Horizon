@@ -33,3 +33,27 @@ Code: three.js, MIT (vendor/LICENSE-three.txt). The room server uses ws, MIT (ht
 People in Downtown come from the owner's NOIR Horror Hotel: bodies and clothes made with MakeHuman (https://static.makehumancommunity.org), by the MakeHuman team and contributors, among them Manuel Bastioni, Jonas Hauquier, Thomas Larsson, Fred Leefarr. Coat and glasses by punkduck, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Changes: simplified, textures resized, joined into one mesh each, motion baked.
 
 Walking and running come from motion data in DeepMimic (https://github.com/xbpeng/DeepMimic), MIT License. The full notice is in assets/LICENSE-deepmimic.txt.
+
+Radio tracks by artists on ccMixter (https://ccmixter.org), used under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Changes: silence at the ends cut, volume matched, files made smaller. The owner chose them; each licence is the one the artist gave on the page.
+
+| File | Track | Maker | Uses | Page |
+| --- | --- | --- | --- | --- |
+| velvet-2.mp3 | Tell Somebody | Zep Hurme ft. Admiral Bob | Tell Somebody by Admiral Bob | https://ccmixter.org/files/zep_hurme/39918 |
+| velvet-3.mp3 | Soul Searching | Jeris ft. Radioontheshelf | Soul Searching by Radioontheshelf | https://ccmixter.org/files/VJ_Memes/62203 |
+| velvet-4.mp3 | Rooted In Peace | Admiral Bob ft. Snowflake | In Peace by Madam Snowflake | https://ccmixter.org/files/admiralbob77/33646 |
+| velvet-5.mp3 | Wont you Stop (playing with my heart just cause your hot) | ScOmBer | nothing listed | https://ccmixter.org/files/scomber/19320 |
+| block-1.mp3 | donnieozone and mag On My Way | magmavander ft. Donnie Ozone | On My Way (Vocal) by Donnie Ozone | https://ccmixter.org/files/magmavander/43060 |
+| block-2.mp3 | The Weekend | Alex Beroza ft. Donnie Ozone | The Weekend by Donnie Ozone | https://ccmixter.org/files/AlexBeroza/37551 |
+| block-3.mp3 | This Beat | Alex Beroza ft. Donnie Ozone | This Beat (A Cappella) by Donnie Ozone | https://ccmixter.org/files/AlexBeroza/41314 |
+| block-4.mp3 | Brass Beat | Blake | Paloseco Brazz Samples 2 by The Paloseco Brazz Orchestra | https://ccmixter.org/files/blakeht/31638 |
+| block-5.mp3 | Spheres (Hip Hop Instrumental) | Robbero | Spheres by Doxent Zsigmond | https://ccmixter.org/files/Robbero/43483 |
+| warehouse-1.mp3 | Straight To The Light | Alex Beroza ft. Snowflake | Straight to the Light by Madam Snowflake | https://ccmixter.org/files/AlexBeroza/29630 |
+| warehouse-2.mp3 | I miss you | Vidian ft. Snowflake | I Miss You by Madam Snowflake | https://ccmixter.org/files/Vidian/29716 |
+| warehouse-3.mp3 | Come Inside (My House) | musikpirat ft. Snowflake | Come Inside (pell) by Madam Snowflake | https://ccmixter.org/files/musikpirat/70247 |
+| warehouse-4.mp3 | Rescue Me | l4m ft. Kaer Trouz | Rescue Me A Capella by Kaer Trouz | https://ccmixter.org/files/L4M/19218 |
+| parade-1.mp3 | Where You Are Now | Benjamin Orth ft. Ascension | [Rhiannon] Where You Are Now Acapella by Ascension | https://ccmixter.org/files/Benjamin_Orth/33036 |
+| parade-2.mp3 | Flyer | Snowflake ft. Alex Beroza | Brake Dance by Alex | https://ccmixter.org/files/snowflake/35396 |
+| parade-3.mp3 | Too Late | Stefan Kartenberg ft. Azoora | Azoora stems - Too Late by Azoora | https://ccmixter.org/files/JeffSpeed68/51988 |
+| gold-1.mp3 | Urbana-Metronica (wooh-yeah mix) | spinningmerkaba | Organometronic by Alex; Metronomix by CSoul; Clavinometron by Jeris; 140811 organ 03 by Morusque | https://ccmixter.org/files/jlbrock44/33345 |
+| gold-2.mp3 | Light Me On Fire | Zep Hurme ft. Admiral Bob | Light Me On Fire (pella) by Admiral Bob | https://ccmixter.org/files/zep_hurme/39887 |
+| gold-3.mp3 | My Kinda Girl | Zep Hurme ft. spinningmerkaba | Kind of Girl by spinningmerkaba | https://ccmixter.org/files/zep_hurme/38971 |
