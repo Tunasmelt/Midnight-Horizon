@@ -24,7 +24,7 @@ The owner found the game too shiny, twice (2026-12-27). A walk through every pla
 - none
 
 ## Paths
-- js/light.js (planned)
+- js/light.js
 - js/core.js
 - js/car.js
 - js/traffic.js
@@ -39,7 +39,7 @@ The owner found the game too shiny, twice (2026-12-27). A walk through every pla
 - index.html
 - style.css
 - scripts/check-game.mjs
-- tests/acceptance/feat-039-light.test.js (planned)
+- tests/acceptance/feat-039-light.test.js
 
 ## Open questions
 - none

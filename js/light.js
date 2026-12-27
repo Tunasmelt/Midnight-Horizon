@@ -5,7 +5,7 @@ export const LIGHTS = {
 };
 export const MIXES = {
   matt: { name: 'Matt', note: 'Hardly any shine. Easy on the eyes.', values: { paint: .05, road: .05, glow: .15, sun: .1, lamps: .4, bright: .5 } },
-  calm: { name: 'Calm', note: 'The usual. Soft light, wet roads without glare.', values: { paint: .3, road: .3, glow: .35, sun: .3, lamps: .5, bright: .5 } },
+  calm: { name: 'Calm', note: 'The usual. Soft light, wet roads without glare.', values: { paint: .3, road: .38, glow: .35, sun: .3, lamps: .5, bright: .5 } },
   glossy: { name: 'Glossy', note: 'Polished cars and mirror roads.', values: { paint: .9, road: .9, glow: .9, sun: .9, lamps: .7, bright: .5 } },
 };
 const KEYS = Object.keys(LIGHTS), USUAL = MIXES.calm.values;

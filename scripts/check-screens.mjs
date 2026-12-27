@@ -15,6 +15,7 @@ const inspect = fingers => {
   for (const e of document.querySelectorAll('button,select')) {
     if (e.closest('#dbg,#debug')) continue; const r = box(e); if (!r) continue; const s = scroller(e), q = s?.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
     if (!s && (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1)) out.add(`off the screen: ${name(e)}`);
+    if (e.tagName === 'BUTTON' && !e.querySelector('small,em') && e.scrollWidth > e.clientWidth + 2) out.add(`text cut off: ${name(e)}`);
     if (fingers && (r.height < 32 || r.width < 32)) out.add(`too small for a finger: ${name(e)}`);
     if (!e.disabled && x > 0 && y > 0 && x < W && y < H && (!q || x > q.left && x < q.right && y > q.top && y < q.bottom)) { const t = document.elementFromPoint(x, y); if (t && t !== e && !e.contains(t) && !t.contains(e)) out.add(`covered: ${name(e)} by ${name(t)}`); }
   }
@@ -25,7 +26,7 @@ for (const [w, h, fingers] of SIZES) {
   const look = async what => { await new Promise(r => setTimeout(r, 450)); for (const t of await page.evaluate(inspect, !!fingers)) { const k = `${what}: ${t}`; wrong.set(k, [...(wrong.get(k) || []), `${w}x${h}`]); } };
   await look('menu'); for (const t of ['drive', 'setup', 'controls', 'world', 'picture', 'sound', 'credits']) { await run(`g.ui.settings(true,'${t}')`); await look(`settings, ${t}`); } await run('g.ui.settings(false)');
   await run('await g.ui.garage(true);g.room.update(1/30);g.fade=0;game.frame(1/60)'); await look('showroom'); await run('await g.ui.garage(false);g.party.show()'); await look('rooms');
-  await run("g.toMenu();game.scene({mode:'journey',place:'coast',hour:'day',s:2000});for(let i=0;i<4;i++)game.frame(1/20)"); await look('driving'); await run('g.pause(true)'); await look('pause'); await run('g.pause(false)');
+  await run("g.toMenu();game.scene({mode:'journey',place:'coast',hour:'day',s:2000});for(let i=0;i<4;i++)game.frame(1/20)"); await look('driving'); await run('g.pause(true)'); await look('pause'); await run('await g.ui.garage(true);g.room.update(1/30);g.fade=0;game.frame(1/60)'); await look('showroom from the pause menu'); await run('await g.ui.garage(false)'); await run('g.pause(false)');
   await run("await game.town('checkpoint',0,{view:'chase'});for(let i=0;i<40;i++){g.tick(1/20,1/20);g.player.hide()}game.frame(1/60)"); await look('Downtown'); await run('g.ui.atlas(true)'); await look('full map'); await run('g.ui.atlas(false);g.toMenu()');
 }
 await close();

@@ -24,7 +24,7 @@ Settings had grown over seven pages, and what belongs together stood apart: moti
 - none
 
 ## Paths
-- js/settings.js (planned)
+- js/settings.js
 - js/main.js
 - js/ui.js
 - js/debug.js
@@ -32,7 +32,7 @@ Settings had grown over seven pages, and what belongs together stood apart: moti
 - style.css
 - scripts/check-game.mjs
 - scripts/check-screens.mjs
-- tests/acceptance/feat-040-settings.test.js (planned)
+- tests/acceptance/feat-040-settings.test.js
 
 ## Open questions
 - none

@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { bend, G, clamp, lerp } from './core.js';
 import { Carousel, Orbit } from './carousel.js';
 import { follow } from './motion.js';
-import { LIGHT } from './light.js';
 
 const ROOM = 10, GAP = 5.6;
 /** yaw is where the camera stands: 0 is behind the car. */
@@ -124,12 +123,10 @@ export class Showroom {
     m.wsMesh.material = m.wsOut;
     m.wsMesh.renderOrder = 3;
     this.game.player.glassOutside(m, null);
-    this.gloss();
+    for (const g of m.glass) g.opacity = 0.5;
     for (const k in m.wheels) { const w = m.wheels[k]; w.g.rotation.y = 0; for (const U of w.look) U.uBlur.value = 0; if (w.disc) w.disc.visible = false; }
     this.game.player.recolor(m, this.paintOf(id));
   }
-  /** Glass as the light mix says. */
-  gloss() { for (const { m } of this.cars.values()) for (const g of m.glass) { g.opacity = 0.5; g.envMapIntensity = 1.4 * LIGHT.glass; } }
   dressAll() { for (const id of this.cars.keys()) this.dress(id); }
   repaint() { for (const { id, m } of this.cars.values()) this.game.player.recolor(m, this.paintOf(id)); }
   get id() { return this.ids[this.walk.index]; }

@@ -35,7 +35,7 @@ export const G={
  uTun:{value:V(1e6,1e6+1,1e6,1e6+1)},uWet:{value:0},uSnow:{value:0},uFlash:{value:0},uNoise:{value:noiseTex},uHalf:{value:ROAD.half},uDebug:{value:0},uTech:{value:V(1,1,1,1)},
  uRefl:{value:null},uReflOn:{value:0},uRes:{value:V(1,1)},uBend:{value:1},uTown:{value:0},uRain:{value:0},uFogStr:{value:1},uHead:{value:V(0,0,0)},uGlow:{value:1},
  // The light mix: what cars and the world throw back, the wet mirror, the haze round the sun; and lamps, the sun's disc.
- uCarK:{value:1},uWorldK:{value:1},uWetK:{value:1},uHaloK:{value:1},uLit:{value:1},uDiscK:{value:1}};
+ uCarK:{value:1},uGlassK:{value:1},uWorldK:{value:1},uWetK:{value:1},uHaloK:{value:1},uLit:{value:1},uDiscK:{value:1}};
 export function setOrigin(s){for(let i=0;i<3;i++)G.uPX.value.setComponent(i,mod(PX[i][1]*s+PX[i][2],TAU));for(let i=0;i<2;i++)G.uPY.value.setComponent(i,mod(PY[i][1]*s+PY[i][2],TAU));G.uS0.value=mod(s,LTILE)}
 
 const f=v=>Number(v).toFixed(8);
@@ -62,7 +62,7 @@ vec3 shadeHook(vec3 lit,vec3 alb,vec3 emi){
  vec3 c=lit-emi;c*=1.-.93*tIn;
  c+=alb*lampLight(vSP)*uLit*(1.-tIn);
  if(tIn>0.){float row=abs(fract((s+uS0)/12.)-.5)*12.;c+=alb*tIn*vec3(1.,.78,.5)*(.42+.5*exp(-row*row*.12));}
- if(uHead.y>.01&&(s>1.||uTown>.5)){float s0=s;float hs=sin(uHead.z),hc=cos(uHead.z),hx=vSP.x-uHead.x,cx=hx*hc-s*hs;s=s*hc+hx*hs;float bw=.75+s*.16;float bm=exp(-pow((cx-.55)/bw,2.))+exp(-pow((cx+.55)/bw,2.));float k=smoothstep(2.7,10.,s)*(1.7*exp(-s/17.)+.2*exp(-s/60.))*smoothstep(2.1,.35,vSP.y-s*.012)*mix(1.,.5,smoothstep(.1,.6,vSP.y));c+=alb*vec3(1.,.93,.78)*min(bm*k,.8)*uHead.y*uLit*(1.-.72*uSnow)*step(1.,s);s=s0;}
+ if(uHead.y>.01&&(s>1.||uTown>.5)){float s0=s;float hs=sin(uHead.z),hc=cos(uHead.z),hx=vSP.x-uHead.x,cx=hx*hc-s*hs;s=s*hc+hx*hs;float bw=.75+s*.16;float bm=exp(-pow((cx-.55)/bw,2.))+exp(-pow((cx+.55)/bw,2.));float k=smoothstep(2.7,10.,s)*(1.7*exp(-s/17.)+.2*exp(-s/60.))*smoothstep(2.1,.35,vSP.y-s*.012)*mix(1.,.5,smoothstep(.1,.6,vSP.y));c+=alb*vec3(1.,.93,.78)*min(bm*k,.6)*uHead.y*uLit*(1.-.72*uSnow)*step(1.,s);s=s0;}
  c+=emi;
  vec3 v=vWP-uCam;float dist=length(v);vec3 d=v/max(dist,.001);
  // Snow lets light through: it is blue in the shade and shines where you look toward the sun.
@@ -126,13 +126,13 @@ ${ch.opaque_fragment}`;
 export function bend(mat,mode='BEND',opt={}){
  mat.defines={...(mat.defines||{}),[mode]:1,...(opt.defines||{})};if(!opt.noHook)mat.defines.HOOK=1;
  const key=mode+(opt.key||'')+(opt.noHook?'n':'');mat.customProgramCacheKey=()=>key;
- mat.onBeforeCompile=sh=>{for(const k in G)sh.uniforms[k]=G[k];sh.uniforms.uShineK=opt.car||(opt.noHook&&mode=='FLIPY')?G.uCarK:G.uWorldK;if(opt.uniforms)Object.assign(sh.uniforms,opt.uniforms);
+ mat.onBeforeCompile=sh=>{for(const k in G)sh.uniforms[k]=G[k];sh.uniforms.uShineK=opt.glass?G.uGlassK:opt.car||(opt.noHook&&mode=='FLIPY')?G.uCarK:G.uWorldK;if(opt.uniforms)Object.assign(sh.uniforms,opt.uniforms);
   sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>\n${BEND_GLSL}\n${opt.noHook?'':'varying vec3 vSP,vWP;'}\n${opt.vpars||''}`);
   if(opt.vmain)sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\n${opt.vmain}`);
   if(opt.vnormal)sh.vertexShader=sh.vertexShader.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>\n${opt.vnormal}`);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nuniform float uShineK;${CAP_GLSL}\n${opt.noHook?'':HOOK_GLSL}\n${opt.fpars||''}`);
   // Whatever a surface throws back is turned down by the light mix, and never flashes.
-  sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directSpecular=capped(reflectedLight.directSpecular*uShineK);reflectedLight.indirectSpecular=capped(reflectedLight.indirectSpecular*uShineK);\n#ifdef USE_CLEARCOAT\nclearcoatSpecularDirect=capped(clearcoatSpecularDirect*uShineK);clearcoatSpecularIndirect=capped(clearcoatSpecularIndirect*uShineK);\n#endif`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\n${opt.fill?`reflectedLight.indirectDiffuse*=${opt.fill.toFixed(2)};`:''}reflectedLight.directSpecular=capped(reflectedLight.directSpecular*uShineK);reflectedLight.indirectSpecular=capped(reflectedLight.indirectSpecular*uShineK);\n#ifdef USE_CLEARCOAT\nclearcoatSpecularDirect=capped(clearcoatSpecularDirect*uShineK);clearcoatSpecularIndirect=capped(clearcoatSpecularIndirect*uShineK);\n#endif`);
   if(opt.color&&/vColor/.test(opt.color))sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','');
   if(opt.color)sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>\n${opt.color}`);
   if(opt.rough)sh.fragmentShader=sh.fragmentShader.replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>\n${opt.rough}`);

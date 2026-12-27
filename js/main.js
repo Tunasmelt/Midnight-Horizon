@@ -38,7 +38,7 @@ class Game{
  /** Changes the light mix, in part or whole, and gives it to everything that draws. */
  light(v){
   const S=this.set,n=Object.assign(LIGHT,lightNow(S.light=cleanLight({...S.light,...v})));
-  G.uCarK.value=n.carEnv;G.uWorldK.value=n.world;G.uWetK.value=n.wet;G.uHaloK.value=n.halo;G.uDiscK.value=n.disc;G.uLit.value=n.lamps;this.player.gloss();if(this.garage)this.room.gloss();else if(this.player.m)this.player.setView(this.player.view);
+  G.uCarK.value=n.carEnv;G.uGlassK.value=n.glass;G.uWorldK.value=n.world;G.uWetK.value=n.wet;G.uHaloK.value=n.halo;G.uDiscK.value=n.disc;G.uLit.value=n.lamps;this.player.gloss();
  }
  radioLevel(v){this.set.radio=v;this.audio.rv=v;if(this.audio.ok)this.audio.radio('')}
  /** Puts one page of the settings back to the usual, or back to `was`, and gives back what it was before. */

@@ -91,7 +91,7 @@ export class UI{
   for(const [id,name] of this.tabs){const b=el('button',0,name);b.id='go-tab-'+id;b.setAttribute('role','tab');b.setAttribute('aria-controls','tab-'+id);b.onclick=()=>this.tab(id);$('tabs').append(b);$('tab-'+id).setAttribute('aria-labelledby',b.id)}
   this.tab('drive');
  }
- tab(id){const car=id=='setup';if(car||!this.tabs.some(t=>t[0]==id))id='drive';this.at=id;this.undo=null;this.resetText();this.waiting=null;for(const [k] of this.tabs){$('tab-'+k).hidden=k!=id;$('go-tab-'+k).setAttribute('aria-selected',k==id)}$('settings').scrollTop=0;if(car)$('carSetup').scrollIntoView();this.keyText()}
+ tab(id){const car=id=='setup';if(car||!this.tabs.some(t=>t[0]==id))id='drive';this.at=id;this.undo=null;this.resetText();this.waiting=null;for(const [k] of this.tabs){$('tab-'+k).hidden=k!=id;$('go-tab-'+k).setAttribute('aria-selected',k==id)}$('settings').scrollTop=0;const go=$('go-tab-'+id);$('tabs').scrollLeft=go.offsetLeft-$('tabs').offsetLeft-60;if(car)$('carSetup').scrollIntoView();this.keyText()}
  nextTab(d){if($('settings').hidden)return;const i=this.tabs.findIndex(t=>t[0]==this.at);this.tab(this.tabs[(i+d+this.tabs.length)%this.tabs.length][0]);$('go-tab-'+this.at).focus()}
  /** The same preset buttons in the settings, the showroom and the pause menu. */
  buildPresets(){
@@ -148,7 +148,7 @@ export class UI{
    i.oninput=()=>{g.light({[k]:+i.value});this.lightText();peek(l,1200)};i.onpointerdown=()=>peek(l,0);i.onpointerup=i.onpointercancel=()=>peek(l,350);i.onchange=()=>g.save();
   }
   this.fx={};for(const k of ['motionBlur','reflections','shafts','headBeams','shadows','occlusion','rayFog','grading']){const l=el('label','ck'),i=el('input');i.type='checkbox';i.id='fx-'+k;i.onchange=()=>{g.technique(k,i.checked);g.save();this.lightText()};l.append(i,TECHS[k].name);$('fx').append(l);this.fx[k]=i}
-  for(const b of document.querySelectorAll('[data-reset]'))b.onclick=()=>{const p=b.dataset.reset;if(this.undo){const was=this.undo;this.undo=null;g.usual(p,was)}else this.undo=g.usual(p);this.waiting=null;this.sync();this.resetText()};
+  for(const b of document.querySelectorAll('[data-reset]'))b.onclick=()=>{const p=b.dataset.reset;if(this.undo){const was=this.undo;this.undo=null;g.usual(p,was)}else{const was=g.usual(p);if(PAGES[p].keys.some(k=>JSON.stringify(was[k])!=JSON.stringify(g.set[k])))this.undo=was;else{b.textContent='It is already the usual';return}}this.waiting=null;this.sync();this.resetText()};
   this.resetText();
  }
  resetText(){for(const b of document.querySelectorAll('[data-reset]'))b.textContent=this.undo?'Undo that':`Put ${PAGES[b.dataset.reset].name} back to the usual`}
