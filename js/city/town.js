@@ -871,6 +871,8 @@ export class Town {
     for (const c of this.cops) {
       const n = ready ? c.watch(dt, me, this.bad) : null;
       if (n && !this.force.heat) this.force.add('wreck', true);
+      // Whoever stops and waits is let go, by all of them. A wrecked police car ends nothing: others are on their way.
+      if (n === false && !c.hurt?.dead) this.force.calm();
       if (n && !this.chased) {
         this.chased = true;
         this.g.ui.toast('Police behind you', 2.4, 'Get out of sight and they give up');
@@ -881,7 +883,7 @@ export class Town {
     this.part(this.cops);
     if (this.chased && !this.force.heat)
       for (const c of this.cops) if (c.after) Object.assign(c, { after: false, lights: false, rest: CALM, skill: 0.5, goal: null, order: null, duty: null });
-    if (this.chased && !this.cops.some(c => c.after)) {
+    if (this.chased && !this.force.heat && !this.cops.some(c => c.after)) {
       this.chased = false;
       this.force.calm();
       if (ready) {

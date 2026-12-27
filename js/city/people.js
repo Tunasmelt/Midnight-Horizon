@@ -569,7 +569,7 @@ export class People {
         late: 9,
       };
     } else if (u < 0.166) p.act = { type: 'jog', phase: 'on', t: 18 + R() * 25 };
-    else if (u < 0.169) this.show(p);
+    else if (u < 0.1672) this.show(p);
     else if (u < 0.184) {
       const [type, clip] = [
         ['phone', 'call'],
