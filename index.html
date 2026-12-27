@@ -49,6 +49,7 @@
 <link rel="modulepreload" href="js/samples.js">
 <link rel="modulepreload" href="js/bench.js">
 <link rel="modulepreload" href="js/stopped.js">
+<link rel="modulepreload" href="js/city/view.js">
 <link rel="modulepreload" href="js/world.js">
 <link rel="modulepreload" href="vendor/loaders/GLTFLoader.js">
 <link rel="modulepreload" href="vendor/utils/BufferGeometryUtils.js">
@@ -59,6 +60,7 @@
 <link rel="modulepreload" href="js/sky.js">
 <link rel="modulepreload" href="js/skyline.js">
 <link rel="modulepreload" href="js/traffic.js">
+<link rel="modulepreload" href="js/city/temper.js">
 <link rel="modulepreload" href="js/crush.js">
 <link rel="modulepreload" href="js/city/wreck.js">
 <link rel="modulepreload" href="js/lamps.js">
@@ -74,6 +76,8 @@
 <link rel="modulepreload" href="js/harm.js">
 <link rel="modulepreload" href="js/city/bits.js">
 <link rel="modulepreload" href="js/blast.js">
+<link rel="modulepreload" href="js/city/flock.js">
+<link rel="modulepreload" href="js/city/birds.js">
 <link rel="modulepreload" href="js/jukebox.js">
 <link rel="modulepreload" href="js/music.js">
 <link rel="modulepreload" href="js/debug.js">
@@ -83,6 +87,7 @@
 <link rel="modulepreload" href="js/city/bump.js">
 <link rel="modulepreload" href="js/city/streets.js">
 <link rel="modulepreload" href="js/city/people.js">
+<link rel="modulepreload" href="js/city/life.js">
 <link rel="modulepreload" href="js/city/rival.js">
 <link rel="modulepreload" href="js/city/scene.js">
 <link rel="modulepreload" href="js/city/police.js">
@@ -90,6 +95,8 @@
 <link rel="modulepreload" href="js/city/atlas.js">
 <link rel="modulepreload" href="js/net/share.js">
 <link rel="modulepreload" href="js/city/crowd.js">
+<link rel="modulepreload" href="js/city/poses.js">
+<link rel="modulepreload" href="js/city/living.js">
 <link rel="modulepreload" href="js/net/party.js">
 <link rel="modulepreload" href="js/net/judge.js">
 <link rel="modulepreload" href="js/net/room.js">
@@ -176,9 +183,9 @@
     <div class="rows" data-pin="damage" data-city="damage"></div>
     <h3>Downtown</h3>
     <div class="rows" data-pin="cityWeather" data-city="cityWeather"></div><div class="rows" data-pin="cityHour" data-city="cityHour"></div>
-    <details class="more" id="moreWorld"><summary>More: road width, police, sides, all cars</summary>
+    <details class="more" id="moreWorld"><summary>More: road width, police, people, sides, all cars</summary>
     <div class="grid"><label data-pin="lanes">Road width <output id="sLanesV"></output><input type="range" id="sLanes" min="2" max="9" step="1"></label></div>
-    <div class="rows" data-pin="police" data-city="police"></div><div class="rows" data-pin="side" data-city="side"></div><div class="rows" data-pin="cars" data-city="cars"></div>
+    <div class="rows" data-pin="police" data-city="police"></div><div class="rows" data-pin="people" data-city="people"></div><div class="rows" data-pin="side" data-city="side"></div><div class="rows" data-pin="cars" data-city="cars"></div>
     </details>
     <button class="reset" data-reset="world"></button>
   </div>

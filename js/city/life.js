@@ -1,0 +1,36 @@
+// What pedestrians do with the things in the street, and who is out at which hour. Pure numbers.
+const PI = Math.PI;
+/**
+ * act: what it is called. clip: which pose. secs: how long, from and to. seats: where one stands or sits, in the thing's own axes
+ * ([to its right, in front of it, which way one faces: 0 is towards the thing, PI is away from it]). high: how far up from the ground.
+ */
+export const SPOTS = {
+  bench: { act: 'rest', clip: 'sit', secs: [9, 26], seats: [[-.42, -.06, PI], [.42, -.06, PI]], high: -.02 },
+  table: { act: 'coffee', clip: 'sit', secs: [12, 30], seats: [[.8, 0, 'in'], [-.8, 0, 'in']], high: -.02 },
+  shelter: { act: 'bus', clip: 'idle', secs: [10, 28], seats: [[-1, .4, PI], [.1, .5, PI], [1, .45, PI]] },
+  stall: { act: 'shop', clip: 'idle', secs: [5, 12], seats: [[-.6, 1.05, 0], [.6, 1.05, 0]] }, cart: { act: 'shop', clip: 'idle', secs: [5, 12], seats: [[0, 1, 0]] }, kiosk: { act: 'read', clip: 'idle', secs: [5, 14], seats: [[-.35, 1.15, 0], [.5, 1.15, 0]] },
+  booth: { act: 'phone', clip: 'call', secs: [8, 22], seats: [[0, .1, 0]] }, mail: { act: 'post', clip: 'fist', secs: [1.6, 3], seats: [[0, .75, 0]] }, papers: { act: 'read', clip: 'idle', secs: [4, 9], seats: [[0, .75, 0]] },
+  board: { act: 'read', clip: 'idle', secs: [3, 8], seats: [[0, .9, 0]] }, bin: { act: 'throw', clip: 'fist', secs: [1, 2], seats: [[0, .75, 0]] }, bike: { act: 'bike', clip: 'idle', secs: [4, 9], seats: [[.6, 0, 'in']] },
+};
+/** Where a seat of a thing is on the street, and which way one faces there. */
+export function seatOf(prop, n) {
+  const S = SPOTS[prop.kind], [a, b, turn] = S.seats[n], c = Math.cos(prop.yaw), s = Math.sin(prop.yaw), x = prop.x + a * c + b * s, y = prop.s - a * s + b * c;
+  return { x, s: y, yaw: turn === 'in' ? Math.atan2(prop.x - x, prop.s - y) : prop.yaw + PI + turn };
+}
+/** All things of a city that somebody can do something with, found by where they are. */
+export class Things {
+  constructor(props) { this.map = new Map; for (const p of props) if (SPOTS[p.kind]) { const k = `${Math.floor(p.x / 10)},${Math.floor(p.s / 10)}`; (this.map.get(k) || this.map.set(k, []).get(k)).push(p); } this.taken = new Set; }
+  /** A free seat within `r` metres, or null. */
+  near(x, s, r, R) {
+    const out = [], a = Math.floor(x / 10), b = Math.floor(s / 10);
+    for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const p of this.map.get(`${i},${j}`) || []) if (!p.fly && Math.hypot(p.x - x, p.s - s) < r) for (let n = 0; n < SPOTS[p.kind].seats.length; n++) if (!this.taken.has(p) || !p.sat?.[n]) out.push([p, n]);
+    return out.length ? out[Math.floor(R() * out.length)] : null;
+  }
+  take(p, n) { (p.sat || (p.sat = []))[n] = true; this.taken.add(p); }
+  free(p, n) { if (p.sat) { p.sat[n] = false; if (!p.sat.some(Boolean)) this.taken.delete(p); } }
+}
+/** How many of the usual pedestrians are out, and how many of those carry an umbrella. All from 0 to 1, wind from 0 to about 3. */
+export function outNow({ night = 0, rain = 0, snow = 0, wind = 0 }) {
+  const storm = Math.min(1, Math.max(0, wind - 1.2));
+  return { share: Math.max(.2, (1 - .32 * night) * (1 - .3 * rain) * (1 - .2 * snow) * (1 - .6 * storm)), umbrellas: rain > .15 ? .72 * (1 - storm) : 0, jog: 1 + rain * .5 };
+}

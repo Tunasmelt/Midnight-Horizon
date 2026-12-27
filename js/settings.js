@@ -14,7 +14,7 @@ import { LEVELS } from './samples.js';
 export const PAGES = {
   drive: { name: 'Driving', keys: ['preset', 'steerHelp', 'curveHelp', 'assist', 'cruise', 'mine', 'setups'] },
   controls: { name: 'Controls', keys: ['keys', 'dead', 'stick', 'rumble', 'look', 'touch', 'touchChosen', 'pedals', 'wide'] },
-  world: { name: 'World', keys: ['place', 'hour', 'weather', 'lanes', 'traffic', 'damage', 'cars', 'cityHour', 'cityWeather', 'police', 'side'] },
+  world: { name: 'World', keys: ['place', 'hour', 'weather', 'lanes', 'traffic', 'damage', 'cars', 'cityHour', 'cityWeather', 'police', 'people', 'side'] },
   picture: { name: 'Picture', keys: ['light', 'style', 'quality', 'fps', 'tech', 'shake', 'hud', 'hudSize', 'gauge', 'unit'] },
   sound: { name: 'Sound', keys: ['vol', 'radio', 'engineVol', 'roadVol', 'fxVol'] },
 };
@@ -22,7 +22,7 @@ export const PAGES = {
 export const PINS = {
   preset: 'Driving preset', steerHelp: 'Steering help', assist: 'Lane assist', cruise: 'Hold speed', curveHelp: 'Curve help', setups: 'Car setup',
   keys: 'Key layout', look: 'Look speed', rumble: 'Vibration', touch: 'Steer by touch', pedals: 'Pedals', dead: 'Dead zone', stick: 'Stick curve', wide: 'Full screen on a phone',
-  place: 'Place', hour: 'Hour', weather: 'Weather', traffic: 'Traffic', damage: 'Damage', cityWeather: 'Weather in Downtown', cityHour: 'Time in Downtown', lanes: 'Road width', police: 'Police', side: 'Your side', cars: 'Cars',
+  place: 'Place', hour: 'Hour', weather: 'Weather', traffic: 'Traffic', damage: 'Damage', cityWeather: 'Weather in Downtown', cityHour: 'Time in Downtown', lanes: 'Road width', police: 'Police', people: 'People in Downtown', side: 'Your side', cars: 'Cars',
   light: 'Light mix', quality: 'Graphics mode', fps: 'Frame rate', style: 'Art style', hud: 'HUD', unit: 'Speed in', tech: 'Effects', shake: 'Camera shake', hudSize: 'HUD size', gauge: 'Dials',
   vol: 'Volume', engineVol: 'Engine volume', roadVol: 'Road volume', fxVol: 'Effects volume', radio: 'Radio volume',
 };

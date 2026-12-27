@@ -1,5 +1,5 @@
 // Sky, sun, haze and weather. Photographic skies; the haze is sampled from the same picture so the horizon always matches.
-import * as THREE from 'three';import {G,SKY_GLSL,tex,lerp,clamp,damp,sstep,rng} from './core.js';import {skyOf,drift,moonOn,moonlight,stars,ahead,drawn} from './skyline.js';
+import * as THREE from 'three';import {G,SKY_GLSL,tex,lerp,clamp,damp,sstep,rng} from './core.js';import {LightClock} from './city/view.js';import {skyOf,drift,moonOn,moonlight,stars,ahead,drawn} from './skyline.js';
 // u = where the sun sits in the photo; az/el = where we want it in the world (degrees, 0 = dead ahead)
 export const SKIES={
  day:{t:'day',u:.593,az:58,el:44,exp:1.7,tint:[1,1,1.04],sun:[1,.95,.86],int:3.3,night:0,env:1.1},
@@ -59,13 +59,15 @@ vec3 layers(vec3 d,vec3 c,float clear){
  if(uSquall.x>.01){float w=smoothstep(.95,.25,abs(d.x)+.25*fb(vec2(d.x*.3,uTime*.002)))*step(d.z,0.);float fall=.75+.25*texture2D(uNoise,vec2(d.x*1.7+d.y*.35,d.y*.12+uTime*.012)).r;c=mix(c,amb*mix(vec3(.42,.46,.55),mix(vec3(.95),vec3(1.05,.68,.42),step(1.5,uSquall.y)),step(.5,uSquall.y)),uSquall.x*w*fall*smoothstep(.42,.05,up)*.85);}
  return c;}`;
 export class Sky{
+ /** A number for the name of a sky. */
+ ids(k){return k?(this.looks_||(this.looks_=new Map)).get(k)??(this.looks_.set(k,this.looks_.size+1),this.looks_.size):0}
  constructor(scene,renderer){this.scene=scene;this.r=renderer;this.tx={};this.cur=null;this.mix=1;this.w={...WEATHER.clear};this.target=WEATHER.clear;this.wetNow=0;this.snowNow=0;this.flash=0;this.nextBolt=6;this.onThunder=null;this.R=rng(5);
   this.L={uCl:{value:new THREE.Vector4(0,0,1,0)},uDrift:{value:new THREE.Vector4(.1,.3,.6,.2)},uMoon:{value:new THREE.Vector4(0,.4,-.9,.02)},uMoonB:{value:new THREE.Vector4(Math.PI,.5,0,0)},uSkyX:{value:new THREE.Vector4},uGlowC:{value:new THREE.Vector3},uSquall:{value:new THREE.Vector3},uFine:{value:1}};this.at=[.1,.3,.6,.2];this.place='town';this.looks=new Map;
-  const mat=new THREE.ShaderMaterial({uniforms:{...G,...this.L},side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 vD;uniform float uFlip;void main(){vD=position;vec4 p=viewMatrix*vec4(vec3(position.x,position.y*uFlip,position.z)*2000.+cameraPosition,1.);gl_Position=projectionMatrix*p;gl_Position.z=gl_Position.w*.99999;}',
+  const mat=new THREE.ShaderMaterial({uniforms:{...G,...this.L},side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 vD;uniform float uFlip;void main(){vD=position;vec4 p=viewMatrix*vec4(vec3(position.x,position.y*uFlip,position.z)*2000.+cameraPosition,1.);gl_Position=projectionMatrix*p;gl_Position.z=gl_Position.w*.9999995;}',
    fragmentShader:`${SKY_GLSL}varying vec3 vD;uniform float uNight,uTime,uHaloK,uDiscK;uniform sampler2D uNoise;${LAYERS}void main(){vec3 d=normalize(vD);float clear=1.-clamp(uFog.x*260.,0.,1.);vec3 c=layers(d,skyAt(d,0.),clear);float h=smoothstep(.0,clamp(.05+uFog.x*110.+uFog.y*2.,.05,.9),d.y);c=mix(hazeCol(d),c,h);
     float g=max(dot(d,uSunDir),0.);float hid=1.-.8*smoothstep(.75,1.,uNight);c+=hid*uSunCol*(pow(g,2600.)*20.*uDiscK+(pow(g,220.)*.8+pow(g,18.)*.10)*uHaloK)*clear*step(-.02,d.y);
     gl_FragColor=vec4(c,1.);}`});
-  this.dome=new THREE.Mesh(new THREE.SphereGeometry(1,48,32),mat);this.dome.frustumCulled=false;this.dome.renderOrder=-10;scene.add(this.dome);
+  this.dome=new THREE.Mesh(new THREE.SphereGeometry(1,48,32),mat);this.dome.frustumCulled=false;/* Last: whatever stands in front of it has not to be painted twice. */this.dome.renderOrder=8;scene.add(this.dome);
   this.sun=new THREE.DirectionalLight(0xffffff,2);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);const c=this.sun.shadow.camera;c.left=-62;c.right=62;c.top=62;c.bottom=-62;c.near=1;c.far=420;this.sun.shadow.bias=-.0006;this.sun.shadow.normalBias=.06;scene.add(this.sun,this.sun.target);
   this.hemi=new THREE.HemisphereLight(0xffffff,0x444444,.2);scene.add(this.hemi);
   this.pm=new THREE.PMREMGenerator(renderer);this.envScene=new THREE.Scene;const em=new THREE.ShaderMaterial({uniforms:{...G,uGround:this.uGround={value:V3([.1,.1,.1])}},side:THREE.BackSide,vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*viewMatrix*vec4(position*50.,1.);}',fragmentShader:`${SKY_GLSL}varying vec3 vD;uniform vec3 uGround;uniform float uNight;void main(){vec3 d=normalize(vD);vec3 c=d.y>0.?mix(hazeCol(d),skyAt(d,1.5),smoothstep(0.,.25,d.y)):mix(hazeCol(d),uGround,smoothstep(0.,-.12,d.y));float g=max(dot(d,uSunDir),0.);c+=uSunCol*pow(g,320.)*4.;c+=uNight*vec3(1.,.55,.25)*.35*smoothstep(.06,.0,abs(abs(d.x)-.55)*step(.2,d.y))*step(abs(fract(d.z*4.)-.5),.2);gl_FragColor=vec4(c,1.);}`});this.envScene.add(new THREE.Mesh(new THREE.SphereGeometry(1,32,24),em));this.envT=9;
@@ -97,7 +99,7 @@ export class Sky{
   G.uFog.value.set(w.fog*(1+2.2*G.uTown.value*Math.min(1,w.fog/.0034)),w.mist,0,0);G.uWet.value=this.wetNow;G.uSnow.value=this.snowNow;G.uRain.value=inTun?0:w.rain;
   const lamps=clamp((G.uNight.value-.22)*2.2+Math.max(0,w.fog-.0018)*300);G.uLampOn.value=damp(G.uLampOn.value,lamps,1.5,dt);
   const d=G.uSunDir.value;this.sun.color.setRGB(...sc);this.sun.intensity=int*(inTun?.02:1)*(1-.45*(w.gale||0))+this.flash*2;const tg=this.sun.target.position;const texel=124/this.sun.shadow.mapSize.x*4;car.free?tg.set(Math.round((car.lat+Math.sin(car.yaw)*26)/texel)*texel,0,Math.round((-Math.cos(car.yaw)*26+car.s)/texel)*texel-car.s):tg.set(Math.round(car.lat/texel)*texel,0,-30);this.sun.position.copy(tg).addScaledVector(d,190);this.hemi.intensity=.05+.07*clamp((this.night-.75)*4)*this.glowing+.25*G.uFlash.value;
-  this.envT+=dt;if(this.envT>((this.time>0||Math.abs(w.cloud-t.cloud)>.05)?1.1:8)){this.envT=0;this.bakeEnv(L('env')*dark)}
+  this.envT+=dt;if(this.envT>.5){const now=this.envT>=9;this.envT=0;this.bakeEnv(L('env')*dark,now)}
   const spd=car.vWorld||0;this.pU.uKind.value=w.snow>w.rain?1:0;const snow=this.pU.uKind.value;const fall=snow?-1.7:-10.5,vz=spd*(snow?.75:1);const hy=car.free?car.yaw:0;this.pU.uFore.value.set(Math.sin(hy),-Math.cos(hy));const push=w.wind*(snow?3.5:4)*(this.gust?Math.sign(this.gust)*(.8+1.5*Math.abs(this.gust)):1);this.lean=damp(this.lean??push,push,2.5,dt);this.pU.uVel.value.set(this.lean-Math.sin(hy)*vz,fall,Math.cos(hy)*vz);const o=this.pU.uOff.value;o.addScaledVector(this.pU.uVel.value,dt);o.x%=3400;o.y%=1700;o.z%=4600;this.pU.uAmt.value=inTun?0:Math.max(w.rain,w.snow);this.rain.visible=this.pU.uAmt.value>.01&&this.on!==false;
   const a=.14+.62*(1-G.uNight.value)+G.uLampOn.value*.12+this.flash*.6;this.pU.uLight.value.setRGB?0:this.pU.uLight.value.set(a*.95,a,a*1.08)}
  /** Clouds, moon and stars for this moment. */
@@ -112,8 +114,8 @@ export class Sky{
  }
  /** Tells what weather waits further down the road: metres to it, and its name. */
  expect(s,id){const W=id&&WEATHER[id];this.coming=W&&s<2600?{s,amount:Math.max(W.rain,W.snow,W.dust?.8:0),kind:W.dust?2:W.snow?1:0}:null}
- bakeEnv(mul){const n=G.uNight.value,c=this.sun.color,i=this.sun.intensity;
+ bakeEnv(mul,jump){const n=G.uNight.value,c=this.sun.color,i=this.sun.intensity;
   // the light on cars and glass only needs working out again when the sky has changed
-  const sky=[this.cur,this.from,this.mix.toFixed(2),n.toFixed(2),i.toFixed(1),mul.toFixed(2),G.uFog.value.x.toFixed(4)].join();if(sky===this.baked)return;this.baked=sky;
-  this.uGround.value.set(.09,.085,.08).multiplyScalar(.25+i*.6);const rt=this.pm.fromScene(this.envScene,.02,.1,100);if(this.envRT)this.envRT.dispose();this.envRT=rt;this.scene.environment=rt.texture;this.scene.environmentIntensity=mul;this.envTex=rt.texture;this.envMul=mul;this.onEnv&&this.onEnv(rt.texture,mul)}
+  const hue=G.uFogTint.value,d=G.uSunDir.value,v=[n*2,i,mul*2,G.uFog.value.x*160,c.r*2,c.g*2,c.b*2,hue.x*1.5,d.x,d.y*2,d.z,this.mix<1?this.mix*1.2:0,this.ids(this.cur)+this.ids(this.from)*40];if(this.baked===null)this.clock=new LightClock;this.baked=1;if(!(this.clock||(this.clock=new LightClock)).due(performance.now()/1000,v,jump))return;
+  this.uGround.value.set(.09,.085,.08).multiplyScalar(.25+i*.6);const rt=this.pm.fromScene(this.envScene,.02,.1,100,{size:this.small?128:256});if(this.envRT)this.envRT.dispose();this.envRT=rt;this.scene.environment=rt.texture;this.scene.environmentIntensity=mul;this.envTex=rt.texture;this.envMul=mul;this.onEnv&&this.onEnv(rt.texture,mul)}
 }

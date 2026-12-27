@@ -35,22 +35,26 @@ The owner wants drivers who lose their temper and calm down again, people who do
 - none
 
 ## Paths
-- js/city/temper.js (planned)
-- js/city/life.js (planned)
-- js/city/poses.js (planned)
+- js/city/temper.js
+- js/city/living.js
+- js/city/birds.js
+- js/harm.js
+- js/car.js
+- js/main.js
+- js/city/life.js
+- js/city/poses.js
 - js/city/people.js
 - js/city/crowd.js
 - js/city/streets.js
 - js/city/town.js
 - js/city/bits.js
 - js/city/race.js
-- js/city/flock.js (planned)
+- js/city/flock.js
 - js/traffic.js
 - js/audio.js
 - js/settings.js
-- js/glass.js
 - index.html
-- tests/acceptance/feat-054-living-city.test.js (planned)
+- tests/acceptance/feat-054-living-city.test.js
 
 ## Open questions
 - none

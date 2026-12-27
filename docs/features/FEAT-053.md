@@ -23,15 +23,18 @@ The owner finds Downtown very laggy even at 30 frames a second, in any weather a
 - none
 
 ## Paths
-- js/city/view.js (planned)
+- js/city/view.js
 - js/city/crowd.js
 - js/city/scene.js
 - js/city/town.js
 - js/sky.js
+- js/quality.js
+- js/city/poses.js
+- js/cockpit.js
 - js/world.js
 - js/main.js
 - js/traffic.js
-- tests/acceptance/feat-053-no-stutter.test.js (planned)
+- tests/acceptance/feat-053-no-stutter.test.js
 
 ## Open questions
 - none
