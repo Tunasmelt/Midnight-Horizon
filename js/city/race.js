@@ -6,6 +6,7 @@ export const EVENTS = {
   checkpoint: { name: 'Checkpoint', line: 'Reach every gate in any order, then the finish. Five rivals want to be first.', room: 'Reach every gate in any order, then the finish.' },
   circuit: { name: 'Circuit', line: 'Three laps round the same gates against five rivals.', room: 'Three laps round the same gates.' },
 };
+export const CHOICES = { cityHour: { name: "", list: {} }, cityWeather: { name: "", list: {} } };
 /** Where the game is hosted. Rooms need its server. */
 export const LIVE = 'midnight-express-one.vercel.app';
 export const COURSES = {
