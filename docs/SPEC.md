@@ -115,6 +115,7 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-026 Heavier crashes, everywhere (see docs/features/FEAT-026.md)
 - FEAT-027 More cars, some of them earned (see docs/features/FEAT-027.md)
 - FEAT-028 More music, and your own (see docs/features/FEAT-028.md)
+- FEAT-029 Downtown has a street floor (see docs/features/FEAT-029.md)
 
 ## Non-goals
 - Losing points or progress for a collision. Damage can be switched off (ADR-018, ADR-021)
