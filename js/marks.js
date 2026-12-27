@@ -4,6 +4,9 @@ import { G, ROAD, BEND_GLSL } from './core.js';
 
 const QUADS = 1500, STEP = 0.3, LIFE = 45;
 
+/** How fast snow fills a track, against the clock: hardly at all under a clear sky, twice as fast in a heavy fall. fall: 0 to 1. */
+export const filling = fall => 0.2 + 1.9 * Math.min(1, Math.max(0, fall));
+
 export class Marks {
   constructor(scene) {
     const g = new THREE.BufferGeometry(), index = [];
@@ -13,12 +16,14 @@ export class Marks {
     for (const a of [this.pos, this.info]) a.setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < QUADS; i++) index.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2);
     g.setAttribute('position', this.pos); g.setAttribute('info', this.info); g.setIndex(index);
-    this.own = { uNow: { value: 0 }, uInk: { value: new THREE.Vector3(0.012, 0.012, 0.014) }, uSnowInk: { value: new THREE.Vector3(0.07, 0.075, 0.085) } };
+    this.own = { uNow: { value: 0 }, uFill: { value: 0 }, uInk: { value: new THREE.Vector3(0.012, 0.012, 0.014) }, uSnowInk: { value: new THREE.Vector3(0.07, 0.075, 0.085) } };
     // The road is bent in the shader, so the marks have to bend with it, point by point.
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       uniforms: { ...G, ...this.own }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      vertexShader: `${BEND_GLSL}attribute vec3 info;varying vec3 vI;varying float vD;uniform float uNow;void main(){vec4 p=modelMatrix*vec4(position,1.);vD=length(p.xz);p.xy+=bendOff(-p.z);vI=info;gl_Position=projectionMatrix*viewMatrix*p;gl_Position.z-=.0003*gl_Position.w;}`,
-      fragmentShader: `varying vec3 vI;varying float vD;uniform float uNow;uniform vec3 uInk,uSnowInk;void main(){float a=abs(vI.y)*smoothstep(1.,.55,abs(vI.x))*(.82+.18*sin(vI.x*19.))*smoothstep(${LIFE}.,${LIFE - 14}.,uNow-vI.z)*smoothstep(260.,120.,vD);if(a<.004)discard;gl_FragColor=vec4(vI.y<0.?uSnowInk:uInk,a*.62);}`,
+      vertexShader: `${BEND_GLSL}attribute vec3 info;varying vec3 vI;varying float vD;varying vec2 vG;uniform float uNow,uFill;varying float vAge;void main(){vG=position.xz;vAge=info.y<0.?uFill-info.z:uNow-info.z;vec4 p=modelMatrix*vec4(position,1.);vD=length(p.xz);p.xy+=bendOff(-p.z);vI=info;gl_Position=projectionMatrix*viewMatrix*p;gl_Position.z-=.0003*gl_Position.w;}`,
+      fragmentShader: `varying vec3 vI;varying float vD;varying vec2 vG;varying float vAge;uniform vec3 uInk,uSnowInk;uniform float uNight;void main(){float a=abs(vI.y)*smoothstep(1.,.55,abs(vI.x))*(.82+.18*sin(vI.x*19.))*smoothstep(${LIFE}.,${LIFE - 14}.,vAge)*smoothstep(260.,120.,vD);if(a<.004)discard;if(vI.y>0.){gl_FragColor=vec4(uInk,a*.62);return;}
+        // In snow the tyre presses a groove: tread at the bottom, and a pushed-up edge on both sides that catches the light.
+        float e=abs(vI.x),bars=smoothstep(-.25,.35,sin((vG.x+vG.y)*31.+e*5.))*smoothstep(60.,14.,vD),rim=smoothstep(.62,.8,e)*smoothstep(1.,.86,e);vec3 c=mix(uSnowInk*(1.6+2.2*bars),vec3(.6,.65,.74)*(vI.x>0.?1.1:.8),rim);gl_FragColor=vec4(c*(1.-.72*uNight),max(a*(.72-.22*bars),rim*abs(vI.y)*.26*smoothstep(${LIFE}.,${LIFE - 14}.,vAge)*smoothstep(140.,60.,vD)));}`,
     }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; this.mesh.visible = false;
     scene.add(this.mesh);
@@ -26,6 +31,9 @@ export class Marks {
     this.whole = true; this.mesh.onAfterRender = () => { this.whole = false; };
     this.next = 0; this.last = {}; this.from = 0; this.until = 0;
   }
+
+  /** How much is left of a snow track laid at a moment of the filling clock, 0 to 1. */
+  left(at) { return Math.min(1, Math.max(0, (LIFE - (this.own.uFill.value - at)) / 14)); }
 
   /** A clean road, for a new drive. */
   clear() { this.wipe(0); this.mesh.visible = false; }
@@ -41,8 +49,8 @@ export class Marks {
   shift(s) { const P = this.pos.array, by = s - this.from; for (let i = 2; i < P.length; i += 3) P[i] += by; this.from = s; this.sendAll(); }
 
   /** Where the tyres are now. wheels: { FL: { s, x, a, w }, ... }, with `a` the strength of the mark and `w` its width. */
-  update(dt, s, wheels, snow) {
-    const now = this.own.uNow.value += dt;
+  update(dt, s, wheels, snow, fall = 0.42) {
+    const now = this.own.uNow.value += dt; this.own.uFill.value += dt * filling(fall);
     const gone = this.until && this.until < now;
     const far = Math.abs(s - this.from);
     if (gone || !this.until && far > 400) this.wipe(s);
@@ -67,9 +75,9 @@ export class Marks {
     across.forEach(([p, nx, ns], e) => [-1, 1].forEach((q, c) => {
       const o = (i * 4 + e * 2 + c) * 3;
       P[o] = p.x + nx * w * q; P[o + 1] = y; P[o + 2] = -(p.s + ns * w * q - this.from);
-      I[o] = q; I[o + 1] = p.a * kind; I[o + 2] = now;
+      I[o] = q; I[o + 1] = p.a * kind; I[o + 2] = kind < 0 ? this.own.uFill.value : now;
     }));
     for (const a of [this.pos, this.info]) { if (!this.whole) a.addUpdateRange(i * 12, 12); a.needsUpdate = true; }
-    this.until = now + LIFE;
+    this.until = Math.max(this.until, now + (kind < 0 ? LIFE / filling(0) : LIFE));
   }
 }

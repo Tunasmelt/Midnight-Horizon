@@ -43,15 +43,17 @@ export class Streets {
     c.then = this.next(road); this.put(c); return c;
   }
   /** Keeps about `want` cars around a spot: none closer than `clear` when they appear, none further than `far`. */
-  fill(x, s, want, { clear = 75, far = 230, parked = 0 } = {}) {
-    this.cars = this.cars.filter(c => c.keep || Math.hypot(c.x - x, c.s - s) < far + 25 && !(c.wait > 14 && Math.hypot(c.x - x, c.s - s) > 60));
-    let moving = 0, still = 0; for (const c of this.cars) if (!c.keep) c.parked ? still++ : moving++;
-    if (moving > want) { const far1 = this.cars.filter(c => !c.keep && !c.parked).sort((a, b) => Math.hypot(b.x - x, b.s - s) - Math.hypot(a.x - x, a.s - s)), out = new Set(far1.slice(0, Math.ceil((moving - want) * (want ? .34 : 1)))); this.cars = this.cars.filter(c => !out.has(c)); moving -= out.size; }
+  fill(x, s, want, { clear = 75, far = 230, parked = 0, friends = [], others = [] } = {}) {
+    // A car near a friend stays, even when this player has driven off: the friend is looking at it.
+    const seen = c => friends.some(f => Math.hypot(c.x - f.x, c.s - f.s) < 165); this.others = others;
+    this.cars = this.cars.filter(c => c.keep || (Math.hypot(c.x - x, c.s - s) < far + 25 || seen(c)) && !(c.wait > 14 && Math.hypot(c.x - x, c.s - s) > 60));
+    let moving = 0, still = 0; for (const c of this.cars) if (!c.keep && Math.hypot(c.x - x, c.s - s) < far + 25) c.parked ? still++ : moving++;
+    if (moving > want) { const far1 = this.cars.filter(c => !c.keep && !c.parked && !(friends.length && seen(c))).sort((a, b) => Math.hypot(b.x - x, b.s - s) - Math.hypot(a.x - x, a.s - s)), out = new Set(far1.slice(0, Math.ceil((moving - want) * (want ? .34 : 1)))); this.cars = this.cars.filter(c => !out.has(c)); moving -= out.size; }
     for (let tries = 0; moving < want && tries < 24; tries++) {
       const a = [Math.floor(this.R() * (N + 1)), Math.floor(this.R() * (N + 1))], list = neighbours(a); if (!list.length) continue;
       const mx = a[0] * BLOCK, ms = a[1] * BLOCK; if (Math.hypot(mx - x, ms - s) > far + 40) continue;
       const c = this.make(a, list[Math.floor(this.R() * list.length)], this.R() * 70), d = Math.hypot(c.x - x, c.s - s);
-      if (d < clear || d > far || this.crowded(c, 3)) continue;
+      if (d < clear || d > far || this.crowded(c, 3) || friends.some(f => Math.hypot(c.x - f.x, c.s - f.s) < Math.min(60, clear))) continue;
       this.cars.push(c); moving++;
     }
     for (let tries = 0; still < parked && tries < 16; tries++) {
@@ -63,7 +65,7 @@ export class Streets {
       this.cars.push(c); still++;
     }
   }
-  crowded(c, room) { return this.cars.some(q => q !== c && Math.hypot(q.x - c.x, q.s - c.s) < (q.T.ln + c.T.ln) / 2 + room); }
+  crowded(c, room) { return [...this.cars, ...(this.others || [])].some(q => q !== c && Math.hypot(q.x - c.x, q.s - c.s) < (q.T.ln + c.T.ln) / 2 + room); }
   put(c) { const [x, s] = c.road.at(c.t); c.x = x + c.ox; c.s = s + c.os; c.yaw = c.road.yaw(c.t) + c.spin; c.y = Math.max(0, ground(c.x, c.s)); }
 
   /** others: anything else on the road, { x, s, yaw, v, len, wid }. */
@@ -131,7 +133,7 @@ export class Streets {
   clear(c) {
     const b = c.road.b, y = c.road.yaw(), mine = angle(c.then.yaw() - y), x0 = b[0] * BLOCK, s0 = b[1] * BLOCK;
     for (const q of this.cars) {
-      if (q === c || q.keep || q.parked || Math.abs(q.x - x0) > 45 || Math.abs(q.s - s0) > 45) continue;
+      if (q === c || q.keep || q.parked || q.hurt?.dead || Math.abs(q.x - x0) > 45 || Math.abs(q.s - s0) > 45) continue;
       const from = q.from ?? q.road.yaw(), facing = Math.cos(from - y);
       if (q.road.kind === 'junction' && q.road.b === q.fromB && q.road.b[0] === b[0] && q.road.b[1] === b[1]) { if (facing > .5) continue; if (facing < -.5 && !mine && !q.road.turn) continue; return false; }
       if (mine < -.5 && q.road.kind === 'road' && q.road.b[0] === b[0] && q.road.b[1] === b[1] && facing < -.5 && q.v > 2 && q.road.len - q.t < 8 + q.v * 2.2) return false;
@@ -142,8 +144,8 @@ export class Streets {
   ahead(c, others) {
     let d = 1e9, v = 0, dead = false; const f = [Math.sin(c.yaw), Math.cos(c.yaw)];
     const see = (x, s, yaw, qv, len, wid, polite, broken) => { const dx = x - c.x, ds = s - c.s, along = dx * f[0] + ds * f[1]; if (along < .5 || along > 60) return; const side = Math.abs(dx * f[1] - ds * f[0]), face = Math.cos(yaw - c.yaw), across = Math.abs(Math.sin(yaw - c.yaw)); if (side > (c.T.wd + wid) / 2 + .25 + across * len * .35) return; if (face < -.6 && !polite) return; const g = along - (c.T.ln + len * Math.abs(face) + wid * across) / 2; if (g < d) { d = Math.max(.1, g); v = Math.max(0, qv * face); dead = !!broken; } };
-    for (const q of this.cars) if (q !== c && Math.abs(q.x - c.x) < 62 && Math.abs(q.s - c.s) < 62) see(q.x, q.s, q.yaw, q.v, q.T.ln, q.T.wd, !!q.hurt?.dead, q.hurt?.dead || q.shock > 0);
-    for (const q of others) see(q.x, q.s, q.yaw, q.v, q.len, q.wid, true);
+    for (const q of this.cars) if (q !== c && Math.abs(q.x - c.x) < 62 && Math.abs(q.s - c.s) < 62) see(q.x, q.s, q.yaw, q.v, q.T.ln, q.T.wd, !!q.hurt?.dead, q.hurt?.dead || q.parked || q.shock > 0);
+    for (const q of others) see(q.x, q.s, q.yaw, q.v, q.len, q.wid, true, q.hurt?.dead);
     return { d, v, dead };
   }
 }
