@@ -91,3 +91,6 @@ Radio tracks by artists on ccMixter (https://ccmixter.org), used under CC BY 3.0
 | ridge-4.mp3 | Drive | Alex Beroza | Drive (Original RumbleStep Mix) by cdk | https://ccmixter.org/files/AlexBeroza/43098 |
 | ridge-5.mp3 | Hanging Eleven | Kara Square | Attack of the Aguaviva by Blue_Wave_Theory | https://ccmixter.org/files/mindmapthat/54335 |
 | ridge-6.mp3 | Down in Your Heart | Alex Beroza | Hope Is (Like A River) by spinningmerkaba | https://ccmixter.org/files/AlexBeroza/28088 |
+
+## Fonts
+Overpass by The Overpass Project Authors and Silkscreen by The Silkscreen Project Authors, SIL Open Font License 1.1. The licences are in `assets/fonts`.

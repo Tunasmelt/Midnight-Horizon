@@ -42,3 +42,5 @@ Append-only, newest last, with IDs.
 - 2026-12-27: FEAT-014. Three landmarks per place, moving things beside the road, and roadside parts of each place's own. Snow fills tyre tracks.
 - 2026-12-27: FEAT-029. Downtown buildings have a street floor with shops, doors and shutters.
 - 2026-12-27: FEAT-023 (Cops and Robbers) is written but switched off: it needs `reopen-red FEAT-018`, the owner's call.
+- 2026-12-27: FEAT-030. The menu opens after 2.9 MB instead of 7 to 8 MB. First visit on a 9 Mb/s phone line: 14.5 to 7.9 s; later visits 6.8 to 4.0 s, measured in Chrome without a graphics card. Files stay on the device by content (ADR-023), the two fonts ship with the game (SEC-05), lighter graphics modes draw fewer points and are made up to size in one pass (ADR-024).
+- 2026-12-27: FEAT-031. The player's car survives ordinary crashes and gathers itself after six quiet seconds; a traffic car goes in one good hit (ADR-025). The same random drives wrecked the player's car 5 times before and not once after.
