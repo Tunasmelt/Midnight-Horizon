@@ -26,10 +26,10 @@ Evidence: **unit** = `npm test`, **game** = `npm run test:game`, **eyes** = chec
 | PROD-01 | Collisions never take points away; they only cost speed | game |
 | PROD-02 | Barriers and other cars are solid, and nothing overlaps | game |
 | PROD-03 | 18 lanes in total, adjustable from 4 to 18 | unit, game |
-| PROD-04 | 8 drivable cars and 12 traffic types, from authored 3D models | unit, eyes |
+| PROD-04 | 17 drivable cars and 23 traffic types, from authored 3D models | unit, eyes |
 | PROD-05 | Working interior: dials, live mirrors, wipers, climate, radio, lights | eyes |
 | PROD-06 | Three dial styles, in km/h or mph | eyes |
-| PROD-07 | Five radio stations with recorded music, or the player's own file | unit |
+| PROD-07 | Eleven radio stations with 51 recorded tracks, or the player's own files, playlists and internet radio | unit |
 | PROD-08 | Three modes, each with its own default view: Journey (driver's seat), Sunset Run (low chase), Drift Off (film cameras, drives itself) | game, eyes |
 | PROD-09 | Six places: Neon Quarter, Harbour Works, Red Mesa, Saltline Coast, Whitepass, Amberwood | unit, game |
 | PROD-10 | Ten weather types and five times of day, with visible effect on grip and glass | game |

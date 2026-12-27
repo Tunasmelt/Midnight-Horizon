@@ -1,11 +1,19 @@
 // The events in the city and who is winning. Pure numbers.
 import { BLOCK } from './map.js';
 export const EVENTS = {
-  cruise: { name: 'Cruise', line: 'The whole city, no clock. Jump the broken bridge, or just look around.' },
-  blitz: { name: 'Blitz', line: 'Three gates and a finish, in order, before the clock runs out.' },
-  checkpoint: { name: 'Checkpoint', line: 'Reach every gate in any order, then the finish. Five rivals want to be first.' },
-  circuit: { name: 'Circuit', line: 'Three laps round the same gates against five rivals.' },
+  cruise: { name: 'Cruise', line: 'The whole city, no clock. Jump the broken bridge, or just look around.', room: 'The whole city, together. No clock and nobody wins.' },
+  blitz: { name: 'Blitz', line: 'Three gates and a finish, in order, before the clock runs out.', room: 'The same gates in the same order. Beat the clock, and each other.' },
+  checkpoint: { name: 'Checkpoint', line: 'Reach every gate in any order, then the finish. Five rivals want to be first.', room: 'Reach every gate in any order, then the finish.' },
+  circuit: { name: 'Circuit', line: 'Three laps round the same gates against five rivals.', room: 'Three laps round the same gates.' },
 };
+/** What the player can choose for Downtown, apart from the event. */
+export const CHOICES = {
+  cars: { name: 'Cars', list: { earn: 'Earn them', all: 'All open' } },
+  cityHour: { name: 'Time', list: { auto: 'Usual', day: 'Day', golden: 'Sunset', night: 'Night' } }, cityWeather: { name: 'Weather', list: { auto: 'Usual', rain: 'Rain', fog: 'Fog', snow: 'Snow' } },
+  damage: { name: 'Damage', list: { full: 'Until it’s wrecked', looks: 'Dents only', off: 'Off' } }, police: { name: 'Police', list: { on: 'On patrol', off: 'Off' } },
+};
+/** Where the game is hosted. Rooms need its server. */
+export const LIVE = 'midnight-express-one.vercel.app';
 export const COURSES = {
   blitz: [
     { name: 'Market run', start: [1, 1], gates: [[4, 2], [8, 3], [9, 1], [8, 0]], time: 100 }, { name: 'Over the water', start: [2, 2], gates: [[3, 4], [5, 6], [8, 7], [10, 5]], time: 105 },
@@ -43,7 +51,7 @@ export class Race {
   step(dt, places) {
     const news = [];
     if (this.kind === 'cruise' || this.over) return news;
-    if (this.wait > 0) { this.wait -= dt; const now = Math.max(0, Math.ceil(this.wait)); if (now !== this.said && (this.said = now) < COUNT + 1) news.push(now > 0 ? { type: 'count', n: now } : { type: 'go' }); return news; }
+    if (this.wait > 0) { this.wait -= dt; const now = Math.max(0, Math.ceil(this.wait)); if (this.wait <= 0) { this.time = -this.wait; if (this.left !== null) this.left = Math.max(0, this.left + this.wait); } if (now !== this.said && (this.said = now) < COUNT + 1) news.push(now > 0 ? { type: 'count', n: now } : { type: 'go' }); return news; }
     this.time += dt;
     for (const { id, x, s } of places) {
       const r = this.racers.get(id); if (!r) continue; r.x = x; r.s = s;
@@ -57,6 +65,9 @@ export class Race {
     if (this.left !== null) { this.left = Math.max(0, this.left - dt); if (!this.left && [...this.racers.values()].some(r => r.at === null)) { this.over = true; news.push({ type: 'late' }); } }
     return news;
   }
+  /** What a friend in a room says about their own race. */
+  tell(id, { gate, n }) { const r = this.racers.get(id); if (!r || r.at !== null || !(gate >= 0 && gate < this.gates.length) || !(n > 0 && n <= this.goal)) return; if (this.kind === 'checkpoint') r.done.add(gate); else r.next = Math.max(r.next, n); }
+  end(id, at) { const r = this.racers.get(id); if (!r || r.at !== null || !this.gates.length || !(at > 0)) return 0; r.at = at; if (this.kind === 'checkpoint') this.gates.forEach((_, i) => r.done.add(i)); else r.next = this.goal; return this.rank().indexOf(r) + 1; }
   /** First to last: finished ones by time, then by gates taken, then by how near the next gate is. */
   rank() {
     const far = r => Math.min(...this.open(r.id).map(g => Math.hypot(r.x - this.gates[g].x, r.s - this.gates[g].s)), 1e6);
