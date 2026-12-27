@@ -126,6 +126,8 @@ function buildChunk(route,ci,seed){const R=rng((ci+50000)*7919^seed*104729),s0=c
  return o}
 const NCOL=R=>[[1,.12,.42],[.1,.8,1],[1,.5,.1],[.5,.2,1]][R()*4|0];
 
+/** Downtown, everything below this height is the street floor. high: above the ground, up: above the foot of this part of the building. The shader asks the same. */
+export const STREET=5.35;export const streetFloor=(town,high,up)=>town&&high<STREET&&up<STREET;
 /* ---------- World ---------- */
 export class World{
  async load(){const [gd,gn,rd,rn,fd,fe,tr,cd,cn,cr]=await Promise.all([texArray('ground_d.webp',8),texArray('ground_n.webp',8,false),tex('road_d.webp'),tex('road_n.webp',{srgb:false}),texArray('fac_d.webp',8),texArray('fac_e.webp',8),tex('trees.webp',{repeat:false}),tex('conc_d.webp'),tex('conc_n.webp',{srgb:false}),tex('corr_d.webp')]);
@@ -218,7 +220,19 @@ export class World{
     fpars:'uniform highp sampler2DArray uFD,uFE;flat varying vec4 vD;varying vec3 vL,vLN;vec3 bE;float bR;',
     color:`{float L=floor(vD.x+.5);float sz=L<.5?34.:L<1.5?100.:L<2.5?104.:L<3.5?52.:L<5.5?20.:L<6.5?21.:27.;vec2 uv=vec2(abs(vLN.x)>.5?vL.z:vL.x,vL.y)/sz;uv.x+=floor(vD.z*16.)/ (L<3.5?16.:6.);uv.y+=floor(vD.z*7.)*(L<3.5?.0:.1667);vec3 a=texture(uFD,vec3(uv,L)).rgb;vec3 e=texture(uFE,vec3(uv,L)).rgb;float base=mix(.55,1.,smoothstep(0.,9.,vL.y));
      float roof=step(.5,vLN.y);a=mix(a,vec3(.12),roof);e*=1.-roof;bE=e*e*vD.y*(uNight*2.1+.16*(1.-uNight));bR=mix(.75,.22,smoothstep(.16,.05,dot(a,vec3(.33)))*(1.-roof));
-     diffuseColor.rgb=a*vColor.rgb*base*(1.-.25*uWet);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),uSnow*roof);}`,rough:'roughnessFactor=bR;',emissive:'totalEmissiveRadiance+=bE;'}),1500,{data:1,depth:depthMat('ANCHOR'),cast:true}));
+     a*=vColor.rgb*base;
+     // Downtown has a street floor: shops with a door, a window and a name, now and then a shutter.
+     if(uTown>.5&&vSP.y<${STREET}&&vL.y<${STREET}&&roof<.5){float u=abs(vLN.x)>.5?vL.z:vL.x,i=floor(u/5.6),f=fract(u/5.6),y=vL.y,r=fract(sin(i*12.98+vD.z*91.7+floor(vLN.x+.5)*3.+floor(vLN.z+.5)*7.)*43758.5),q=fract(r*57.31),z=fract(r*913.7),px=fwidth(u)+.01;
+      vec3 fr=q<.35?vec3(.05,.055,.06):q<.65?vec3(.17,.085,.04):q<.85?vec3(.05,.11,.10):vec3(.33,.31,.28);vec3 ink=z<.2?vec3(.55,.06,.04):z<.4?vec3(.03,.20,.17):z<.6?vec3(.62,.36,.05):z<.8?vec3(.04,.08,.26):vec3(.45,.42,.36);bool lobby=L<3.5&&vD.z>.45;if(lobby){fr=mix(vec3(.10,.10,.11),vec3(.24,.23,.21),vD.z);ink=fr*1.25;r*=.85;q=.2;}
+      float n=texture2D(uNoise,vec2(u,y)/9.+vD.z).r;a=fr*(.7+.6*n);bE=vec3(0.);bR=.6;float x=(f-.5)*5.6;float bay=step(abs(x),2.35);
+      float pane=bay*step(.62,y)*step(y,3.3),door=bay*step(abs(x-(q<.5?1.5:-1.5)),.62)*step(.06,y)*step(y,2.75);
+      float bars=max(1.-smoothstep(.03,.03+px,abs(fract(x/1.175+.5)-.5)*1.175),1.-smoothstep(.03,.03+px,abs(y-2.55)));
+      float shut=step(.88,r);vec3 room=mix(vec3(1.,.70,.40),vec3(.78,.88,1.),step(.7,z))*(.35+.9*texture2D(uNoise,vec2(u*.31,y*.12+r)).r);float sh=step(y,2.3)*step(.4,fract(r*31.7))*(lobby?0.:1.);vec2 gd=vec2(floor(u*3.4),floor(y*1.7));float gr=fract(sin(dot(gd,vec2(12.9,78.2))+r*9.)*437.5);room*=mix(1.,(.3+.9*gr)*(.35+.65*step(.16,fract(y*1.7))),sh);room=mix(room,room*(.6+.8*vec3(gr,fract(gr*7.),fract(gr*13.))),sh*.7);room*=.65+.5*smoothstep(.6,3.1,y);
+      float glass=max(pane,door)*(1.-bars*(1.-door))*(1.-shut);if(shut>.5&&pane+door>.5){a=vec3(.20,.21,.22)*(.55+.45*smoothstep(.1,.5,abs(fract(y*5.)-.5)));}
+      if(glass>.5){float edge=door*(1.-smoothstep(.06,.06+px,.62-abs(x-(q<.5?1.5:-1.5))));a=mix(room*.13+.012,fr*.8,edge);bE=room*(1.-edge)*(uNight*.36+.035);bR=mix(.07,.6,edge);}
+      float band=step(3.5,y)*step(y,4.55);if(band>.5){a=ink*(.75+.4*n);float w=1.+1.2*z,ch=fract(u*2.6);float let=step(abs(x),w)*step(3.82,y)*step(y,4.24)*step(.2,ch)*step(ch,.86)*step(.26,fract(sin(floor(u*2.6)*7.13+floor((y-3.82)/.14)*(3.1+r))*437.5)+.18*step(ch,.36));if(lobby)let*=step(.8,z);a=mix(a,vec3(.8,.77,.68),let);bE=let*mix(vec3(1.,.8,.5),ink*2.4+.1,.4)*uNight*.8;}
+      if(y>4.75){a=mix(vec3(.36,.34,.31),vec3(.2,.19,.19),step(5.1,y))*(.75+.4*n);}a*=mix(.6,1.,smoothstep(0.,.9,y));}
+     diffuseColor.rgb=a*(1.-.25*uWet);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),uSnow*roof);}`,rough:'roughnessFactor=bR;',emissive:'totalEmissiveRadiance+=bE;'}),1500,{data:1,depth:depthMat('ANCHOR'),cast:true}));
   // generic kit part: concrete / steel / light strips
   add('kit',new Pool(boxGeo(),bend(new THREE.MeshStandardMaterial({roughness:.65}),'ANCHOR',{key:'kit',uniforms:{uCD:{value:this.cd}},vpars:'attribute vec4 iD;flat varying vec4 vD;varying vec3 vL;',vmain:'{vL=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vD=iD;}',fpars:'uniform sampler2D uCD;flat varying vec4 vD;varying vec3 vL;',
     color:'{vec3 k=vColor.rgb;if(vD.y>.5){vec3 a=texture2D(uCD,vec2(vL.x+vL.z,vL.y)/6.+vD.z).rgb;float n=texture2D(uNoise,vec2(vL.x+vL.z,vL.y)/50.+vD.z).r;k*=a*2.1*(.6+.7*n);k*=1.-.5*smoothstep(.55,.8,texture2D(uNoise,vec2((vL.x+vL.z)/7.,vL.y/90.)+vD.z).g);}diffuseColor.rgb=k*(1.-.25*uWet);}',
