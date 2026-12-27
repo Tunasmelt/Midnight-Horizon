@@ -1,7 +1,10 @@
 // A room as one player sees it: finds it, keeps it through a bad connection, and talks to the friends in it.
 // The socket, the links and the clock are handed in, so this works in a test as it does in the game.
 import { Friend, pack, pace } from './friend.js';
+import { Judge } from './judge.js';
 export const cleanCode = t => (typeof t === 'string' ? t : '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+/** The most messages a second that are read from one friend. */
+export const FLOOD = 160;
 const TRIES = 7, HOLD = 12000, EVENTS = ['cruise', 'blitz', 'checkpoint', 'circuit'], whole = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 /** Which messages from a friend are believed. */
 const KINDS = new Map(Object.entries({
@@ -25,7 +28,7 @@ export class Room {
   join(code) { if (this.state !== 'off') return; code = cleanCode(code); if (code.length < 4) { this.hear('no', 'short'); return; } this.want = { t: 'join', code }; this.tries = 0; this.dial(); }
   dial() {
     this.state = this.id ? 'back' : 'opening'; const q = this.line = this.socket(); this.up = false; this.dialled = this.now(); this.again = 0;
-    q.onopen = () => { if (q !== this.line) return; this.up = true; this.pinged = this.now(); const back = this.id ? { t: 'join', code: this.code, id: this.id, key: this.key, seat: this.seat, back: this.tries > 3 ? 'open' : 'find' } : this.want; q.send(JSON.stringify({ ...back, ...this.me() })); };
+    q.onopen = () => { if (q !== this.line) return; this.up = true; this.pinged = this.now(); const back = this.id ? { t: 'join', code: this.code, id: this.id, key: this.key, seat: this.seat, seal: this.seal, back: this.tries > 3 ? 'open' : 'find' } : this.want; q.send(JSON.stringify({ ...back, ...this.me() })); };
     q.onmessage = e => { if (q === this.line) this.told(e.data); };
     q.onclose = () => { if (q === this.line) this.dropped(); };
   }
@@ -35,7 +38,7 @@ export class Room {
   fail(why) { this.hang(); this.state = 'off'; this.hear('no', why); }
   told(text) {
     let m; try { m = JSON.parse(text); } catch { return; } if (!m || typeof m !== 'object') return;
-    if (m.t === 'in') { this.id = m.id; this.key = m.key; this.code = m.code; this.seat = m.seat; this.state = 'in'; this.tries = 0; this.hear('in', this.code); }
+    if (m.t === 'in') { this.id = m.id; this.key = m.key; this.code = m.code; this.seat = m.seat; this.seal = m.seal; this.state = 'in'; this.tries = 0; this.hear('in', this.code); }
     else if (m.t === 'people' && Array.isArray(m.people)) this.list(m.people);
     else if (m.t === 'from') this.from(m.from, m.d);
     else if (m.t === 'signal') this.links.get(m.from)?.signal(m.d);
@@ -71,7 +74,10 @@ export class Room {
   /** Says this event's news again to everyone without a link: they, or we, may have been away. What was heard before is skipped there. */
   retell() { const far = this.others().filter(p => !this.links.get(p.id)?.open).map(p => p.id); if (far.length) for (const d of this.log) this.toServer({ t: 'all', to: far, d }); }
   from(id, d) {
-    const f = this.friends.get(id); if (!f) return; if (Array.isArray(d)) { if (d[0] === 'p') f.hear(d, this.now()); else if (d[0] === 't' || d[0] === 'd') this.hear('wire', { from: id, m: d }); return; }
+    const f = this.friends.get(id), now = this.now(); if (!f) return;
+    // Nobody honest says this much. What comes on top is not read, so a flood cannot slow this game down.
+    if (now - (f.since ?? -1e9) > 1000) { f.since = now; f.said = 0; } if (++f.said > FLOOD) return;
+    if (Array.isArray(d)) { if (d[0] === 'p') { if (f.hear(d, now)) (f.judge ??= new Judge).see(d[2], d[3], d[1], now); } else if (d[0] === 't' || d[0] === 'd') this.hear('wire', { from: id, m: d }); return; }
     if (!d || typeof d !== 'object' || typeof d.t !== 'string' || !KINDS.has(d.t) || !KINDS.get(d.t)(d) || !whole(d.k, 1, 1e9)) return;
     const seen = this.seen.get(id) || new Set; if (seen.has(d.k)) return; seen.add(d.k); if (seen.size > 400) seen.delete(seen.values().next().value); this.seen.set(id, seen);
     if ((d.t === 'start' || d.t === 'go' || d.t === 'gold') && this.people[0]?.id !== id) return;

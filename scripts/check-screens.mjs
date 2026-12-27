@@ -1,1 +1,33 @@
-// Not built yet.
+// Opens every menu and the HUD at the sizes of real phones, tablets and screens, and says what sticks out, is covered, or is too small for a finger.
+//   npm run test:screens
+import { openGame } from './browser.mjs';
+
+const SIZES = [[320, 568, 1], [360, 740, 1], [568, 320, 1], [667, 375, 1], [740, 360, 1], [844, 390, 1], [932, 430, 1], [820, 1180, 1], [1180, 820, 1], [1366, 768, 0], [2560, 1080, 0]];
+const { page, close } = await openGame(844, 390, '&fingers'), wrong = new Map;
+const run = js => page.evaluate(code => new Function('g', `return (async()=>{${code}})()`)(window.__g), js), url = page.url();
+/** Runs in the page: everything that is wrong with what is on the screen now. */
+const inspect = fingers => {
+  const W = innerWidth, H = innerHeight, out = new Set, name = e => `${e.id ? `#${e.id}` : e.tagName.toLowerCase()} "${(e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 20)}"`;
+  const box = e => { if (!e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return null; const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 ? r : null; };
+  const fixed = e => { for (let p = e; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).position === 'fixed') return p; return null; };
+  const scroller = e => { const f = fixed(e); for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (/auto|scroll/.test(c.overflowY + c.overflowX) && (p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1)) return p; if (p === f || e === f) return null; } return null; };
+  if (document.documentElement.scrollWidth > W + 1) out.add('the page is wider than the screen');
+  for (const e of document.querySelectorAll('button,select')) {
+    if (e.closest('#dbg,#debug')) continue; const r = box(e); if (!r) continue; const s = scroller(e), q = s?.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+    if (!s && (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1)) out.add(`off the screen: ${name(e)}`);
+    if (fingers && (r.height < 32 || r.width < 32)) out.add(`too small for a finger: ${name(e)}`);
+    if (!e.disabled && x > 0 && y > 0 && x < W && y < H && (!q || x > q.left && x < q.right && y > q.top && y < q.bottom)) { const t = document.elementFromPoint(x, y); if (t && t !== e && !e.contains(t) && !t.contains(e)) out.add(`covered: ${name(e)} by ${name(t)}`); }
+  }
+  return [...out];
+};
+for (const [w, h, fingers] of SIZES) {
+  await page.setViewport({ width: w, height: h, isMobile: !!fingers, hasTouch: !!fingers }); await page.goto(fingers ? url : url.replace('&fingers', '')); await page.waitForFunction('document.body?.dataset.ui === "menu"', { timeout: 180000 }); await run("g.graphics('performance')");
+  const look = async what => { await new Promise(r => setTimeout(r, 450)); for (const t of await page.evaluate(inspect, !!fingers)) { const k = `${what}: ${t}`; wrong.set(k, [...(wrong.get(k) || []), `${w}x${h}`]); } };
+  await look('menu'); for (const t of ['driving', 'setup', 'controls', 'trip', 'music', 'screen', 'credits']) { await run(`g.ui.settings(true,'${t}')`); await look(`settings, ${t}`); } await run('g.ui.settings(false)');
+  await run('await g.ui.garage(true);g.room.update(1/30);g.fade=0;game.frame(1/60)'); await look('showroom'); await run('await g.ui.garage(false);g.party.show()'); await look('rooms');
+  await run("g.toMenu();game.scene({mode:'journey',place:'coast',hour:'day',s:2000});for(let i=0;i<4;i++)game.frame(1/20)"); await look('driving'); await run('g.pause(true)'); await look('pause'); await run('g.pause(false)');
+  await run("await game.town('checkpoint',0,{view:'chase'});for(let i=0;i<40;i++){g.tick(1/20,1/20);g.player.hide()}game.frame(1/60)"); await look('Downtown'); await run('g.ui.atlas(true)'); await look('full map'); await run('g.ui.atlas(false);g.toMenu()');
+}
+await close();
+for (const [k, at] of wrong) console.log(`${k}  (${at.join(', ')})`);
+console.log(`screens: ${SIZES.length} sizes, ${wrong.size ? `${wrong.size} things wrong` : 'all good'}`); process.exit(wrong.size ? 1 : 0);
