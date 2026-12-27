@@ -116,3 +116,9 @@ Append-only. Supersede, never edit.
 - Decision: the finished world is read once more with its depth. Every point is followed back to where it was one frame ago, by the camera's movement and, for the nearest cars, by theirs. The player's own car stays sharp. Corners darken from the same depth at half size. Performance does neither, Balanced only smears.
 - Alternatives: writing a movement picture for every object, which doubles the drawing; blurring from the middle of the screen outwards, which smears cars that keep pace.
 - Consequences: the depth of the main picture is kept, so it costs memory. The coarse pixel styles go without. This does the dark in corners that FEAT-002 planned as REQ-005.
+
+## ADR-020 — In a room every car has one keeper
+- Context: ADR-017 left rooms without traffic, because every player's own would differ. On 2026-12-27 the owner asked for traffic, police and shared damage in rooms.
+- Decision: each game drives the traffic and police it brought in, and tells friends within 200 m about them nine times a second. Friends who are close share the usual number of cars between them. A knock is told to the keeper, who decides what comes of it. Dents of a player's own car and the numbers of broken props are told too. The host's clock sets the traffic lights.
+- Alternatives: the host drives all traffic, which costs one player's connection up to six times as much and stops everything when the host leaves; a server that drives it, which costs money for as long as anyone plays.
+- Consequences: this replaces "no other traffic in a room" in ADR-017 and the last line of ADR-018. When a player leaves, the cars they kept leave too. Without a direct link friends hear about traffic a third as often.

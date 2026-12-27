@@ -31,3 +31,4 @@ export class Friend {
   /** Nothing newer has come: roll on for a quarter of a second, then stand. */
   ahead(q, from, t) { const e = Math.min(.25, (t - from.t) / 1000); q[0] = from.v[0] + Math.sin(from.v[2]) * from.v[3] * e; q[1] = from.v[1] + Math.cos(from.v[2]) * from.v[3] * e; if (t - from.t > 1000) q[3] = 0; }
 }
+export const pace = () => 48;

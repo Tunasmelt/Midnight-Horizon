@@ -58,6 +58,12 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | HUD | The readouts drawn over the picture while driving | dash, console |
 | event | One way to play Downtown: Cruise, Blitz, Checkpoint or Circuit | mode |
 | course | The start and the gates of one event | route |
+| gold | What the two sides in Cops and Robbers fight over | score |
+| side | Cops or robbers | team, room |
+| bank | Where the gold starts and where cops bring it | gate |
+| hideout | Where robbers bring the gold | gate |
+| keeper | The player in a room whose game drives a certain traffic car | host |
+| plan | The city as flat shapes, from which both maps are drawn | full map, course |
 | gate | A lit column in a street that an event asks the player to drive through | stop, checkpoint |
 | rival | A car driven by the game that races the player in an event | traffic car |
 | pedestrian | A person walking in Downtown. Nobody can be hit | NPC |
@@ -103,6 +109,9 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-020 Tracks by real artists (see docs/features/FEAT-020.md)
 - FEAT-021 Downtown, taken apart (see docs/features/FEAT-021.md)
 - FEAT-022 A camera with a shutter (see docs/features/FEAT-022.md)
+- FEAT-023 Cops and Robbers (see docs/features/FEAT-023.md)
+- FEAT-024 Rooms full of life (see docs/features/FEAT-024.md)
+- FEAT-025 A map that is right (see docs/features/FEAT-025.md)
 
 ## Non-goals
 - Losing points or progress for a collision. Damage is part of Downtown and can be switched off (ADR-018); the expressway has none

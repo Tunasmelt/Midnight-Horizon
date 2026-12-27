@@ -32,8 +32,9 @@ Stack: see SPEC.md Tech stack.
 | COMP-21 | City picture: ground, buildings, crowd, gates, map (`js/city/scene.js`, `crowd.js`, `town.js`) | COMP-01, COMP-02, COMP-05, COMP-20, three |
 | COMP-24 | Breaking things: how cars fold and end, what flies off, police, the full map (`js/city/wreck.js`, `police.js`, `atlas.js`, `bits.js`, `js/crush.js`) | COMP-01, COMP-20, three |
 | COMP-25 | The camera's work: smear, dark in corners, what a graphics mode allows, cake (`js/optics.js`) | — |
+| COMP-26 | Cops and Robbers: the gold and the two sides (`js/city/heist.js`). Pure numbers | COMP-20, COMP-24 |
 | COMP-22 | Room server: who is in which room, passes messages on (`server/rooms.js`, `api/ws.js`) | ws |
-| COMP-23 | Rooms in the game: finding friends, links between players, friends in motion (`js/net/`) | COMP-20 |
+| COMP-23 | Rooms in the game: finding friends, links between players, friends in motion, shared traffic and dents (`js/net/`) | COMP-20 |
 | COMP-10 | Tools: local server, browser check, public build (`scripts/`) | Node, puppeteer-core |
 
 Pure logic that a feature adds goes in its own small module (for example `js/bench.js`), so Vitest can test it without a browser.
