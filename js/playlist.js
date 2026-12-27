@@ -9,7 +9,9 @@ export class Playlist {
     this.queue = [];
     this.now = null;
   }
-  get title() { return this.now?.title || ''; }
+  get title() {
+    return this.now?.title || '';
+  }
   next() {
     if (!this.good.length) return (this.now = null);
     if (!this.queue.length) this.deal();
@@ -26,7 +28,9 @@ export class Playlist {
     this.queue = pack;
   }
   /** Tracks that failed get another chance: the connection may be back. */
-  revive() { this.good = [...this.all]; }
+  revive() {
+    this.good = [...this.all];
+  }
   /** The present track wouldn't load. Drops it and gives the next one, or null when nothing is left. */
   failed() {
     const bad = this.now;
@@ -46,14 +50,18 @@ export class Shelf {
     this.most = most;
     this.kept = new Map();
   }
-  get size() { return this.kept.size; }
+  get size() {
+    return this.kept.size;
+  }
   get(file) {
     const sound = this.kept.get(file) || this.load(file);
     this.kept.delete(file);
     this.kept.set(file, sound);
     if (this.kept.size > this.most) this.kept.delete(this.kept.keys().next().value);
     // One that failed is forgotten, so it can be asked for again.
-    Promise.resolve(sound).catch(() => { if (this.kept.get(file) === sound) this.kept.delete(file); });
+    Promise.resolve(sound).catch(() => {
+      if (this.kept.get(file) === sound) this.kept.delete(file);
+    });
     return sound;
   }
 }

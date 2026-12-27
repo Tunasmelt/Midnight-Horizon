@@ -32,8 +32,8 @@ The audit found a black box with white glare in events, showroom buttons under t
 - none
 
 ## Paths
-- js/city/gate.js (planned)
-- js/names.js (planned)
+- js/city/gate.js
+- js/names.js
 - js/city/scene.js
 - js/world.js
 - js/post.js
@@ -46,7 +46,7 @@ The audit found a black box with white glare in events, showroom buttons under t
 - index.html
 - scripts/check-screens.mjs
 - scripts/check-game.mjs
-- tests/acceptance/feat-056-seen-and-reached.test.js (planned)
+- tests/acceptance/feat-056-seen-and-reached.test.js
 
 ## Open questions
 - none

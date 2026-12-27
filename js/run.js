@@ -1,5 +1,9 @@
 // Sunset Run: five stages, a clock that every tunnel fills up, and an end. Pure numbers.
-export const STAGES = 5, FIRST = 130, EXTRA = 100, POINTS = 1000, PER_SECOND = 20;
+export const STAGES = 5,
+  FIRST = 130,
+  EXTRA = 100,
+  POINTS = 1000,
+  PER_SECOND = 20;
 /** Puts a run at its start. `run` may be any object: these are the only fields that count. */
 export const newRun = (run = {}) => Object.assign(run, { stage: 1, clock: FIRST, score: 0, over: false, made: false, left: 0 });
 /**

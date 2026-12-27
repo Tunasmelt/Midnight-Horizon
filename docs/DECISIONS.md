@@ -224,3 +224,9 @@ Append-only. Supersede, never edit.
 - Decision: a setting with three choices. Gore is the usual one: red jelly, a pair of shoes and a small ghost. Tumble: they fly, get up and shake a fist. They get away: the old rules, exactly, including that nobody leaves the pavement. The locked lines REQ-062.a, REQ-062.b and REQ-073.a describe that third choice, and their tests stay as they are.
 - Alternatives: reopening the locked tests and dropping the old rules; realistic injuries.
 - Consequences: it costs no points and ends no event. Police who see it give chase. In a room everybody has pedestrians of their own, as before.
+
+## ADR-038: One formatter for the code
+- Date: 2026-12-28
+- Decision: `js/` is formatted by Prettier with the settings in `.prettierrc.json` (160 wide), through `npm run format`. It is fetched when needed and is not a dependency.
+- Why: 307 lines were longer than 400 characters, up to 1,331. Mistakes such as the wrong indicator sat in the middle of them, and every change showed up as a whole changed line.
+- Cost: the code is about a tenth larger to download, and older line numbers no longer fit.

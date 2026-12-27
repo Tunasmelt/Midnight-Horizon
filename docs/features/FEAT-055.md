@@ -39,8 +39,8 @@ The audit found rules that do not hold: Sunset Run promises five stages and neve
 - none
 
 ## Paths
-- js/run.js (planned)
-- js/pilot.js (planned)
+- js/run.js
+- js/pilot.js
 - js/drive.js
 - js/main.js
 - js/ui.js
@@ -54,7 +54,7 @@ The audit found rules that do not hold: Sunset Run promises five stages and neve
 - js/city/living.js
 - js/city/police.js
 - index.html
-- tests/acceptance/feat-055-fair-rules.test.js (planned)
+- tests/acceptance/feat-055-fair-rules.test.js
 
 ## Open questions
 - none

@@ -23,12 +23,12 @@ The audit found people standing inside each other, people walking through bins a
 - none
 
 ## Paths
-- js/city/wear.js (planned)
+- js/city/wear.js
 - js/city/people.js
 - js/city/crowd.js
 - js/city/life.js
 - js/city/map.js
-- tests/acceptance/feat-057-different-people.test.js (planned)
+- tests/acceptance/feat-057-different-people.test.js
 
 ## Open questions
 - none
