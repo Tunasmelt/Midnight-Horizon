@@ -3,7 +3,7 @@
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 // Colours are light thrown back, 0..1, not screen values.
-const BLACK = [0.028, 0.027, 0.028], COAL = [0.05, 0.05, 0.054], TAN = [0.25, 0.145, 0.078], CREAM = [0.52, 0.43, 0.31], BROWN = [0.10, 0.052, 0.028], OXBLOOD = [0.17, 0.018, 0.018], GREY = [0.13, 0.13, 0.135], BLUE = [0.026, 0.04, 0.066], GREEN = [0.034, 0.052, 0.04], SAND = [0.34, 0.27, 0.18];
+const BLACK = [0.028, 0.027, 0.028], COAL = [0.05, 0.05, 0.054], TAN = [0.2, 0.128, 0.076], CREAM = [0.52, 0.43, 0.31], BROWN = [0.075, 0.044, 0.028], OXBLOOD = [0.1, 0.014, 0.015], GREY = [0.13, 0.13, 0.135], BLUE = [0.026, 0.04, 0.066], GREEN = [0.034, 0.052, 0.04], SAND = [0.34, 0.27, 0.18];
 
 /**
  * dash, low, seat, door: colours of the padded top, the lower half, the seats and the door cards.

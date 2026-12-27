@@ -209,7 +209,7 @@ Append-only. Supersede, never edit.
 
 ## ADR-035 — Cabins are built in code, to each car's measure
 - Context: the owner wants interiors that look real. The models come with a few hundred coarse triangles inside, all different, and free models with a detailed cabin do not exist for these 22 cars.
-- Decision: `js/cabins.js` holds colours and layout, `js/cockpit.js` builds the parts from measurements taken off the model: glass, steering wheel, inner door skin. The model's own dashboard, front seats and door cards are hidden while somebody sits inside, and stay for the view from outside. Parts are made the first time a car is entered.
+- Decision: `js/cabins.js` holds colours and layout, `js/cockpit.js` builds the parts from measurements taken off the model: glass, steering wheel, inner door skin. The model's own dashboard, front seats and door cards are hidden while somebody sits inside, and stay for the view from outside. Parts are made the first time a car is entered. The dashboard is one surface that swells over the dials and in the middle; nothing is stuck onto it, because the owner found separate boxes blocky.
 - Alternatives: modelling 22 interiors by hand; one interior stretched to fit.
 - Consequences: about 100,000 triangles in some 20 draws, only in the cockpit view. A new car needs a row in `CABINS` and in `MIRRORS`. Model points are stored interleaved: read them with `points()`, never from the raw array.
 

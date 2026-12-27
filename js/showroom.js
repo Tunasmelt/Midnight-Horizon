@@ -173,7 +173,7 @@ export class Showroom {
     for (const c of this.cars.values()) { const on = c === now && inn.at > 0.03; if (c.m.room.on !== on && this.game.garage) { c.m.room.inside(on); layWipers(c.m, 0, on); } }
     // Dials and keys as they look with the engine off.
     if (now && inn.at > 0.03) { const p = this.game.player, q = Object.assign(Object.create(p), { m: now.m, C: now.m.C, id: now.id, v: 0, rpm: 0 }), st = this.game.st || {}; now.m.room.update(dt, st, q, 0.3); if (this.seen !== now.id) { this.seen = now.id; drawKeys(q, st); } if (now.m.room.screenMat) drawScreen(q, st); } else this.seen = null;
-    if (now?.shade) this.scene.environmentIntensity = lerp(0.8, 2.6, inn.at);
+    if (now?.shade) this.scene.environmentIntensity = lerp(0.8, 1.15, inn.at);
     this.aim(inn.at, now, dt);
   }
   aim(inn, now, dt) {

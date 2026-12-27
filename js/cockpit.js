@@ -119,7 +119,7 @@ export class Cabin {
   /** The model's own coarse dashboard, wheel, front seats and door cards make room. From outside they stay. */
   strip() {
     const { m, f } = this, { M } = m, half = M.int.hi[0], zf = M.windshield.lo[2] - 0.12;
-    const drop = (x, y, z) => { const a = Math.abs(x), d = this.doors[x < 0 ? 0 : 1], belt = d.belt(z); if (y < f.floor + 0.05 && z < f.eye[2] + 0.32 && a < half - 0.02) return true; if (z < f.wheel.z + 0.04 && z > zf && y < (a > f.half - 0.12 ? f.top - 0.06 : M.windshield.lo[1] + (z < f.face ? 0.035 : 0.05)) && a < half + 0.02) return true; if (z >= f.face && z < f.eye[2] + 0.36 && y < Math.max(f.eye[1] + 0.12, belt) && a < d.x(z, Math.min(y, belt)) - (y > belt - 0.02 ? 0.17 : 0.05)) return true; return z > f.face - 0.08 && z < f.eye[2] + 0.36 && y < belt + 0.012 && a < d.x(z, y) + 0.05; };
+    const drop = (x, y, z) => { const a = Math.abs(x), d = this.doors[x < 0 ? 0 : 1], belt = d.belt(z); if (y < f.floor + 0.05 && z < f.eye[2] + 0.32 && a < half - 0.02) return true; if (z < f.wheel.z + 0.04 && z > zf && y < (a > f.half - 0.12 ? f.top - (/marquise|bantam/.test(m.id) ? -0.03 : 0.06) : M.windshield.lo[1] + (z < f.face ? (m.id === 'hauler' ? 0.12 : 0.035) : 0.05)) && a < half + 0.02) return true; if (z >= f.face && z < f.eye[2] + 0.36 && (y < belt || (z > f.eye[2] - 0.2 && y < f.eye[1] + 0.05)) && a < d.x(z, Math.min(y, belt)) - (y > belt - 0.02 ? 0.17 : 0.05)) return true; return z > f.face - 0.08 && z < f.eye[2] + 0.36 && y < belt + 0.012 && a < d.x(z, y) + 0.05; };
     this.old = [...m.int, ...m.ext.filter(q => LOOSE.test(q.name))].map(q => ({ q, full: q.geometry, cut: cutBy(q, drop) }));
   }
   inside(on) { this.on = on; if (on && !this.made) this.furnish(); this.root.visible = on; for (const o of this.old) o.q.geometry = on ? o.cut : o.full; if (this.m.un) this.m.un.visible = !on; if (this.rim) this.rim.visible = on; if (this.shroud) this.shroud.visible = on; for (const q of this.m.paint) if (q.userData.U.uRoom) q.userData.U.uRoom.value = on ? 1 : 0; }
@@ -127,28 +127,30 @@ export class Cabin {
   dashboard(kit) {
     const { f, c, m } = this, { top, face, half, floor } = f, gl = m.gl, trim = c.trim === 'paint' ? 'black' : c.trim, lip = 0.05;
     this.trimMat = trimOf(trim); this.trimTone = c.trim === 'paint' ? (m.C.paint || [0.3, 0.3, 0.3]) : null;
-    const front = x => gl.a + gl.b * gl.y0 + gl.c * x * x - 0.035, crown = x => top + 0.01 * (1 - (x / half) ** 2), bow = x => face + 0.035 * Math.abs(x / half) ** 5;
-    const across = (name, prof, color, nu = 60) => { const n = prof(0).length - 1; kit.add(name, sheet(nu, n, (a, b) => { const x = lerp(-half, half, a), [z, y] = prof(x)[Math.round(b * n)]; return [x, y, z]; }), { color }); };
-    // The padded top runs from under the glass, over the brow and back under it.
-    across('pad', x => { const z = bow(x), y = crown(x), z0 = Math.min(front(x), z - 0.12); return rounded([[z0, Math.min(gl.y0 - 0.008, y + 0.012)], [lerp(z0, z, 0.35), y - 0.006, 0.05], [z - 0.012, y, 0.03], [z + 0.022, y - 0.02, 0.018], [z + 0.012, y - lip + 0.006, 0.008], [z - 0.012, y - lip - 0.002]], 5); }, c.dash);
-    across('trim', x => { const z = bow(x), y = crown(x) - lip; return [[z - 0.012, y], [z - 0.002, y - 0.003], [z, y - 0.012], [z, y - 0.058], [z - 0.004, y - 0.064], [z - 0.014, y - 0.066]]; }, this.trimTone || [1, 1, 1]);
-    const y1 = lip + 0.066;
-    across('pad', x => { const z = bow(x), y = crown(x) - y1, b = Math.max(floor + 0.16, y - 0.2); return rounded([[z - 0.014, y + 0.002], [z + 0.012, y - 0.008, 0.008], [z + 0.014, y - 0.05, 0.03], [z - 0.03, b, 0.05], [z - 0.16, b - 0.03]], 5); }, c.low);
+    // One moulded surface: it swells over the dials and in the middle, and draws back between.
+    const P = f.panel, S = f.stack, ease = t => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); }, swell = (x, c, w, soft) => ease(1 - (Math.abs(x - c) - w) / soft), over = x => swell(x, P.x, P.w / 2 - 0.02, 0.13), hole = x => swell(x, P.x, P.w / 2 + 0.004, 0.03), brow = x => swell(x, P.x, P.w / 2 - 0.02, 0.11), mid = x => swell(x, S.x, S.w / 2 + 0.004, 0.085), out = x => 1 - (1 - over(x)) * (1 - mid(x));
+    const high = P.y + P.h / 2 + 0.03, front = x => gl.a + gl.b * gl.y0 + gl.c * x * x - 0.035, crown = x => top + 0.012 * (1 - (x / half) ** 2) + Math.max(0, high - top - 0.008) * over(x), bow = x => face + 0.03 * Math.abs(x / half) ** 4 + 0.036 * out(x), sill = P.y - P.h / 2 - 0.012;
+    const across = (name, prof, color, nu = 132) => { const n = prof(0).length - 1; kit.add(name, sheet(nu, n, (a, b) => { const x = lerp(-half, half, a), [z, y] = prof(x)[Math.round(b * n)]; return [x, y, z]; }), { color }); };
+    // The padded top runs from under the glass, over the brow and back under it. Over the dials the brow reaches out to shade them.
+    across('pad', x => { const z = bow(x), y = crown(x), k = hole(x), z0 = Math.min(front(x), z - 0.12), r = z + 0.03 * brow(x); return rounded([[z0, Math.min(gl.y0 - 0.008, y + 0.012)], [lerp(z0, z, 0.4), lerp(gl.y0, y, 0.75), 0.09], [r - 0.02, y, 0.06], [r + 0.024, y - 0.018, 0.02], [r + 0.012, y - lerp(lip, 0.03, k) + 0.004, 0.012], [z - 0.014 - 0.03 * k, y - lerp(lip, 0.03, k) - 0.002]], 7); }, c.dash);
+    // Behind the dials the strip steps back out of sight.
+    across('trim', x => { const k = hole(x), z = bow(x) - 0.06 * k, y = crown(x) - lip; return rounded([[z - 0.014, y], [z, y - 0.006, 0.006], [z + 0.003, y - 0.033, 0.03], [z, y - 0.06, 0.006], [z - 0.014, y - 0.066]], 4); }, this.trimTone || [1, 1, 1]);
+    const y1 = lip + 0.066, base = Math.max(floor + 0.16, top - y1 - 0.2), slope = this.slope = 0.16;
+    across('pad', x => { const k = hole(x), m_ = mid(x), z = bow(x), y = lerp(crown(x) - y1, Math.min(crown(x) - y1, sill), k), b = lerp(base, Math.max(floor + 0.13, top - y1 - S.h - 0.035), m_), run = (y - b) * slope; return rounded([[z - 0.016 - 0.03 * k, y + 0.003], [z + 0.012, y - 0.008, 0.01], [lerp(z + 0.016, z + 0.012 + ((y - b) / 2 - 0.03) * slope, m_), (y + b) / 2 + 0.03, 0.07], [lerp(z - 0.035, z + 0.012 + run, m_), b, 0.07], [lerp(z - 0.17, z - 0.02, m_), b - 0.04]], 7); }, c.low);
     // Stitching along the brow, a bright line under the strip.
-    const row = (dy, dz) => [...Array(61)].map((_, i) => { const x = lerp(-half + 0.02, half - 0.02, i / 60); return [x, crown(x) + dy, bow(x) + dz]; }), thread = tone(c.dash) > 0.2 ? dim(c.dash, 0.45) : mix(c.dash, c.seat, 0.75).map(v => Math.max(v, 0.16));
-    if (!/thin/.test(c.wheel)) kit.seam('plain', row(-0.0002, -0.03), thread);
-    kit.add('metal', tube(row(-lip + 0.0005, 0.0005).filter((_, i) => i % 4 === 0), 0.0016, { n: 60, sides: 6 }), { color: [0.7, 0.71, 0.73] });
+    const row = (dy, dz) => [...Array(121)].map((_, i) => { const x = lerp(-half + 0.02, half - 0.02, i / 120); return [x, crown(x) + dy, bow(x) + 0.03 * brow(x) + dz]; }), thread = tone(c.dash) > 0.2 ? dim(c.dash, 0.45) : mix(c.dash, c.seat, 0.75).map(v => Math.max(v, 0.16));
+    if (!/thin/.test(c.wheel)) kit.seam('plain', row(0.0004, -0.045), thread);
     this.bow = bow; this.crown = crown;
     // Vents at both ends, a glovebox, the car's name.
-    const y = x => crown(x) - lip - 0.033, ends = half - 0.075;
-    if (c.vents !== 'none') { this.vent(kit, ends, y(ends), bow(ends), c.vents); if (f.panel.x - f.panel.w / 2 > -ends + 0.05) this.vent(kit, -ends, y(ends), bow(ends), c.vents); }
-    const g0 = f.stack.x + f.stack.w / 2 + 0.035, g1 = half - 0.05, gx = (g0 + g1) / 2, gw = g1 - g0, gy = crown(gx) - y1 - 0.062;
+    const y = x => crown(x) - lip - 0.033, ends = Math.min(half - 0.085, ...this.doors.map(d => d.x(face + 0.06, top - 0.07) - 0.075));
+    if (c.vents !== 'none') { this.vent(kit, ends, y(ends), bow(ends), c.vents); if (f.panel.x - f.panel.w / 2 > -ends + 0.085) this.vent(kit, -ends, y(ends), bow(ends), c.vents); }
+    const g0 = f.stack.x + f.stack.w / 2 + 0.1, g1 = half - 0.06, gx = (g0 + g1) / 2, gw = g1 - g0, gy = crown(gx) - y1 - 0.062;
     if (gw > 0.2) {
       kit.add('plain', rbox(gw + 0.007, 0.099, 0.012, 0.012), { at: [gx, gy, bow(gx) + 0.008], turn: [-0.06, 0, 0], color: [0.006, 0.006, 0.006] }); kit.add('pad', rbox(gw, 0.092, 0.018, 0.011), { at: [gx, gy, bow(gx) + 0.009], turn: [-0.06, 0, 0], color: c.low });
       kit.add('metal', rbox(0.055, 0.013, 0.012, 0.005), { at: [gx, gy + 0.03, bow(gx) + 0.021], color: [0.6, 0.61, 0.63] }); kit.add('metal', lathe([[0, 0.004], [0.006, 0.004], [0.007, 0]], 20), { at: [gx + 0.045, gy + 0.03, bow(gx) + 0.019], color: [0.6, 0.61, 0.63] });
     }
     // The car's name in metal script on the strip.
-    const sx = Math.min(gx + gw * 0.12, ends - 0.16); this.name = [sx, y(sx), bow(sx) + 0.0012];
+    const sx = Math.min(gx + gw * 0.12, ends - 0.16); this.name = [sx, y(sx), bow(sx) + 0.0052];
   }
   /** An air vent with slats that stand open. */
   vent(kit, x, y, z, kind, w = kind === 'slot' ? 0.13 : 0.088, h = kind === 'slot' ? 0.026 : 0.05) {
@@ -168,16 +170,16 @@ export class Cabin {
     const { f, c, m, p } = this, P = f.panel, K = clusterOf(c), z = P.z + 0.004, T = new THREE.Matrix4().compose(V(P.x, P.y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(-f.tilt, 0, 0)), V(1, 1, 1)), add = (n, g, o = {}) => kit.add(n, g, { ...o, m: T });
     this.ink = m.C.dash; this.pale = /cab|bantam/.test(m.id); this.panelAt = T;
     // The hood over the dials: one arch, a wide brow, or a tunnel for each dial.
-    const deep = 0.085, shell = (cx, cy, w, h, r, out, name = 'pad', color = c.dash) => {
+    const black = [0.012, 0.012, 0.013], deep = 0.05, shell = (cx, cy, w, h, r, out, name = 'pad', color = c.dash) => {
       const ring = (k, grow) => { const s = new THREE.Shape(), W = w / 2 + grow, H = h / 2 + grow, R = Math.min(r + grow, W, H), pts = []; void s; const corner = (x, y, a) => { for (let i = 0; i <= 8; i++) { const t = a + i / 8 * Math.PI / 2; pts.push([cx + x + Math.cos(t) * R, cy + y + Math.sin(t) * R, k]); } }; corner(W - R, H - R, 0); corner(-W + R, H - R, Math.PI / 2); corner(-W + R, -H + R, Math.PI); corner(W - R, -H + R, Math.PI * 1.5); pts.push(pts[0]); return pts; };
       // Inside wall, rolled lip, outside wall. The lower lip stands back so the wheel does not hide the dials.
       const L = [[-0.012, 0], [out * 0.5, 0.001], [out - 0.004, 0.002], [out, 0.006], [out - 0.002, 0.011], [out - 0.012, 0.0145], [-0.02, 0.0155], [-deep, 0.004]].map(([k, g]) => ring(k, g)), n = L[0].length - 1;
       add(name, sheet(n, L.length - 1, (a, b) => { const q = L[Math.round(b * (L.length - 1))][Math.round(a * n)], down = clamp((cy - q[1]) / (h / 2)); return [q[0], q[1], q[2] > 0 ? q[2] * (1 - 0.72 * down) : q[2]]; }), { color });
     };
-    const black = [0.012, 0.012, 0.013], dials = dialsOf(c);
-    if (c.hood === 'pods' && !K.flat) { for (const d of dials.filter(d => d.r > 0.04)) shell(d.x, d.y, d.r * 2.02, d.r * 2.02, d.r, 0.052); shell(0, 0, P.w + 0.012, P.h + 0.008, 0.03, 0.012); }
-    else shell(0, 0, P.w + 0.016, P.h + 0.012, c.hood === 'arch' ? 0.055 : 0.02, c.hood === 'arch' ? 0.07 : 0.06);
-    add('hard', plate(P.w + 0.016, P.h + 0.012, c.hood === 'arch' ? 0.055 : 0.02), { at: [0, 0, -0.011], color: black });
+    const dials = dialsOf(c);
+    if (c.hood === 'pods' && !K.flat) { for (const d of dials.filter(d => d.r > 0.04)) shell(d.x, d.y, d.r * 2.02, d.r * 2.02, d.r, 0.03, 'hard', black); shell(0, 0, P.w + 0.012, P.h + 0.008, 0.045, 0.012, 'hard', black); }
+    else shell(0, 0, P.w + 0.016, P.h + 0.012, c.hood === 'arch' ? 0.055 : 0.035, 0.022, 'hard', black);
+    add('hard', plate(P.w + 0.03, P.h + 0.026, c.hood === 'arch' ? 0.06 : 0.04), { at: [0, 0, -0.011], color: black });
     if (K.flat) {
       this.screenMat = bend(new THREE.MeshBasicMaterial({ map: p.gc.t, toneMapped: false }), 'FLIPY', { key: 'scr', noHook: true, uniforms: p.scrU, fpars: 'uniform float uScr;', color: 'diffuseColor.rgb*=uScr;' });
       add('screen', plate(P.w - 0.012, P.h - 0.014, 0.01), { at: [0, 0, -0.006], uv: 'own' }); add('gloss', rbox(P.w + 0.004, 0.0035, 0.008, 0.0015, 1), { at: [0, P.h / 2 - 0.005, -0.006], color: black });
@@ -204,9 +206,10 @@ export class Cabin {
   }
 
   stack(kit) {
-    const { f, c, p } = this, S = f.stack, x = S.x, top = this.crown(x) - 0.05, y = top - 0.072 - S.h / 2, z = this.bow(x) + 0.042, wide = c.shift === 'none', T = new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.14, clamp((f.eye[0] - x) * 0.35, -0.2, 0.2), 0, 'YXZ')), V(1, 1, 1)), add = (n, g, o = {}) => kit.add(n, g, { ...o, m: T });
-    this.stackAt = T; if (c.vents !== 'none') { const v = c.vents === 'slot' ? 0.088 : S.w / 2 - 0.004; for (const s of [-1, 1]) this.vent(kit, x + s * (c.vents === 'round' ? 0.04 : S.w * 0.25), top - 0.033, this.bow(x), c.vents, v); }
-    add('hard', rbox(S.w + 0.022, S.h + 0.022, 0.06, 0.012), { at: [0, 0, -0.034], color: c.dash }); add('gloss', rbox(S.w + 0.004, S.h + 0.004, 0.004, 0.002), { at: [0, 0, -0.0035], color: [0.012, 0.012, 0.013] });
+    const { f, c, p } = this, S = f.stack, x = S.x, top = this.crown(x) - 0.05, h2 = S.h / 2, y = top - 0.066 - 0.016 - h2, z = this.bow(x) + 0.0165 + (h2 + 0.012) * this.slope, T = new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.atan(this.slope), 0, 0)), V(1, 1, 1)), add = (n, g, o = {}) => kit.add(n, g, { ...o, m: T });
+    this.stackAt = T; if (c.vents !== 'none') { const v = c.vents === 'slot' ? 0.082 : S.w / 2 - 0.018; for (const s of [-1, 1]) this.vent(kit, x + s * (c.vents === 'round' ? 0.04 : S.w * 0.25), top - 0.033, this.bow(x) + 0.002, c.vents, v, c.vents === 'slot' ? 0.024 : 0.044); }
+    // Only the radio has a dark front of its own; knobs and switches sit in the padding.
+    add('gloss', rbox(S.w * 0.98, S.h * 0.285, 0.007, 0.0034, 4), { at: [0, S.h * (0.5 - 0.147), -0.0051], color: [0.014, 0.014, 0.015] });
     // Every key is a cap of its own. Its print comes from one picture, which also tells a click what was hit.
     this.keyMat = bend(new THREE.MeshStandardMaterial({ map: p.uc.t, emissiveMap: p.uc.t, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.5 }), 'FLIPY', { key: 'roomkeys', noHook: true, fill: 2.6 });
     const W = S.w, H = S.h, spot = (u, v) => [(u - 0.5) * W, (0.5 - v) * H], uv = (k, inset) => (v, a, b) => [k.x + k.w * (inset + a * (1 - 2 * inset)), 1 - (k.y + k.h * (1 - (inset + b * (1 - 2 * inset))))], knobs = {};
@@ -217,11 +220,11 @@ export class Cabin {
     const R = { x: 0.23, y: 0.045, w: 0.54, h: 0.13 }, [a, b] = spot(R.x + R.w / 2, R.y + R.h / 2); add('keys', plate(R.w * W, R.h * H, 0.002, 4), { at: [a, b, -0.0008], uv: uv(R, 0) });
     for (const [dx, dy, w, h] of [[0, 1, R.w * W + 0.006, 0.003], [0, -1, R.w * W + 0.006, 0.003], [-1, 0, 0.003, R.h * H], [1, 0, 0.003, R.h * H]]) add('gloss', rbox(w, h, 0.005, 0.0012, 1), { at: [a + dx * (R.w * W / 2 + 0.0015), b + dy * (R.h * H / 2 + 0.0015), 0], color: [0.02, 0.02, 0.022] });
     const turn = (n, id) => {
-      const [cx, cy] = spot((n.x0 + n.x1) / 2, n.y + n.h / 2), r = Math.min((n.x1 - n.x0) * W, n.h * H) / 2; add('keys', new THREE.CircleGeometry(r * 1.02, 40), { at: [cx, cy, -0.001], uv: (v, s, t) => [lerp((n.x0 + n.x1) / 2 - r / W, (n.x0 + n.x1) / 2 + r / W, s), 1 - lerp(n.y + n.h / 2 + r / H, n.y + n.h / 2 - r / H, t)] });
+      const [cx, cy] = spot((n.x0 + n.x1) / 2, n.y + n.h / 2), r = Math.min((n.x1 - n.x0) * W, n.h * H) / 2; if (id !== 'tune' && id !== 'vol') add('gloss', lathe([[r * 1.02, -0.001], [r * 1.05, 0.0006], [r * 1.09, 0.0002], [r * 1.1, -0.006]], 44), { at: [cx, cy, 0], color: [0.05, 0.05, 0.052] }); add('keys', new THREE.CircleGeometry(r * 1.02, 40), { at: [cx, cy, -0.001], uv: (v, s, t) => [lerp((n.x0 + n.x1) / 2 - r / W, (n.x0 + n.x1) / 2 + r / W, s), 1 - lerp(n.y + n.h / 2 + r / H, n.y + n.h / 2 - r / H, t)] });
       const k = new Kit, q = r * 0.62; k.add('gloss', lathe([[q * 1.04, 0], [q, 0.004], [q * 0.94, 0.0135], [q * 0.86, 0.0155], [0, 0.016]], 36), { color: [0.035, 0.035, 0.037] }); for (let i = 0; i < 24; i++) k.add('gloss', rbox(0.0011, 0.0011, 0.0105, 0.0004, 1), { at: [Math.cos(i / 24 * TAU) * q * 0.985, Math.sin(i / 24 * TAU) * q * 0.985, 0.0075], color: [0.06, 0.06, 0.063] }); k.add('metal', lathe([[q * 0.88, 0.0152], [q * 0.8, 0.0164], [q * 0.74, 0.0158]], 36), { color: [0.7, 0.71, 0.73] }); k.add('plain', rbox(0.0014, q * 0.6, 0.001, 0.0004, 1), { at: [0, q * 0.55, 0.0166], color: [0.9, 0.9, 0.9] });
       const g = new THREE.Group; g.applyMatrix4(T); const spin = new THREE.Group; spin.position.set(cx, cy, 0); for (const o of k.meshes(shop())) spin.add(o); g.add(spin); this.root.add(g); this.moving.push({ id, spin });
     };
-    for (const id in knobs) turn(knobs[id], id); turn({ x0: 0.815, x1: 0.965, y: 0.075, h: 0.13 }, 'tune'); void wide;
+    for (const id in knobs) turn(knobs[id], id); turn({ x0: 0.815, x1: 0.965, y: 0.075, h: 0.13 }, 'tune');
   }
 
   floor(kit) {
@@ -230,7 +233,7 @@ export class Cabin {
     kit.add('cloth', sheet(6, 4, (a, b) => [lerp(-half, half, a), lerp(f.floor + 0.2, f.top - 0.05, b), z0]), { color: dim(rug, 0.6) });
     // Side walls close the footwell in front of the doors.
     const tyre = m.M.wheels.FL, room = tyre.c[2] + tyre.r > f.face - 0.3 ? Math.abs(tyre.c[0]) - 0.17 : 9;
-    for (const s of [-1, 1]) { const d = this.doors[s < 0 ? 0 : 1]; kit.add('pad', sheet(6, 8, (a, b) => { const z = lerp(z0 - 0.02, f.face + 0.05, a), y = lerp(f.floor - 0.03, f.top - 0.06, b); return [s * Math.min(d.x(f.face, y) + 0.004 - 0.03 * (1 - a), room), y, z]; }), { color: dim(c.low, 0.5) }); }
+    for (const s of [-1, 1]) { const d = this.doors[s < 0 ? 0 : 1]; kit.add('pad', sheet(6, 8, (a, b) => { const z = lerp(z0 - 0.02, f.face + 0.07, a), y = lerp(f.floor - 0.03, f.top - 0.03, b), wall = d.x(z, y) + 0.004; return [s * lerp(Math.min(wall - 0.03, room), wall, a ** 1.5), y, z]; }), { color: dim(c.low, 0.5) }); }
     const mats = m.id === 'concept' ? [0] : [-1, 1]; for (const s of mats) kit.add('plain', rbox(0.34, 0.012, 0.4, 0.006), { at: [s * Math.abs(f.eye[0]), f.floor + 0.02, f.wheel.z + 0.1], color: [0.02, 0.02, 0.021] });
     // Clutch, brake, throttle.
     const own = /stick|gate/.test(c.shift), P = [...(own ? [[-0.1, 0.055, 0.06]] : []), [own ? 0 : -0.03, own ? 0.055 : 0.1, 0.06], [0.1, 0.045, 0.11]];
@@ -238,9 +241,9 @@ export class Cabin {
   }
 
   console(kit) {
-    const { f, c, m } = this, S = f.stack, kind = c.shift, x = S.x, w = 0.15; if (kind === 'none' || kind === 'column') { if (kind === 'column') this.lever = 'column'; return; }
-    const seat = Math.max(f.floor + 0.12, f.eye[1] - 0.68), y1 = Math.max(f.floor + 0.14, Math.min(seat + 0.02, f.top - 0.3)), z0 = f.face - 0.02, z1 = f.eye[2] + 0.1, zs = Math.min(f.wheel.z + 0.14, z0 + 0.36), over = y => rounded([[-w / 2 - 0.02, f.floor], [-w / 2, y, 0.022], [w / 2, y, 0.022], [w / 2 + 0.02, f.floor]], 6), rise = t => y1 + 0.09 * clamp(1 - t * 4) ** 2 + 0.055 * clamp((t - 0.62) * 5), n = over(1).length - 1;
-    kit.add('pad', sheet(n, 40, (a, b) => { const [q, y] = over(rise(b))[Math.round(a * n)]; return [x + q, y, lerp(z0, z1, b)]; }, { flip: true }), { color: c.low });
+    const { f, c, m } = this, S = f.stack, kind = c.shift, x = S.x, w = 0.16; if (kind === 'none' || kind === 'column') { if (kind === 'column') this.lever = 'column'; return; }
+    const seat = Math.max(f.floor + 0.12, f.eye[1] - 0.68), y1 = Math.max(f.floor + 0.14, Math.min(seat + 0.02, f.top - 0.3)), z0 = f.face + 0.03, head = this.crown(x) - 0.116 - S.h - 0.03, soft = t => { t = clamp(t); return t * t * (3 - 2 * t); }, z1 = f.eye[2] + 0.1, zs = Math.min(f.wheel.z + 0.14, z0 + 0.36), over = (y, t) => { const W = lerp(S.w + 0.05, w, soft(t * 4)) / 2; return rounded([[-W - 0.03, f.floor], [-W, y, 0.035], [W, y, 0.035], [W + 0.03, f.floor]], 7); }, rise = t => lerp(Math.max(head, y1), y1, soft(t * 4.5)) + 0.05 * soft((t - 0.6) * 5), n = over(1, 1).length - 1;
+    kit.add('pad', sheet(n, 40, (a, b) => { const [q, y] = over(rise(b), b)[Math.round(a * n)]; return [x + q, y, lerp(z0, z1, b)]; }, { flip: true }), { color: c.low });
     kit.add('pad', rbox(w - 0.012, 0.045, 0.2, 0.02, 5), { at: [x, rise(1) + 0.012, z1 - 0.11], color: c.seat }); const e = w / 2 - 0.016; for (const s of [-1, 1]) kit.seam('plain', [[x + s * e, rise(1) + 0.0338, z1 - 0.2], [x + s * e, rise(1) + 0.0338, z1 - 0.02]], mix(c.seat, [0.5, 0.5, 0.5], 0.5));
     kit.add('trim', rbox(w - 0.03, 0.006, 0.2, 0.003), { at: [x, y1 + 0.002, zs], color: this.trimTone || [1, 1, 1] });
     // Something to put a coin in, and the handbrake.
@@ -257,8 +260,8 @@ export class Cabin {
     for (const s of bench ? [0] : m.id === 'concept' ? [0] : [-1, 1]) {
       const x = s * side, part = (g, o) => kit.add(fabric, g, o), wings = bench ? 0 : c.chair === 'sport' ? 0.055 : 0.03, core = w - wings * 2.2;
       const back = new THREE.Matrix4().compose(V(x, y + 0.02, z + 0.05), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.24, 0, 0)), V(1, 1, 1));
-      part(pillow(core, 0.15, 0.5, { e: 6, nu: 64, nv: 20, push: (a, b, d) => (b > 0.3 && Math.abs(d) < 0.9 ? groove(a / 2, rows) : 0) + (b > 0 ? -0.012 * (1 - d * d) * (1 - a * a) : 0) }), { at: [x, y - 0.045, z - 0.19], turn: [0.1, 0, 0], color: c.seat });
-      part(pillow(core, 0.6, 0.13, { e: 6, nu: 64, nv: 22, push: (a, b, d) => (Math.abs(b) < 0.9 ? groove(a / 2, rows) : 0) + (d < 0 ? 0.012 * (1 - b * b) : 0) }), { m: back, at: [0, 0.27, 0.05], color: c.seat });
+      part(pillow(core, 0.16, 0.5, { e: 4, nu: 64, nv: 20, push: (a, b, d) => (b > 0.3 && Math.abs(d) < 0.9 ? groove(a / 2, rows) : 0) + (b > 0 ? -0.012 * (1 - d * d) * (1 - a * a) : 0) }), { at: [x, y - 0.045, z - 0.19], turn: [0.1, 0, 0], color: c.seat });
+      part(pillow(core, 0.6, 0.15, { e: 4.2, nu: 64, nv: 22, push: (a, b, d) => (Math.abs(b) < 0.9 ? groove(a / 2, rows) : 0) + (d < 0 ? 0.012 * (1 - b * b) : 0) }), { m: back, at: [0, 0.27, 0.05], color: c.seat });
       if (wings) for (const q of [-1, 1]) { part(pillow(wings * 2.1, 0.17, 0.5, { e: 3.4, nu: 20, nv: 14 }), { at: [x + q * (w / 2 - wings), y - 0.035, z - 0.19], turn: [0.1, 0, 0], color: shade }); part(pillow(wings * 2.1, 0.52, 0.18, { e: 3.4, nu: 20, nv: 16 }), { m: back, at: [q * (w / 2 - wings), 0.25, 0.03], turn: [0, q * 0.25, 0], color: shade }); kit.seam('plain', [...Array(12)].map((_, i) => { const t = i / 11, a = -0.41 + t * 0.44; return [x + q * (core / 2 - 0.004), y + 0.028 - a * 0.1 - 0.019, z + a]; }), piping); }
       if (!/thin/.test(c.wheel)) for (const q of bench ? [-1, 1] : [0]) { const X = q * side; kit.add(fabric, pillow(0.25, 0.16, 0.085, { e: 4, nu: 36, nv: 20 }), { m: back, at: [X, 0.655, 0.045], color: c.seat }); for (const d of [-0.05, 0.05]) kit.add('metal', new THREE.CylinderGeometry(0.005, 0.005, 0.1, 10), { m: back, at: [X + d, 0.57, 0.05], color: [0.7, 0.71, 0.73] }); }
     }
@@ -277,18 +280,18 @@ export class Cabin {
       const belt = z => d.belt(z), mid = belt((z0 + z1) / 2), h = mid - low;
       skin('pad', z0, z1, low, z => belt(z) - 0.012, 0.004, c.door, 30, 16);
       // The rolled top reaches out to the glass, so no paint shows inside.
-      const roll = rounded([[0.012, -0.05], [0.018, -0.012, 0.014], [0.004, 0.006, 0.016], [-0.075, 0.004]], 6), n = roll.length - 1; kit.add('pad', sheet(40, n, (a, b) => { const z = lerp(z0 - 0.02, z1, a), [q, y] = roll[Math.round(b * n)], t = belt(z), o = q < -0.02 ? -this.sill[i] : q; return [X(z, t - 0.03, o), t + y, z]; }, { flip: s > 0 }), { color: c.dash });
+      const roll = rounded([[0.012, -0.05], [0.018, -0.012, 0.014], [0.004, 0.006, 0.016], [-0.075, 0.004]], 6), n = roll.length - 1; kit.add('pad', sheet(40, n, (a, b) => { const z = lerp(z0 - 0.02, z1, a), [q, y] = roll[Math.round(b * n)], e = clamp((z - f.face - 0.01) / 0.2), t = lerp(Math.min(belt(z), this.crown(f.half) - 0.012), belt(z), e * e * (3 - 2 * e)), o = q < -0.02 ? -this.sill[i] : q; return [X(z, t - 0.03, o), t + y, z]; }, { flip: s > 0 }), { color: c.dash });
       const za = f.wheel.z + 0.0, zb = z1 - 0.06, ya = mid - 0.075, yb = mid - h * 0.52; if (h < 0.18) return;
       skin(fabric, za, zb, yb, ya, 0.008, c.seat, 40, 8, c.chair === 'pleat' || c.chair === 'bench' ? (u, v) => (v > 0.12 && v < 0.88 && u > 0.05 && u < 0.95 ? -0.003 * Math.exp(-50 * (((u * 16) % 1) - 0.5) ** 2) : 0) : null);
       const line = (y, out, a = za, b = zb) => [...Array(20)].map((_, k) => { const z = lerp(a, b, k / 19); return [X(z, y, out), y, z]; });
       kit.add('metal', tube(line(ya + 0.012, 0.006), 0.0022, { n: 30, sides: 6 }), { color: [0.7, 0.71, 0.73] }); if (c.chair !== 'bench') kit.seam('plain', line(yb - 0.014, 0.0046), mix(c.door, [0.55, 0.52, 0.48], 0.45));
       // Armrest with a grip, a lever, and a crank or window switches.
       const zr = f.eye[2] - 0.2, yr = mid - h * 0.52 + 0.005, out = X(zr, yr), arm = (g, dx, dy, dz, name, color, turn) => kit.add(name, g, { at: [X(zr + dz, yr + dy) - s * dx, yr + dy, zr + dz], turn: turn || [0, 0, 0], color }); void out;
-      arm(pillow(0.075, 0.05, 0.3, { e: 4, nu: 30, nv: 18 }), 0.026, 0, 0, 'pad', c.dash); if (/thin|wood3/.test(c.wheel) || /pleat|bench/.test(c.chair)) { arm(lathe([[0, 0.012], [0.014, 0.011], [0.018, 0.004], [0.019, 0]], 24), 0.006, -0.05, -0.24, 'metal', [0.75, 0.76, 0.78], [0, -s * Math.PI / 2, 0]); arm(rbox(0.011, 0.012, 0.085, 0.005), 0.02, -0.062, -0.205, 'metal', [0.75, 0.76, 0.78], [0.35, 0, 0]); arm(pillow(0.034, 0.02, 0.02, { e: 2.4, nu: 18, nv: 10 }), 0.038, -0.077, -0.167, 'gloss', [0.02, 0.02, 0.021]); }
+      arm(pillow(0.075, 0.055, 0.32, { e: 3, nu: 30, nv: 18 }), 0.026, 0, 0, 'pad', c.dash); if (/thin|wood3/.test(c.wheel) || /pleat|bench/.test(c.chair)) { arm(lathe([[0, 0.012], [0.014, 0.011], [0.018, 0.004], [0.019, 0]], 24), 0.006, -0.05, -0.24, 'metal', [0.75, 0.76, 0.78], [0, -s * Math.PI / 2, 0]); arm(rbox(0.011, 0.012, 0.085, 0.005), 0.02, -0.062, -0.205, 'metal', [0.75, 0.76, 0.78], [0.35, 0, 0]); arm(pillow(0.034, 0.02, 0.02, { e: 2.4, nu: 18, nv: 10 }), 0.038, -0.077, -0.167, 'gloss', [0.02, 0.02, 0.021]); }
       else { arm(rbox(0.045, 0.006, 0.09, 0.003), 0.03, 0.026, -0.08, 'gloss', [0.014, 0.014, 0.015]); for (const k of [-1, 1]) arm(rbox(0.016, 0.006, 0.026, 0.0025), 0.03, 0.031, -0.08 + k * 0.02, 'hard', [0.05, 0.05, 0.053], [0.16 * k, 0, 0]); }
       const zh = f.wheel.z + 0.11, yh = mid - 0.105; kit.add('plain', rbox(0.006, 0.036, 0.1, 0.003), { at: [X(zh, yh, 0.009), yh, zh], color: [0.008, 0.008, 0.008] }); kit.add('metal', rbox(0.007, 0.014, 0.075, 0.0035), { at: [X(zh, yh, 0.017), yh + 0.003, zh - 0.006], turn: [0, s * 0.09, 0], color: [0.75, 0.76, 0.78] });
       // A loudspeaker low down in front.
-      const zs = f.wheel.z + 0.06, ys = low + Math.min(0.13, h * 0.3), r = Math.min(0.07, h * 0.2); if (h > 0.3) { const o = { turn: [0, -s * Math.PI / 2, 0] }; kit.add('hard', lathe([[r + 0.008, 0], [r + 0.006, 0.008], [r, 0.009], [r - 0.003, 0.004]], 36), { ...o, at: [X(zs, ys, 0.004), ys, zs], color: [0.03, 0.03, 0.032] }); kit.add('plain', new THREE.CircleGeometry(r, 28), { ...o, at: [X(zs, ys, 0.0065), ys, zs], color: [0.006, 0.006, 0.006] }); for (let q = 1; q < 6; q++) kit.add('hard', new THREE.TorusGeometry(r * q / 6, 0.0012, 5, 32), { ...o, at: [X(zs, ys, 0.0085), ys, zs], color: [0.05, 0.05, 0.053] }); }
+      const zs = f.wheel.z + 0.06, ys = low + Math.min(0.13, h * 0.3), r = Math.min(0.07, h * 0.2); if (h > 0.3) { const o = { turn: [0, -s * Math.PI / 2, 0] }; kit.add('hard', lathe([[r + 0.008, 0], [r + 0.006, 0.008], [r, 0.009], [r - 0.003, 0.004]], 36), { ...o, at: [X(zs, ys, 0.011), ys, zs], color: [0.03, 0.03, 0.032] }); kit.add('plain', new THREE.CircleGeometry(r, 28), { ...o, at: [X(zs, ys, 0.0135), ys, zs], color: [0.006, 0.006, 0.006] }); for (let q = 1; q < 6; q++) kit.add('hard', new THREE.TorusGeometry(r * q / 6, 0.0012, 5, 32), { ...o, at: [X(zs, ys, 0.0155), ys, zs], color: [0.05, 0.05, 0.053] }); }
     });
   }
 
@@ -300,10 +303,10 @@ export class Cabin {
     if (wood) for (let i = 0; i < 24; i++) { const [x, y] = path((i + 0.5) / 24), k = 1 - tubeR / r * 0.2; K.add('metal', pillow(0.0045, 0.0045, 0.004, { e: 2, nu: 10, nv: 6 }), { at: [x * k, y * k, tubeR * 0.96], color: shiny }); }
     else if (!thin) { K.seam('plain', [...Array(97)].map((_, i) => { const [x, y] = path(i / 96), k = 1 - tubeR * 0.98 / r; return [x * k, y * k, tubeR * 0.2]; }), kind === 'sport' ? [0.45, 0.03, 0.02] : [0.13, 0.13, 0.13], { gap: 0.008 }); for (const a of [0.08, 0.42]) K.add('pad', pillow(0.03, 0.05, 0.034, { e: 2.6, nu: 18, nv: 12 }), { at: [...path(a).map(v => v * 0.985)], turn: [0, 0, a * TAU], color: black }); }
     const spoke = (a, w0, w1, z0, name, color, holes) => { const l = r - 0.02, g = sheet(16, 10, (u, v) => { const q = lerp(0.02, r * 0.985, u), w = lerp(w0, w1, u), t = v * TAU, th = 0.0055, dz = -0.022 * (1 - u) ** 1.5 + z0; return [q, Math.cos(t) * w / 2, Math.sin(t) * th + dz]; }, { flip: true }); void l; K.add(name, g, { turn: [0, 0, a], color }); if (holes) for (const q of [0.42, 0.57, 0.71]) for (const s of [1, -1]) K.add('plain', new THREE.CircleGeometry(lerp(w0, w1, q) * 0.23, 20), { m: new THREE.Matrix4().makeRotationZ(a), at: [r * q, 0, -0.022 * (1 - q) ** 1.5 + z0 + s * 0.0058], turn: [0, s > 0 ? 0 : Math.PI, 0], color: [0.004, 0.004, 0.004] }); };
-    if (kind === 'two') { for (const a of [-0.16, Math.PI + 0.16]) spoke(a, 0.075, 0.03, 0, 'pad', black); K.add('pad', rbox(0.19, 0.075, 0.034, 0.014, 4), { at: [0, -0.004, -0.012], color: black }); K.add('metal', rbox(0.15, 0.003, 0.003, 0.0012, 1), { at: [0, 0.02, 0.006], color: shiny }); }
-    else if (kind === 'four') { for (const a of [0.06, Math.PI - 0.06, -0.95, Math.PI + 0.95]) spoke(a, 0.036, 0.024, 0, 'pad', black); K.add('pad', rbox(0.15, 0.1, 0.036, 0.022, 4), { at: [0, -0.01, -0.012], color: black }); }
+    if (kind === 'two') { for (const a of [-0.16, Math.PI + 0.16]) spoke(a, 0.075, 0.03, 0, 'pad', black); K.add('pad', pillow(0.2, 0.085, 0.036, { e: 3.4, nu: 44, nv: 20 }), { at: [0, -0.004, -0.0125], color: black }); }
+    else if (kind === 'four') { for (const a of [0.06, Math.PI - 0.06, -0.95, Math.PI + 0.95]) spoke(a, 0.036, 0.024, 0, 'pad', black); K.add('pad', pillow(0.155, 0.115, 0.038, { e: 3.2, nu: 44, nv: 22 }), { at: [0, -0.01, -0.0135], color: black }); }
     else if (thin) { for (const a of [0.03, Math.PI - 0.03]) spoke(a, 0.02, 0.013, 0, 'gloss', ivory); K.add('metal', tube([...Array(26)].map((_, i) => { const a = Math.PI * 1.05 + i / 25 * Math.PI * 0.9; return [Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62, -0.006]; }), 0.003, { n: 40, sides: 8 }), { color: shiny }); spoke(-Math.PI / 2, 0.018, 0.012, 0, 'gloss', ivory); K.add('metal', lathe([[0.036, -0.02], [0.034, -0.006], [0.026, 0.001], [0, 0.003]], 36), { color: shiny }); }
-    else if (kind === 'flat') { for (const a of [0.12, Math.PI - 0.12]) spoke(a, 0.05, 0.028, 0, 'pad', black); K.add('gloss', rbox(0.13, 0.07, 0.03, 0.018, 4), { at: [0, 0, -0.01], color: black }); K.add('metal', tube([...Array(15)].map((_, i) => { const a = 0.35 + i / 14 * (Math.PI - 0.7); return [Math.cos(a) * r * 0.995, Math.sin(a) * r * 0.995, tubeR * 0.98]; }), 0.0016, { n: 30, sides: 6 }), { color: [0.9, 0.35, 0.08] }); }
+    else if (kind === 'flat') { for (const a of [0.12, Math.PI - 0.12]) spoke(a, 0.05, 0.028, 0, 'pad', black); K.add('pad', pillow(0.14, 0.085, 0.034, { e: 3, nu: 40, nv: 20 }), { at: [0, 0, -0.0115], color: black }); K.add('metal', tube([...Array(15)].map((_, i) => { const a = 0.35 + i / 14 * (Math.PI - 0.7); return [Math.cos(a) * r * 0.995, Math.sin(a) * r * 0.995, tubeR * 0.98]; }), 0.0016, { n: 30, sides: 6 }), { color: [0.9, 0.35, 0.08] }); }
     else { const metal = wood || kind === 'sport'; for (const a of [0.12, Math.PI - 0.12, -Math.PI / 2]) spoke(a, metal ? 0.034 : 0.044, metal ? 0.022 : 0.028, 0, metal ? 'metal' : 'pad', metal ? [0.68, 0.69, 0.71] : black, wood); K.add(metal ? 'gloss' : 'pad', lathe([[0.046, -0.026], [0.045, -0.008], [0.038, 0.001], [0.02, 0.0045], [0, 0.005]], 40), { color: black }); K.add('metal', lathe([[0.047, -0.012], [0.0485, -0.009], [0.047, -0.006]], 40), { color: shiny }); }
     // The badge in the middle: a road that runs to the horizon.
     const badge = drawn(128, 128, (x, w) => { x.clearRect(0, 0, w, w); x.fillStyle = '#0d1013'; x.beginPath(); x.arc(64, 64, 62, 0, TAU); x.fill(); x.fillStyle = '#ffb54a'; x.beginPath(); x.arc(64, 56, 26, Math.PI, 0); x.fill(); x.fillStyle = '#d9dcdf'; x.beginPath(); x.moveTo(60, 60); x.lineTo(68, 60); x.lineTo(98, 104); x.lineTo(30, 104); x.fill(); x.fillStyle = '#0d1013'; for (const [a, b, h] of [[63, 66, 6], [62.5, 76, 9], [62, 90, 12]]) x.fillRect(a, b, 128 - a * 2, h); x.strokeStyle = '#c4c8cc'; x.lineWidth = 5; x.beginPath(); x.arc(64, 64, 59, 0, TAU); x.stroke(); }, false);
