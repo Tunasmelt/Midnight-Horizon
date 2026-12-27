@@ -88,6 +88,16 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | glare | How big and blinding the sun looks, and its rays | glow |
 | light mix | The six values for shine, glow, glare, lamps and brightness: Matt, Calm, Glossy or your own | art style, graphics mode |
 | page | One of the five groups of settings | tab |
+| set | The short list of settings a player has picked, shown first ("My set") | page, preset |
+| cadence | How many refreshes of the screen each picture stays | frame rate |
+| blast | A wreck going up: flash, fireball, ring, pieces, smoke | crash |
+| burnt patch | What a blast leaves on the ground | tyre mark |
+| NOS | A strong push for a few seconds from a tank that fills again | throttle |
+| classic car | One of five older cars with invented names (`js/classics.js`) | traffic car |
+| hurricane | The strongest weather: gusts, slanting rain, flying branches | storm |
+| gust | A push of wind that comes and goes | weather |
+| layer | One recording of an engine at one engine speed; several are mixed | track |
+| sound file | A short recording for an effect, an engine or the weather | track |
 | wear | How far the snow in one lane has been driven away, from untouched to bare | tyre mark |
 | wash | How far a wave runs up the beach at a moment | tide |
 | caustics | Light patterns that waves throw on the floor of shallow water | reflection |
@@ -137,6 +147,14 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-038 Shore, snow and leaves (see docs/features/FEAT-038.md)
 - FEAT-039 Calm light (see docs/features/FEAT-039.md)
 - FEAT-040 Settings in one place (see docs/features/FEAT-040.md)
+- FEAT-041 Even frames (see docs/features/FEAT-041.md)
+- FEAT-042 Blasts and wrecks (see docs/features/FEAT-042.md)
+- FEAT-043 NOS (see docs/features/FEAT-043.md)
+- FEAT-044 Tyre marks that stay (see docs/features/FEAT-044.md)
+- FEAT-045 Classic cars (see docs/features/FEAT-045.md)
+- FEAT-046 Hurricane (see docs/features/FEAT-046.md)
+- FEAT-047 Sounds with body (see docs/features/FEAT-047.md)
+- FEAT-048 My set (see docs/features/FEAT-048.md)
 
 ## Non-goals
 - Losing points or progress for a collision. Damage can be switched off (ADR-018, ADR-021)
