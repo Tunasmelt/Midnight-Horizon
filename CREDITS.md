@@ -43,7 +43,9 @@ Code: three.js, MIT (vendor/LICENSE-three.txt). The room server uses ws, MIT (ht
 
 "The Long Way Home" (assets/radio/velvet-1.mp3) was generated for this game with ACE-Step 1.5 (https://github.com/ace-step/ACE-Step-1.5, MIT), with original lyrics, through a public Hugging Face demo.
 
-People in Downtown come from the owner's NOIR Horror Hotel: bodies and clothes made with MakeHuman (https://static.makehumancommunity.org), by the MakeHuman team and contributors, among them Manuel Bastioni, Jonas Hauquier, Thomas Larsson, Fred Leefarr. Coat and glasses by punkduck, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Changes: simplified, textures resized, joined into one mesh each, motion baked.
+People in Downtown are Microsoft Rocketbox avatars (https://github.com/microsoft/Microsoft-Rocketbox), Copyright (c) 2020 Microsoft, MIT License (`assets/cast/LICENSE.txt`). Changes: 26 of the adults and 30 movements, simplified, textures resized and joined, some logos left out, clothes dyed in the game.
+
+Walls in Downtown: Buildings Pack 1, 2 and 4 by dreamsearchrepeat, CC0 (https://opengameart.org/content/buildings-pack-1), after CC0 photographs by scouser (https://opengameart.org/content/free-urban-textures-buildings-apartments-shop-fronts). Changes: cropped, resized, evened out; window masks taken from the models.
 
 Walking and running come from motion data in DeepMimic (https://github.com/xbpeng/DeepMimic), MIT License. The full notice is in assets/LICENSE-deepmimic.txt.
 

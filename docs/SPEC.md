@@ -74,7 +74,14 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | pedestrian | A person walking in Downtown. The player chooses whether they can be run over | NPC |
 | temper | How a traffic car's driver feels: neutral, or angry for a while | aggression, health |
 | umbrella | What pedestrians carry in the rain | roof |
-| gore | Red jelly, shoes and a ghost: what is left of a pedestrian who was run over | damage, wreck |
+| gore | Blood, shoes and a ghost: what is left of a pedestrian who was run over | damage, wreck |
+| blood | Drops that fly and the stains they leave when a pedestrian is run over with gore on | jelly |
+| cast | The different people pedestrians are drawn from, each of a kind: walker, office, cook, builder, courier, doctor, officer, runner | model, NPC |
+| heat | How badly the police want the player, in levels from one to five | score, chase |
+| duty | What one police car does in a chase: chase, wait ahead, come down a street beside, block the road, or search | role |
+| bash | The player driving into another car. Fast, one is the end of it; slow, two | crash, blast |
+| plot | A piece of ground in Downtown that one building stands on | block, house |
+| plate | The corner map with its rounded corners | circle |
 | flock | Birds that peck, fly up together and settle again | crowd |
 | ramp | A slope to jump from | bridge |
 | damage | Dents, cracked glass, bent steering, smoke and in the end a wreck. It never costs points | score, hit |
@@ -175,10 +182,14 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-055 Fair rules on every road (see docs/features/FEAT-055.md)
 - FEAT-056 Everything can be seen and reached (see docs/features/FEAT-056.md)
 - FEAT-057 Different people, each with room (see docs/features/FEAT-057.md)
+- FEAT-058 Cars that go back, blow up and shine once (see docs/features/FEAT-058.md)
+- FEAT-059 Police that work together (see docs/features/FEAT-059.md)
+- FEAT-060 Buildings of many kinds (see docs/features/FEAT-060.md)
+- FEAT-061 A cast of twenty-six (see docs/features/FEAT-061.md)
 
 ## Non-goals
 - Losing points or progress for a collision. Damage can be switched off (ADR-018, ADR-021)
-- Cruelty: who is run over turns into red jelly and a pair of shoes, and it can be switched off (ADR-037)
+- Cruelty: who is run over leaves blood, a pair of shoes and a small ghost, never wounds or suffering, and it can be switched off (ADR-037, ADR-039)
 - Leaderboards, or races with strangers (ADR-016 allows rivals, and rooms for friends)
 - Accounts, tracking, or a server that stores anything
 - Real car brands or badges
