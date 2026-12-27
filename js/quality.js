@@ -4,17 +4,18 @@
  * draw: pixels = share of the screen's size, sharp = most screen pixels per CSS pixel, smooth = edge samples,
  * shadow = shadow picture size, view = 160 m stretches ahead, mirrored = size of the wet-road picture (0 is none),
  * mirror = share of frames that refresh the rear-view mirror, rain and plants = share kept,
- * detail = how far out cars keep their full shape, gauges = redraws a second.
+ * detail = how far out cars keep their full shape, gauges = redraws a second,
+ * blur = samples along the smear at speed (0 is none), shade = soft dark in corners and under things.
  */
 export const GRAPHICS = {
   performance: { name: 'Performance', note: 'For laptops without a graphics card', cost: 0.32,
-    draw: { pixels: 0.7, sharp: 1, smooth: 0, shadow: 1024, view: 6, mirrored: 0, mirror: 0.34, rain: 0.4, plants: 0.55, detail: 0.5, gauges: 30 } },
+    draw: { pixels: 0.7, sharp: 1, smooth: 0, shadow: 1024, view: 6, mirrored: 0, mirror: 0.34, rain: 0.4, plants: 0.55, detail: 0.5, gauges: 30, blur: 0, shade: 0 } },
   balanced: { name: 'Balanced', note: 'Reflections and shadows, a little softer', cost: 0.58,
-    draw: { pixels: 0.85, sharp: 1.25, smooth: 2, shadow: 1024, view: 8, mirrored: 0.35, mirror: 0.5, rain: 0.7, plants: 0.8, detail: 0.7, gauges: 60 } },
+    draw: { pixels: 0.85, sharp: 1.25, smooth: 2, shadow: 1024, view: 8, mirrored: 0.35, mirror: 0.5, rain: 0.7, plants: 0.8, detail: 0.7, gauges: 60, blur: 5, shade: 0 } },
   quality: { name: 'Quality', note: 'The look the game was made for', cost: 1,
-    draw: { pixels: 1, sharp: 1.5, smooth: 4, shadow: 2048, view: 10, mirrored: 0.5, mirror: 0.5, rain: 1, plants: 1, detail: 1, gauges: 60 } },
+    draw: { pixels: 1, sharp: 1.5, smooth: 4, shadow: 2048, view: 10, mirrored: 0.5, mirror: 0.5, rain: 1, plants: 1, detail: 1, gauges: 60, blur: 9, shade: 1 } },
   ultra: { name: 'Ultra', note: 'Sharper everything, for a strong graphics card', cost: 1.8,
-    draw: { pixels: 1, sharp: 2, smooth: 4, shadow: 4096, view: 12, mirrored: 0.75, mirror: 1, rain: 1, plants: 1, detail: 2, gauges: 60 } },
+    draw: { pixels: 1, sharp: 2, smooth: 4, shadow: 4096, view: 12, mirrored: 0.75, mirror: 1, rain: 1, plants: 1, detail: 2, gauges: 60, blur: 13, shade: 1 } },
 };
 const OLD = { low: 'performance', medium: 'balanced', high: 'quality' };
 
@@ -31,7 +32,7 @@ const LADDER = [
   { ...level('performance'), id: 'lowest', name: 'Lowest', cost: 0.2, draw: { ...GRAPHICS.performance.draw, pixels: 0.5, view: 5, plants: 0.4 } },
   level('performance'),
   level('balanced'),
-  { ...level('quality'), id: 'quality-light', name: 'Quality, lighter', cost: 0.78, draw: { ...GRAPHICS.quality.draw, pixels: 0.9, sharp: 1.25, smooth: 2 } },
+  { ...level('quality'), id: 'quality-light', name: 'Quality, lighter', cost: 0.78, draw: { ...GRAPHICS.quality.draw, pixels: 0.9, sharp: 1.25, smooth: 2, shade: 0 } },
   level('quality'),
 ];
 

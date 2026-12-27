@@ -15,3 +15,7 @@ export const CRUSH_FRAG = `
 float crushN(vec3 p){vec3 q=p*vec3(5.,6.,5.);return .5+.25*sin(q.x*1.7+sin(q.z*2.3)*1.6)+.25*sin(q.z*1.9+q.y*2.7+sin(q.x*1.3)*1.4);}
 vec3 crushCol(vec3 c,vec3 p,float k,float soot){float n=crushN(p)+.18*sin(p.x*61.+p.y*47.)*sin(p.z*53.);c=mix(c,vec3(.17,.165,.16),smoothstep(.78,.95,n*.55+k*.62)*step(.04,k));c*=1.-.42*k*smoothstep(.35,.8,n);return mix(c,vec3(.018,.016,.015)*(.6+n),soot*.86);}
 vec3 crushBump(vec3 p,float k){vec3 q=p*vec3(6.3,7.1,6.7);return vec3(sin(q.y*1.7+q.z*2.1),sin(q.z*2.3+q.x*1.9),sin(q.x*2.2+q.y*1.6+1.))*k*.42;}`;
+/** Snow and dust that stick: low down, behind the wheels and on the tail, in patches. Gives x = snow, y = dust. */
+export const CAKE_FRAG = `
+vec2 cakeOn(vec3 p,vec2 c,vec2 half_){float n=crushN(p*1.7)*.6+crushN(p.zxy*4.3+2.)*.3+.1*sin(p.x*47.+p.y*39.)*sin(p.z*43.);float low=1.-smoothstep(.15,1.15,p.y),tail=smoothstep(.55,1.,p.z/half_.y)*(1.-smoothstep(.7,1.5,p.y)),top=smoothstep(1.15,1.4,p.y)*.35;float w=max(max(low,tail*1.05),top);
+ return vec2(smoothstep(.62,.72,w*.62+n*.5+c.x*.34-.36)*step(.02,c.x),smoothstep(.25,1.1,w*.7+n*.5+c.y*.5-.45)*c.y);}`;

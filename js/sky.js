@@ -56,7 +56,7 @@ export class Sky{
   const cover=1-.88*Math.min(1,w.cloud*1.05)*(1),int=L('int')*cover;const sc=[0,1,2].map(i=>lerp(A.sun[i],B.sun[i],m));this.night=L('night');G.uNight.value=clamp(this.night+(w.cloud>.8?.12:0));G.uSunCol.value.set(...sc).multiplyScalar(int*.5);
   if(t.storm&&!inTun){this.nextBolt-=dt;if(this.nextBolt<0){this.bolt();this.nextBolt=5+this.R()*13}}if(this.flash>0){this.bt+=dt;const b=this.bt;this.flash=b<.08?1:b<.14?.15:b<.24?.75:Math.max(0,.75-(b-.24)*2.4)}G.uFlash.value=this.flash*(inTun?0:1);
   const dark=lerp(1,.62,Math.max(0,w.cloud-.4)/.6);G.uFogTint.value.set(1,1,1).multiplyScalar(dark);if(w.dust>.01)G.uFogTint.value.lerp(new THREE.Vector3(1.35,.86,.5),w.dust*.8);
-  G.uFog.value.set(w.fog,w.mist,0,0);G.uWet.value=this.wetNow;G.uSnow.value=this.snowNow;G.uRain.value=inTun?0:w.rain;
+  G.uFog.value.set(w.fog*(1+2.2*G.uTown.value*Math.min(1,w.fog/.0034)),w.mist,0,0);G.uWet.value=this.wetNow;G.uSnow.value=this.snowNow;G.uRain.value=inTun?0:w.rain;
   const lamps=clamp((G.uNight.value-.22)*2.2+Math.max(0,w.fog-.0018)*300);G.uLampOn.value=damp(G.uLampOn.value,lamps,1.5,dt);
   const d=G.uSunDir.value;this.sun.color.setRGB(...sc);this.sun.intensity=int*(inTun?.02:1)+this.flash*2;const tg=this.sun.target.position;const texel=124/this.sun.shadow.mapSize.x*4;car.free?tg.set(Math.round((car.lat+Math.sin(car.yaw)*26)/texel)*texel,0,Math.round((-Math.cos(car.yaw)*26+car.s)/texel)*texel-car.s):tg.set(Math.round(car.lat/texel)*texel,0,-30);this.sun.position.copy(tg).addScaledVector(d,190);this.hemi.intensity=.05+.25*G.uFlash.value;
   this.envT+=dt;if(this.envT>((this.time>0||Math.abs(w.cloud-t.cloud)>.05)?1.1:8)){this.envT=0;this.bakeEnv(L('env')*dark)}

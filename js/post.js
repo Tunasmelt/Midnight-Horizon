@@ -23,13 +23,39 @@ export class Post{
     vec2 v=vU-.5;g*=1.-dot(v,v)*uVig;g=pow(max(g,0.),vec3(1./2.2));
     vec2 ip=floor(vU*uRes);if(uQ>.5){float d=bayer(ip)*uDi;g=floor(g*uQ+.5+d)/uQ;}else g+=(fract(sin(dot(ip+fract(uTime)*91.,vec2(12.98,78.23)))*43758.5)-.5)*uGrain;
     if(uScan>0.)g*=1.-uScan*step(.5,fract(ip.y*.5));g*=1.-uFade;gl_FragColor=vec4(g,1.);}`,this.U);
+  // The camera's work: corners and gaps darken, and what moves past smears along its way. Both read how far away every point is.
+  const back=`uniform highp sampler2D d;uniform vec2 uNF,uTan;float far_(vec2 u){float z=textureLod(d,u,0.).r;return z>.999999?1e5:uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}vec3 at_(vec2 u){float z=far_(u);return vec3((u*2.-1.)*uTan*z,-z);}`;
+  this.D={d:{value:null},uNF:{value:new THREE.Vector2(.3,3600)},uTan:{value:new THREE.Vector2(1,1)}};
+  this.shade=M(`${back}uniform vec2 p;void main(){vec3 o=at_(vU);if(-o.z>140.){gl_FragColor=vec4(1.);return;}
+   vec3 a=at_(vU+vec2(p.x,0.))-o,b=o-at_(vU-vec2(p.x,0.)),e=at_(vU+vec2(0.,p.y))-o,f=o-at_(vU-vec2(0.,p.y));vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(e.z)<abs(f.z)?e:f));
+   float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853,s=0.,R=1.2,q=clamp(R/(-o.z*uTan.y*2.),.003,.16);
+   for(int i=0;i<12;i++){float t=(float(i)+.5)/12.,w=g+float(i)*2.3999632;vec2 u=vU+vec2(cos(w)*uTan.y/uTan.x,sin(w))*q*sqrt(t);if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)continue;vec3 v=at_(u)-o;float l=dot(v,v);s+=max(0.,dot(v,n)/sqrt(l+1e-4)-.12-.0009*-o.z)*smoothstep(R*R*2.2,R*R*.15,l);}
+   gl_FragColor=vec4(vec3(mix(clamp(1.-s/12.*2.9,0.,1.),1.,smoothstep(70.,140.,-o.z))),1.);}`,{...this.D,p:{value:new THREE.Vector2}});
+  this.lens=M(`${back}uniform sampler2D t,s;uniform vec2 p;uniform mat4 uWorld_,uWas;uniform vec3 uMove;uniform float uSmear,uShade,uHaze;uniform int uN,uC;uniform vec4 uCa[9],uCb[9];
+   // Inside one of the cars? The first is the player's own: it moves with the camera, so it stays sharp.
+   int who(vec3 w){for(int i=0;i<uC;i++){vec2 q=w.xz-uCa[i].xy;vec2 r=vec2(q.x*uCa[i].w+q.y*uCa[i].z,q.y*uCa[i].w-q.x*uCa[i].z);if(abs(r.x)<uCb[i].x&&abs(r.y)<uCb[i].y&&w.y>.09+(i==0?uMove.y:0.)&&w.y<3.4+(i==0?uMove.y:0.))return i;}return -1;}
+   vec3 world(vec2 u){return(uWorld_*vec4(at_(u),1.)).xyz;}
+   void main(){vec3 c=textureLod(t,vU,0.).rgb;float z=far_(vU);
+    if(uSmear>0.){vec3 w=world(vU);int k=who(w);vec2 v=vec2(0.);
+     if(k!=0){vec3 b=w+vec3(uMove.x,0.,uMove.z);if(k>0)b-=vec3(uCb[k].z,0.,uCb[k].w);vec4 o=uWas*vec4(b,1.);if(o.w>.05)v=(vU-(o.xy/o.w*.5+.5))*uSmear;}
+     float l=length(v*vec2(uTan.x/uTan.y,1.));v*=min(1.,.055/max(l,1e-5));
+     if(l>.0012){float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5,n=1.;for(int i=0;i<uN;i++){vec2 u=vU+v*((float(i)+.5+j)/float(uN)-.5);if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)continue;float e=far_(u);if(e<z*.8&&who(world(u))>=0)continue;c+=min(textureLod(t,u,0.).rgb,vec3(12.));n+=1.;}c/=n;}}
+    if(uShade>0.){float a=0.,n=0.;for(int x=-1;x<=2;x++)for(int y=-1;y<=2;y++){vec2 u=vU+(vec2(x,y)-.5)*p;float k=exp(-abs(far_(u)-z)*3./max(1.,z*.06));a+=texture2D(s,u).r*k;n+=k;}a=n>.01?a/n:1.;c*=mix(1.,a,uShade*exp(-z*uHaze)*(1.-smoothstep(1.2,3.,max(c.r,max(c.g,c.b)))));}
+    gl_FragColor=vec4(c,1.);}`,{...this.D,t:{value:null},s:{value:null},p:{value:new THREE.Vector2},uWorld_:{value:new THREE.Matrix4},uWas:{value:new THREE.Matrix4},uMove:{value:new THREE.Vector3},uSmear:{value:0},uShade:{value:0},uHaze:{value:0},uN:{value:9},uC:{value:0},uCa:{value:Array.from({length:9},()=>new THREE.Vector4)},uCb:{value:Array.from({length:9},()=>new THREE.Vector4)}});
   this.style='soft';this.scale=1;this.sup=1}
  rt(w,h,o={}){return new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,...o})}
- size(W,H,dpr){const S=STYLES[this.style],aa=Math.min(S.aa,this.smooth??4);let h=S.h?Math.min(S.h,H*dpr):H*dpr*this.scale,w=Math.round(h*W/H);h=Math.round(h);w=Math.max(16,w);h=Math.max(16,h);if(this.w===w&&this.h===h&&this.aa===aa)return false;for(const k of['A','B'])if(this[k])this[k].dispose();(this.bl||[]).forEach(x=>x.dispose());(this.bu||[]).forEach(x=>x.dispose());this.w=w;this.h=h;this.aa=aa;
-  this.A=this.rt(w,h,{samples:aa,depthBuffer:true,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});this.B=this.rt(w,h,{samples:aa,depthBuffer:true});this.bl=[];this.bu=[];let a=w>>1,b=h>>1;for(let i=0;i<6;i++){this.bl.push(this.rt(Math.max(2,a),Math.max(2,b),{depthBuffer:false}));this.bu.push(this.rt(Math.max(2,a),Math.max(2,b),{depthBuffer:false}));a>>=1;b>>=1}
+ size(W,H,dpr){const S=STYLES[this.style],aa=Math.min(S.aa,this.smooth??4);let h=S.h?Math.min(S.h,H*dpr):H*dpr*this.scale,w=Math.round(h*W/H);h=Math.round(h);w=Math.max(16,w);h=Math.max(16,h);if(this.w===w&&this.h===h&&this.aa===aa)return false;for(const k of['A','B','C','S'])if(this[k]){this[k].depthTexture?.dispose();this[k].dispose();this[k]=null}(this.bl||[]).forEach(x=>x.dispose());(this.bu||[]).forEach(x=>x.dispose());this.w=w;this.h=h;this.aa=aa;
+  this.A=this.rt(w,h,{samples:aa,depthBuffer:true,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,depthTexture:Object.assign(new THREE.DepthTexture(w,h),{type:THREE.UnsignedIntType})});this.B=this.rt(w,h,{samples:aa,depthBuffer:true});this.bl=[];this.bu=[];let a=w>>1,b=h>>1;for(let i=0;i<6;i++){this.bl.push(this.rt(Math.max(2,a),Math.max(2,b),{depthBuffer:false}));this.bu.push(this.rt(Math.max(2,a),Math.max(2,b),{depthBuffer:false}));a>>=1;b>>=1}
   const f=S.h?THREE.NearestFilter:THREE.LinearFilter;return true}
  pass(m,to){this.q.material=m;this.r.setRenderTarget(to);this.r.render(this.sc,this.cam)}
  blit(from,to){this.copy.uniforms.t.value=from.texture;this.pass(this.copy,to)}
+ /** Runs the camera's work on what was just drawn into A, and gives the picture to go on with. o: { cam, was, move, smear, taps, shade, haze, cars }. */
+ optics(o){
+  if(!o.smear&&!o.shade)return this.A;const L=this.lens.uniforms,c=o.cam,q=this.D;this.C=this.C||this.rt(this.w,this.h,{depthBuffer:false});const ac=this.r.autoClear;this.r.autoClear=false;
+  q.d.value=this.A.depthTexture;q.uNF.value.set(c.near,c.far);const y=Math.tan(c.fov*Math.PI/360);q.uTan.value.set(y*c.aspect,y);
+  if(o.shade){const w=this.w>>1,h=this.h>>1;this.S=this.S||this.rt(w,h,{depthBuffer:false,type:THREE.UnsignedByteType});this.shade.uniforms.p.value.set(1/this.w,1/this.h);this.pass(this.shade,this.S);L.s.value=this.S.texture;L.p.value.set(1/w,1/h)}
+  L.t.value=this.A.texture;L.uShade.value=o.shade?.85:0;L.uHaze.value=o.haze;L.uSmear.value=o.smear;L.uN.value=o.taps||1;L.uWorld_.value.copy(c.matrixWorld);L.uWas.value.copy(o.was);L.uMove.value.copy(o.move);L.uC.value=o.cars.length;
+  o.cars.forEach((k,i)=>{L.uCa.value[i].set(k.x,k.z,k.sin,k.cos);L.uCb.value[i].set(k.wide,k.long,k.mx,k.mz)});this.pass(this.lens,this.C);this.r.autoClear=ac;return this.C}
  render(src,look,dt){const r=this.r,S=STYLES[this.style],U=this.U;const ac=r.autoClear;r.autoClear=false;const bl=this.bl;
   if(look.bloom>0){this.bright.uniforms.t.value=src.texture;this.bright.uniforms.p.value.set(.5/this.w,.5/this.h);this.pass(this.bright,bl[0]);for(let i=1;i<6;i++){this.down.uniforms.t.value=bl[i-1].texture;this.down.uniforms.p.value.set(1/bl[i-1].width,1/bl[i-1].height);this.pass(this.down,bl[i])}let last=bl[5];for(let i=4;i>=0;i--){this.up.uniforms.t.value=last.texture;this.up.uniforms.b.value=bl[i].texture;this.up.uniforms.p.value.set(1/last.width,1/last.height);this.pass(this.up,this.bu[i]);last=this.bu[i]}U.b.value=last.texture}
   U.t.value=src.texture;U.uBloom.value=look.bloom*.42;U.uRes.value.set(this.w,this.h);U.uGrade.value=look.grade;U.uSh.value.fromArray(look.sh);U.uHi.value.fromArray(look.hi);U.uSat.value=look.sat*(S.sat||1);U.uCon.value=look.con;U.uExp.value=look.exp;U.uAces.value=look.aces;U.uFade.value=look.fade;U.uSunS.value.copy(look.sun);U.uQ.value=S.q;U.uDi.value=S.dither;U.uScan.value=S.scan||0;U.uVig.value=.55;this.pass(this.fin,null);r.autoClear=ac}

@@ -32,7 +32,7 @@ export const G={
  uSunDir:{value:V(0,1,0)},uSunCol:{value:V(1,1,1)},uFog:{value:V(.0006,.02,0,0)},uFogTint:{value:V(1,1,1)},
  uNight:{value:0},uLampOn:{value:0},uLampCol:{value:V(1,.62,.3)},uLampX:{value:20},uLampGap:{value:48},
  uTun:{value:V(1e6,1e6+1,1e6,1e6+1)},uWet:{value:0},uSnow:{value:0},uFlash:{value:0},uNoise:{value:noiseTex},uHalf:{value:ROAD.half},uDebug:{value:0},uTech:{value:V(1,1,1,1)},
- uRefl:{value:null},uReflOn:{value:0},uRes:{value:V(1,1)},uBend:{value:1},uTown:{value:0},uRain:{value:0},uFogStr:{value:1},uHead:{value:V(0,0,0)}};
+ uRefl:{value:null},uReflOn:{value:0},uRes:{value:V(1,1)},uBend:{value:1},uTown:{value:0},uRain:{value:0},uFogStr:{value:1},uHead:{value:V(0,0,0)},uGlow:{value:1}};
 export function setOrigin(s){for(let i=0;i<3;i++)G.uPX.value.setComponent(i,mod(PX[i][1]*s+PX[i][2],TAU));for(let i=0;i<2;i++)G.uPY.value.setComponent(i,mod(PY[i][1]*s+PY[i][2],TAU));G.uS0.value=mod(s,LTILE)}
 
 const f=v=>Number(v).toFixed(8);
@@ -47,7 +47,7 @@ vec3 skyAt(vec3 d,float lod){vec3 a=skyTap(uSkyA,d,uSkyRotA,uSkyColA,lod);if(uSk
 vec3 hazeCol(vec3 d){vec3 h=normalize(vec3(d.x,.05,d.z));vec3 c=skyAt(h,5.5);c=mix(c,vec3(dot(c,vec3(.3,.59,.11))),.12)*uFogTint;float g=pow(max(dot(d,uSunDir),0.),6.);return c+uSunCol*g*.05*uFogStr;}
 `;
 export const HOOK_GLSL=SKY_GLSL+`
-uniform float uTime,uNight,uLampOn,uLampX,uLampGap,uS0,uHalf,uDebug,uWet,uSnow,uRain,uTown;uniform vec3 uLampCol,uCam,uHead;uniform vec4 uTun,uTech;uniform sampler2D uNoise;
+uniform float uTime,uNight,uLampOn,uLampX,uLampGap,uS0,uHalf,uDebug,uWet,uSnow,uRain,uTown,uGlow;uniform vec3 uLampCol,uCam,uHead;uniform vec4 uTun,uTech;uniform sampler2D uNoise;
 varying vec3 vSP,vWP;
 float tunIn(float s){return max(step(uTun.x,s)*step(s,uTun.y),step(uTun.z,s)*step(s,uTun.w));}
 float tunSoft(float s){return max(smoothstep(uTun.x-2.,uTun.x+45.,s)*(1.-smoothstep(uTun.y-45.,uTun.y+2.,s)),smoothstep(uTun.z-2.,uTun.z+45.,s)*(1.-smoothstep(uTun.w-45.,uTun.w+2.,s)));}
@@ -62,6 +62,8 @@ vec3 shadeHook(vec3 lit,vec3 alb,vec3 emi){
  if(uHead.y>.01&&(s>1.||uTown>.5)){float s0=s;float hs=sin(uHead.z),hc=cos(uHead.z),hx=vSP.x-uHead.x,cx=hx*hc-s*hs;s=s*hc+hx*hs;float bw=1.1+s*.15;float bm=exp(-pow((cx-.55)/bw,2.))+exp(-pow((cx+.55)/bw,2.));float k=smoothstep(2.,7.,s)*(1.6*exp(-s/17.)+.22*exp(-s/60.))*smoothstep(3.2,.4,vSP.y-s*.012);c+=alb*vec3(1.,.93,.78)*min(bm*k,1.1)*uHead.y*(1.-.72*uSnow)*step(1.,s);s=s0;}
  c+=emi;
  vec3 v=vWP-uCam;float dist=length(v);vec3 d=v/max(dist,.001);
+ // Snow lets light through: it is blue in the shade and shines where you look toward the sun.
+ if(uSnow*uGlow>.05){float sn=uSnow*smoothstep(.38,.62,min(alb.r,alb.g));if(sn>0.){float to=pow(max(dot(d,uSunDir),0.),3.);c+=alb*sn*(1.-tIn)*(uSunCol*vec3(1.05,.9,.82)*(.035+.16*to)+vec3(.012,.03,.07)*(1.-uNight*.8));}}
  float hy=max(vWP.y,0.);float dens=uFog.x+uFog.y*exp(-hy*.045)*.02;float fo=1.-exp(-pow(dist*dens,1.25));fo=clamp(fo,0.,1.)*(1.-tIn*.75);
  if(uDebug<.5||uDebug>4.5)c=mix(c,hazeCol(d),fo);
  if(uDebug>.5&&uDebug<1.5)c=alb*.9;            // fullbright
