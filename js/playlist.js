@@ -3,6 +3,7 @@ export const stationsWith = stations => stations.filter(s => s.tracks?.length);
 
 export class Playlist {
   constructor(tracks, random = Math.random) {
+    this.all = [...tracks];
     this.good = [...tracks];
     this.random = random;
     this.queue = [];
@@ -24,6 +25,8 @@ export class Playlist {
     if (pack.length > 1 && pack[0] === this.now) pack.push(pack.shift());
     this.queue = pack;
   }
+  /** Tracks that failed get another chance: the connection may be back. */
+  revive() { this.good = [...this.all]; }
   /** The present track wouldn't load. Drops it and gives the next one, or null when nothing is left. */
   failed() {
     const bad = this.now;

@@ -29,6 +29,8 @@ The owner wants R&B, hip-hop, house, pop and funk sung by people, at no cost, in
 - js/playlist.js
 - js/audio.js
 - js/ui.js
+- js/car.js
+- tests/unit/radio.test.js
 - index.html
 - style.css
 - assets/radio/tracks.json

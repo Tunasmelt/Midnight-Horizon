@@ -31,10 +31,10 @@ export class Audio{
  tune(i,quiet){this.st=((i%STATIONS.length)+STATIONS.length)%STATIONS.length;this.step=0;if(!this.ok)return;const S=STATIONS[this.st];this.stopOwn();this.start_(S,quiet);const t=this.c.currentTime;this.next=t+(quiet?.2:.55);this.voices&&this.voices.gain.setTargetAtTime(0,t,.03);const k=S.loud;const v=this.c.createGain();v.gain.value=k;v.connect(this.mix);const s=this.c.createGain();s.gain.value=k;s.connect(this.verb);const d=this.c.createGain();d.gain.value=1;d.connect(this.dl);this.voices=v;this.vS=s;this.vD=d;if(!quiet&&this.on){this.stat.gain.setValueAtTime(.16,t);this.stat.gain.setTargetAtTime(0,t+.34,.05)}}
  /** Recorded music. Tuning in joins a track part-way, as on a real radio; after that each track runs into the next. */
  list(S){let p=this.lists.get(S.id);if(!p)this.lists.set(S.id,p=new Playlist(S.tracks));return p}
- start_(S,quiet){this.real='wait';clearTimeout(this.rto);this.rto=setTimeout(()=>{if(this.real=='wait')this.real=null},12000);if(!this.list(S).good?.length)this.lists.delete(S.id);const p=this.list(S);this.put(S,p.now&&!quiet?p.now:p.next(),{after:quiet?.1:.5,join:true})}
+ start_(S,quiet){this.real='wait';clearTimeout(this.rto);this.rto=setTimeout(()=>{if(this.real=='wait')this.real=null},12000);const p=this.list(S);p.revive();this.put(S,p.now&&!quiet?p.now:p.next(),{after:quiet?.1:.5,join:true})}
  /** A track, ready to play. The car's speakers carry nothing above 8 kHz or so, and unpacking at 24 kHz halves the memory of a four-minute track. */
  sound(file){this.shelf=this.shelf||new Shelf(async f=>{
-   const r=await fetch(`assets/radio/${f}.mp3`);if(!r.ok)throw new Error(`track ${r.status}`);const d=await r.arrayBuffer(),O=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+   const r=await fetch(`assets/radio/${f}.mp3`);if(!r.ok)throw new Error(`track ${r.status}`);const d=await r.arrayBuffer();if(!this.shelf.kept.has(f))throw new Error('no longer wanted');const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;
    if(O)try{return await new O(2,1,24000).decodeAudioData(d.slice(0))}catch{/* an old browser that only knows its own rate */}
    return this.c.decodeAudioData(d)});
   return this.shelf.get(file)}
@@ -43,23 +43,28 @@ export class Audio{
   const id=this.tk=(this.tk||0)+1,c=this.c,asked=c.currentTime,old=this.src;
   if(old&&(join||!track)){this.fadeOut(old,.1);this.src=null}
   if(!track){this.real=null;return}
-  this.coming=track.title;
-  this.sound(track.file).then(b=>{
+  this.coming=nowPlaying(track);
+  // Someone looking for a station passes many: wait a moment before loading.
+  const pause=join&&after>.1?new Promise(f=>setTimeout(f,280)):Promise.resolve();
+  pause.then(()=>id==this.tk&&this.sound(track.file)).then(b=>{
+   if(!b)return;
    if(id!=this.tk||this.user)return;
    const at=Math.max(c.currentTime,asked+after),s=c.createBufferSource(),g=c.createGain(),from=join&&b.duration>40?(c.currentTime*7+S.bpm)%(b.duration*.6):0;
    s.buffer=b;g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(S.gain||.62,at+fade);s.connect(g);g.connect(this.mix);s.start(at,from);
    if(!join&&old)this.fadeOut(old,2.4);
-   this.src={s,g,end:at+b.duration-from,S};this.real='on';this.title=track.title;this.by=nowPlaying(track);this.changed=(this.changed||0)+1;
-  }).catch(()=>{if(id==this.tk){const p=this.list(S);if(p.now===track)this.put(S,p.failed(),{join})}})}
+   this.src={s,g,end:at+b.duration-from,S};this.real='on';this.title=track.title;this.by=nowPlaying(track);this.maker=track.by||'';this.changed=(this.changed||0)+1;
+  }).catch(()=>{if(id==this.tk){const p=this.list(S);if(p.now===track)this.put(S,p.failed(),{join});this.later(S)}})}
+ /** Half a minute after a track failed, all of them may be tried again. */
+ later(S){clearTimeout(this.lto);this.lto=setTimeout(()=>{this.list(S).revive();if(STATIONS[this.st]===S&&!this.real&&!this.user&&this.on)this.start_(S,true)},30000)}
  /** The track after this one. It may have been fetched ahead already. */
  coming_(S){const o=this.src,t=o&&o.S===S&&o.then;if(o)o.then=null;return t||this.list(S).next()}
  /** the next track on this station, now */
- nextTrack(){if(this.user){this.playOwn(1);return}if(!this.ok)return;const S=STATIONS[this.st];this.put(S,this.coming_(S),{fade:.6})}
+ nextTrack(){if(this.user){this.playOwn(1);return}if(!this.ok)return;const S=STATIONS[this.st];if(this.src)this.src.next=true;this.put(S,this.coming_(S),{fade:.6})}
  /** the player's own files, one after the other */
  files(list){const f=[...list];if(!f.length)return;if(!this.ok)this.start();this.own=f;this.ownAt=-1;this.tk=(this.tk||0)+1;if(this.src){this.fadeOut(this.src,.1);this.src=null}this.voices&&this.voices.gain.setTargetAtTime(0,this.c.currentTime,.03);this.on=true;this.playOwn(1)}
  playOwn(d){this.stopOwn(true);const f=this.own[this.ownAt=(this.ownAt+d+this.own.length)%this.own.length],a=new window.Audio(URL.createObjectURL(f));this.user=a;this.userName=f.name.replace(/\.[^.]+$/,'').slice(0,28);this.c.createMediaElementSource(a).connect(this.mix);a.onended=()=>{if(this.user===a)this.playOwn(1)};a.play().catch(()=>{})}
  stopOwn(keep){if(!this.user)return;this.user.pause();URL.revokeObjectURL(this.user.src);this.user=null;if(!keep)this.own=null}
- get info(){const S=STATIONS[this.st];if(this.user)return{on:this.on,freq:'MINE',name:'Your music',now:this.userName,level:this.level};return{on:this.on,freq:S.freq,name:S.name,now:this.real=='on'&&this.title||S.tag,by:this.real=='on'&&this.by||S.tag,level:this.level,tag:S.tag}}
+ get info(){const S=STATIONS[this.st];if(this.user)return{on:this.on,freq:'MINE',name:'Your music',now:this.userName,level:this.level};return{on:this.on,freq:S.freq,name:S.name,now:this.real=='on'&&this.title||S.tag,by:this.real=='on'&&this.by||S.tag,maker:this.real=='on'&&this.maker||'',level:this.level,tag:S.tag}}
  radio(id){if(id=='power')this.on=!this.on;else if(id=='next')this.tune(this.st+1);else if(id=='prev')this.tune(this.st-1);else if(id=='track')this.nextTrack();else if(id=='vol+')this.rv=clamp(this.rv+.1,0,1.2);else if(id=='vol-')this.rv=clamp(this.rv-.1,0,1.2);if(this.ok){this.rg.gain.setTargetAtTime(this.on?this.rv:0,this.c.currentTime,.05);if(this.user)this.on?this.user.play():this.user.pause()}}
  // ---- instruments ----
  env(t,a,d,v,to){const g=this.c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);g.connect(to);return g}
