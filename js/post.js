@@ -23,6 +23,20 @@ export class Post{
     vec2 v=vU-.5;g*=1.-dot(v,v)*uVig;g=pow(max(g,0.),vec3(1./2.2));
     vec2 ip=floor(vU*uRes);if(uQ>.5){float d=bayer(ip)*uDi;g=floor(g*uQ+.5+d)/uQ;}else g+=(fract(sin(dot(ip+fract(uTime)*91.,vec2(12.98,78.23)))*43758.5)-.5)*uGrain;
     if(uScan>0.)g*=1.-uScan*step(.5,fract(ip.y*.5));g*=1.-uFade;gl_FragColor=vec4(g,1.);}`,this.U);
+  // Draws fewer points than the screen has and makes up the rest: twelve neighbours, weighed along the edge that runs through the spot, then a touch of sharpening. Works on the finished colours, so bright lamps do not ring.
+  this.crisp=M(`uniform sampler2D t;uniform vec2 uIn;uniform float uTime,uGrain,uKeen;
+   float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}vec3 at(vec2 q){return textureLod(t,(q+.5)/uIn,0.).rgb;}
+   void main(){vec2 p=vU*uIn-.5,f=floor(p),r=p-f;
+    vec3 c[12];c[0]=at(f+vec2(0.,-1.));c[1]=at(f+vec2(1.,-1.));c[2]=at(f+vec2(-1.,0.));c[3]=at(f);c[4]=at(f+vec2(1.,0.));c[5]=at(f+vec2(2.,0.));c[6]=at(f+vec2(-1.,1.));c[7]=at(f+vec2(0.,1.));c[8]=at(f+vec2(1.,1.));c[9]=at(f+vec2(2.,1.));c[10]=at(f+vec2(0.,2.));c[11]=at(f+vec2(1.,2.));
+    float l[12];for(int i=0;i<12;i++)l[i]=lum(c[i]);
+    vec4 b=vec4((1.-r.x)*(1.-r.y),r.x*(1.-r.y),(1.-r.x)*r.y,r.x*r.y);
+    vec2 g=b.x*vec2(l[4]-l[2],l[7]-l[0])+b.y*vec2(l[5]-l[3],l[8]-l[1])+b.z*vec2(l[8]-l[6],l[10]-l[3])+b.w*vec2(l[9]-l[7],l[11]-l[4]);
+    float e=length(g),k=smoothstep(.03,.22,e);vec2 d=e>1e-4?g/e:vec2(1.,0.),s=vec2(1.+.35*k,1.-.38*k);
+    vec3 a=vec3(0.),lo=min(min(c[3],c[4]),min(c[7],c[8])),hi=max(max(c[3],c[4]),max(c[7],c[8]));float w=0.;
+    vec2 o[12]=vec2[12](vec2(0.,-1.),vec2(1.,-1.),vec2(-1.,0.),vec2(0.),vec2(1.,0.),vec2(2.,0.),vec2(-1.,1.),vec2(0.,1.),vec2(1.),vec2(2.,1.),vec2(0.,2.),vec2(1.,2.));
+    for(int i=0;i<12;i++){vec2 q=o[i]-r;q=vec2(dot(q,d),dot(q,vec2(-d.y,d.x)))*s;float x=min(dot(q,q),4.),m=.4*x-1.,n=.25*x-1.;float z=(1.5625*m*m-.5625)*n*n;a+=c[i]*z;w+=z;}
+    a=clamp(a/w,lo,hi);vec3 mid=(c[3]+c[4]+c[7]+c[8])*.25;float room=min(lum(lo),1.-lum(hi));a=clamp(a+(a-mid)*uKeen*sqrt(clamp(room/max(lum(hi),.02),0.,1.)),0.,1.);
+    a+=(fract(sin(dot(gl_FragCoord.xy+fract(uTime)*91.,vec2(12.98,78.23)))*43758.5)-.5)*uGrain;gl_FragColor=vec4(a,1.);}`,{t:{value:null},uIn:{value:new THREE.Vector2},uTime:G.uTime,uGrain:{value:.018},uKeen:{value:.38}});
   // The camera's work: corners and gaps darken, and what moves past smears along its way. Both read how far away every point is.
   const back=`uniform highp sampler2D d;uniform vec2 uNF,uTan;float far_(vec2 u){float z=textureLod(d,u,0.).r;return z>.999999?1e5:uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}vec3 at_(vec2 u){float z=far_(u);return vec3((u*2.-1.)*uTan*z,-z);}`;
   this.D={d:{value:null},uNF:{value:new THREE.Vector2(.3,3600)},uTan:{value:new THREE.Vector2(1,1)}};
@@ -44,7 +58,7 @@ export class Post{
     gl_FragColor=vec4(c,1.);}`,{...this.D,t:{value:null},s:{value:null},p:{value:new THREE.Vector2},uWorld_:{value:new THREE.Matrix4},uWas:{value:new THREE.Matrix4},uMove:{value:new THREE.Vector3},uSmear:{value:0},uShade:{value:0},uHaze:{value:0},uN:{value:9},uC:{value:0},uCa:{value:Array.from({length:9},()=>new THREE.Vector4)},uCb:{value:Array.from({length:9},()=>new THREE.Vector4)}});
   this.style='soft';this.scale=1;this.sup=1}
  rt(w,h,o={}){return new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,...o})}
- size(W,H,dpr){const S=STYLES[this.style],aa=Math.min(S.aa,this.smooth??4);let h=S.h?Math.min(S.h,H*dpr):H*dpr*this.scale,w=Math.round(h*W/H);h=Math.round(h);w=Math.max(16,w);h=Math.max(16,h);if(this.w===w&&this.h===h&&this.aa===aa)return false;for(const k of['A','B','C','S'])if(this[k]){this[k].depthTexture?.dispose();this[k].dispose();this[k]=null}(this.bl||[]).forEach(x=>x.dispose());(this.bu||[]).forEach(x=>x.dispose());this.w=w;this.h=h;this.aa=aa;
+ size(W,H,dpr){const S=STYLES[this.style],aa=Math.min(S.aa,this.smooth??4);let h=S.h?Math.min(S.h,H*dpr):H*dpr*this.scale,w=Math.round(h*W/H);h=Math.round(h);w=Math.max(16,w);h=Math.max(16,h);if(this.w===w&&this.h===h&&this.aa===aa)return false;for(const k of['A','B','C','S','F'])if(this[k]){this[k].depthTexture?.dispose();this[k].dispose();this[k]=null}(this.bl||[]).forEach(x=>x.dispose());(this.bu||[]).forEach(x=>x.dispose());this.w=w;this.h=h;this.aa=aa;
   this.A=this.rt(w,h,{samples:aa,depthBuffer:true,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,depthTexture:Object.assign(new THREE.DepthTexture(w,h),{type:THREE.UnsignedIntType})});this.B=this.rt(w,h,{samples:aa,depthBuffer:true});this.bl=[];this.bu=[];let a=w>>1,b=h>>1;for(let i=0;i<6;i++){this.bl.push(this.rt(Math.max(2,a),Math.max(2,b),{depthBuffer:false}));this.bu.push(this.rt(Math.max(2,a),Math.max(2,b),{depthBuffer:false}));a>>=1;b>>=1}
   const f=S.h?THREE.NearestFilter:THREE.LinearFilter;return true}
  pass(m,to){this.q.material=m;this.r.setRenderTarget(to);this.r.render(this.sc,this.cam)}
@@ -58,5 +72,5 @@ export class Post{
   o.cars.forEach((k,i)=>{L.uCa.value[i].set(k.x,k.z,k.sin,k.cos);L.uCb.value[i].set(k.wide,k.long,k.mx,k.mz)});this.pass(this.lens,this.C);this.r.autoClear=ac;return this.C}
  render(src,look,dt){const r=this.r,S=STYLES[this.style],U=this.U;const ac=r.autoClear;r.autoClear=false;const bl=this.bl;
   if(look.bloom>0){this.bright.uniforms.t.value=src.texture;this.bright.uniforms.p.value.set(.5/this.w,.5/this.h);this.pass(this.bright,bl[0]);for(let i=1;i<6;i++){this.down.uniforms.t.value=bl[i-1].texture;this.down.uniforms.p.value.set(1/bl[i-1].width,1/bl[i-1].height);this.pass(this.down,bl[i])}let last=bl[5];for(let i=4;i>=0;i--){this.up.uniforms.t.value=last.texture;this.up.uniforms.b.value=bl[i].texture;this.up.uniforms.p.value.set(1/last.width,1/last.height);this.pass(this.up,this.bu[i]);last=this.bu[i]}U.b.value=last.texture}
-  U.t.value=src.texture;U.uBloom.value=look.bloom*.42;U.uRes.value.set(this.w,this.h);U.uGrade.value=look.grade;U.uSh.value.fromArray(look.sh);U.uHi.value.fromArray(look.hi);U.uSat.value=look.sat*(S.sat||1);U.uCon.value=look.con;U.uExp.value=look.exp;U.uAces.value=look.aces;U.uFade.value=look.fade;U.uSunS.value.copy(look.sun);U.uQ.value=S.q;U.uDi.value=S.dither;U.uScan.value=S.scan||0;U.uVig.value=.55;this.pass(this.fin,null);r.autoClear=ac}
+  U.t.value=src.texture;U.uBloom.value=look.bloom*.42;U.uRes.value.set(this.w,this.h);U.uGrade.value=look.grade;U.uSh.value.fromArray(look.sh);U.uHi.value.fromArray(look.hi);U.uSat.value=look.sat*(S.sat||1);U.uCon.value=look.con;U.uExp.value=look.exp;U.uAces.value=look.aces;U.uFade.value=look.fade;U.uSunS.value.copy(look.sun);U.uQ.value=S.q;U.uDi.value=S.dither;U.uScan.value=S.scan||0;U.uVig.value=.55;if(!this.up2){U.uGrain.value=.018;this.pass(this.fin,null)}else{this.F=this.F||this.rt(this.w,this.h,{depthBuffer:false,type:THREE.UnsignedByteType});U.uGrain.value=0;this.pass(this.fin,this.F);const C=this.crisp.uniforms;C.t.value=this.F.texture;C.uIn.value.set(this.w,this.h);C.uKeen.value=this.aa?.38:.12;this.pass(this.crisp,null)}r.autoClear=ac}
 }

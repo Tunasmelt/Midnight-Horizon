@@ -6,19 +6,32 @@ export const SOFT = 2.5;
 const CORNERS = [[-1, 1], [1, 1], [-1, -1], [1, -1]];
 export const newHurt = () => ({ at: [0, 0, 0, 0], all: 0, dead: false });
 /** How much a car takes. A traffic car folds sooner than the player's. */
+/** How much of a blow goes into the life of the player's own car. What it does to the bodywork stays the same. */
+const LIFE = { car: .3, blast: .25, post: .2, land: .4 };
+/** The most one blow can cost the player: a whole car always takes at least three. */
+export const MOST = .345;
+/** How much faster a traffic car ends when the player is the one who hits it. */
+export const FRAIL = .62;
 export const toughness = (mass, player) => (player ? Math.min(1.36, .9 + .3 * mass) : .5 + .1 * mass);
 
 /**
  * One blow. into: closing speed in m/s; side and along: where on the car, -1 to 1 (right and front are plus);
  * share: how much of the blow this car takes (1 is a wall). Gives what it cost, and marks the car dead when it is finished.
  */
-export function blow(h, { into, side = 0, along = 1, share = 1 }, { tough = 1, end = true } = {}) {
+export function blow(h, { into, side = 0, along = 1, share = 1 }, { tough = 1, end = true, life = 1, most = 1 } = {}) {
   if (h.dead || !(into > SOFT)) return 0;
   const cost = ((into - SOFT) / 30) ** 1.35 * share / tough;
   CORNERS.forEach(([x, z], i) => { const near = clamp(1.15 - Math.hypot((x - side) * .5, (z - along) * .6)); h.at[i] = clamp(h.at[i] + cost * near * 1.7); });
-  h.all = clamp(h.all + cost); if (!end) { h.all = Math.min(h.all, .92); h.safe = true; } else if (h.all >= 1) h.dead = true;
+  h.all = clamp(h.all + Math.min(most, cost * life)); if (!end) { h.all = Math.min(h.all, .92); h.safe = true; } else if (h.all >= 1) h.dead = true;
   return cost;
 }
+/** A blow to the player's own car. type: what it hit. Walls count in full from 70 km/h up and far less below it; cars, lamps and blasts mostly bend metal. */
+export function ownBlow(h, { type = 'wall', ...hit }, o = {}) {
+  const cost = blow(h, hit, { ...o, life: LIFE[type] ?? clamp((hit.into * 3.6 / 70) ** 2), most: MOST }); if (cost) h.calm = 0; return cost;
+}
+/** Seconds without a crash before the player's car gathers itself, and how much comes back a second. The dents stay. */
+export const CALM = 6, BACK = .035;
+export function gather(h, dt) { if (h.dead || !(h.all > .02)) return; h.calm = (h.calm || 0) + dt; if (h.calm > CALM) h.all = Math.max(.02, h.all - BACK * dt); }
 /** What a car gives off: nothing, steam, dark smoke, or fire. */
 export const smoke = h => (h.dead ? 'fire' : h.all > .74 ? 'dark' : h.all > .42 ? 'steam' : '');
 /** Four numbers for the graphics card. A burnt-out car is told by a minus in front of the first. */
@@ -46,6 +59,8 @@ export function limp(h) {
   const front = Math.max(h.at[0], h.at[1]), bent = h.at[1] - h.at[0] + (h.at[3] - h.at[2]) * .4, k = clamp((h.all - .25) / .6);
   return { power: 1 - .38 * clamp((front - .35) / .6), top: 1 - .28 * k, pull: clamp(bent, -1, 1) * .11 * clamp(Math.abs(bent) * 2 - .15), shake: k };
 }
+/** The same for the player's own car: a car that has gathered itself drives straight again, bent or not. */
+export function ownLimp(h) { const l = limp(h), k = h.dead ? 1 : clamp(h.all / .4); return { power: 1 - (1 - l.power) * k, top: 1 - (1 - l.top) * k, pull: l.pull * k, shake: l.shake * k }; }
 /** Bodywork that comes off when a corner has had enough: names of what is gone. */
 export const FALLS = { nose: .5, tail: .5, bonnet: .84 };
 export function gone(h) { const f = (h.at[0] + h.at[1]) / 2, b = Math.max(h.at[2], h.at[3]), out = []; if (Math.max(h.at[0], h.at[1]) > FALLS.nose) out.push('nose'); if (b > FALLS.tail) out.push('tail'); if (f > FALLS.bonnet || h.dead) out.push('bonnet'); return out; }

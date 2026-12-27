@@ -140,8 +140,13 @@ export const depthMat=(mode='BEND',opt={})=>bend(new THREE.MeshDepthMaterial({de
 /* ---------- loading ---------- */
 export const prog={n:0,t:0,cb:null};const tick=()=>{prog.n++;prog.cb&&prog.cb(prog.n/prog.t)};
 const TL=new THREE.TextureLoader();
-export function tex(name,{srgb=true,repeat=true,aniso=8}={}){prog.t++;return new Promise((ok,no)=>TL.load(`assets/${name}`,t=>{if(srgb)t.colorSpace=THREE.SRGBColorSpace;if(repeat)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso;tick();ok(t)},undefined,()=>no(new Error('Could not load '+name))))}
+/** Small copies of the big pictures get the game going. The full ones follow: every texture that has one carries full(), and late holds those everybody needs. */
+export const start={quick:false,late:[]};
+const swapFor=(t,get)=>{let p=null;return()=>p=p||get().then(n=>{t.dispose();t.source=n.source;t.needsUpdate=true}).catch(()=>{p=null})};
+const first=async(name,o,get)=>{const small=await get(`first/${name}`,{...o,late:false}).catch(()=>null);if(!small)return get(name,{...o,late:false});small.full=swapFor(small,()=>get(name,{...o,late:false}));if(o.late)start.late.push(small.full);return small};
+export function tex(name,{srgb=true,repeat=true,aniso=8,late}={}){if(late!==undefined&&late!==false&&start.quick)return first(name,{srgb,repeat,aniso,late:late===true},tex);prog.t++;return new Promise((ok,no)=>TL.load(`assets/${name}`,t=>{if(srgb)t.colorSpace=THREE.SRGBColorSpace;if(repeat)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso;tick();ok(t)},undefined,()=>no(new Error('Could not load '+name))))}
 /** Turns a tall strip of n square tiles into a texture array. */
-export async function texArray(name,n,srgb=true){prog.t++;const im=new Image();im.src=`assets/${name}`;await im.decode();const s=im.width,c=document.createElement('canvas');c.width=s;c.height=s*n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const src=x.getImageData(0,0,s,s*n).data,out=new Uint8Array(src.length),row=s*4;
- for(let l=0;l<n;l++)for(let y=0;y<s;y++)out.set(src.subarray((l*s+(s-1-y))*row,(l*s+(s-1-y))*row+row),(l*s+y)*row);
+export async function texArray(name,n,{srgb=true,late}={}){if(late&&start.quick)return first(name,{srgb,late:true},(m,o)=>texArray(m,n,o));prog.t++;const im=new Image();im.src=`assets/${name}`;await im.decode();const s=im.width,c=document.createElement('canvas');c.width=s;c.height=s*n;const x=c.getContext('2d',{willReadFrequently:true});
+ // Each tile upside down, as the graphics card wants it.
+ x.setTransform(1,0,0,-1,0,0);for(let l=0;l<n;l++)x.drawImage(im,0,l*s,s,s,0,-(l+1)*s,s,s);const out=new Uint8Array(x.getImageData(0,0,s,s*n).data.buffer);
  const t=new THREE.DataArrayTexture(out,s,s,n);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;tick();return t}

@@ -1,5 +1,5 @@
 // Midnight Express: the game loop, modes, cameras and input. Test hooks live on window.game.
-import * as THREE from 'three';import {G,ROAD,clamp,lerp,damp,sstep,mod,rng,setOrigin,pathX,pathY,slopeX,slopeY,curvature,prog} from './core.js';
+import * as THREE from 'three';import {G,ROAD,clamp,lerp,damp,sstep,mod,rng,setOrigin,pathX,pathY,slopeX,slopeY,curvature,prog,start} from './core.js';import {kept,keep} from './keep.js';
 import {cleanSetup,clearSpot} from './drive.js';import {PRESETS,cleanPreset} from './presets.js';import {Showroom} from './showroom.js';import {Stepper,EvenClock,follow} from './motion.js';import {GRAPHICS,Governor,Pacer,cleanMode,LATER} from './quality.js';import {startAt} from './menu.js';import {smear,effects,cake,movers} from './optics.js';import {touchChoice} from './touch.js';import {actionFor,loadKeys,mapKey,shapeStick,layoutOf,loadDrive,LAYOUTS,ACTIONS} from './controls.js';
 import {World,Route,BIOMES,biomeIndex,TUN} from './world.js';import {Sky,WEATHER,HOURS,SKIES} from './sky.js';import {Traffic,TYPES} from './traffic.js';import {Player,CARS,PAINTS} from './car.js';import {Post,STYLES} from './post.js';import {Audio,STATIONS,loadStations} from './audio.js';import {UI} from './ui.js';import {Harm} from './harm.js';import {Jukebox} from './jukebox.js';import {passing,DAY} from './skyline.js';import {cleanDeeds,count,isOpen} from './deeds.js';import {Debug} from './debug.js';import {Town,DOWNTOWN,EVENTS,CHOICES} from './city/town.js';import {Party} from './net/party.js';
 const $=id=>document.getElementById(id);
@@ -19,12 +19,17 @@ class Game{
   const ask=new URLSearchParams(location.search);this.touch={};this.fingers=matchMedia('(pointer:coarse)').matches||ask.has('fingers');this.phone=this.fingers&&Math.min(screen.width,screen.height)<=600;
   this.checkSettings();
   ROAD.n=clamp(this.set.lanes|0||9,2,9);this.audio.vol=this.set.vol;this.tech={...TECH};this.keys={};this.time=0;this.steps=new Stepper;this.beat=new EvenClock;this.mode='menu';this.paused=false;this.gov=new Governor({mode:this.set.quality,target:this.set.fps,phone:this.phone});this.pacer=new Pacer(this.set.fps);this.timeScreen();this.look={yaw:0,pitch:0,ty:0,tp:0};this.auto=null;this.frame=0;this.shot={i:0,t:0};this.score=0;this.fade=1;this.R=rng(99);this.unlocked=new Set;this.errors=[];this.fol={};
-  prog.cb=p=>this.ui.progress(p);await loadStations();this.audio.find(this.set.station);await this.world.load();await this.sky.load();await Promise.all([this.traffic.load(this.phone),this.player.use(CARS[this.set.car]?this.set.car:'sedan',PAINTS[this.set.paint]?.[1])]);
+  prog.cb=p=>this.ui.progress(p);// Everything at once. Someone new gets the small pictures first; on a later visit the full ones are on the device.
+  start.quick=!this.manual&&!await kept('assets/ground_n.webp');this.world.reader();await Promise.all([loadStations().then(()=>this.audio.find(this.set.station)),this.world.load(),this.sky.load(),this.traffic.load(this.phone,!this.manual),this.player.use(CARS[this.set.car]?this.set.car:'sedan',PAINTS[this.set.paint]?.[1])]);
   this.useLevel();this.world.build();this.sky.onEnv=(t,m)=>{this.player.scene.environment=t;this.player.scene.environmentIntensity=m};
   this.mrt=new THREE.WebGLRenderTarget(512,150,{type:THREE.HalfFloatType});this.player.mirM.map=this.mrt.texture;this.player.mirM.needsUpdate=true;this.player.t0=1;
-  this.party=new Party(this);this.jukebox=new Jukebox(this);this.audio.onLost=()=>this.jukebox.say('That music stopped answering. Back to the radio');this.bind();addEventListener('resize',()=>{this.resize();this.ui.placeTouch()});addEventListener('pointerdown',e=>{if(e.pointerType=='touch'&&!this.fingers){this.fingers=true;this.ui.placeTouch()}});this.toMenu();this.resize();if(!this.manual)await this.warmUp();this.last=performance.now();prog.cb=null;this.ui.ready();if(!this.manual&&!this.phone)this.moreCars();if(this.party.asked)this.party.show();if(!this.manual)requestAnimationFrame(t=>this.loop(t))}
- /** The rest of the traffic comes in one by one while the player is already driving. */
- async moreCars(){for(const id of LATER){await new Promise(r=>setTimeout(r,1500));await this.traffic.more(id)}}
+  this.party=new Party(this);this.jukebox=new Jukebox(this);this.audio.onLost=()=>this.jukebox.say('That music stopped answering. Back to the radio');this.bind();addEventListener('resize',()=>{this.resize();this.ui.placeTouch()});addEventListener('pointerdown',e=>{if(e.pointerType=='touch'&&!this.fingers){this.fingers=true;this.ui.placeTouch()}});this.toMenu();this.resize();if(!this.manual)await this.firstPicture();this.last=performance.now();prog.cb=null;this.ui.ready();if(!this.manual)this.finish();if(this.party.asked)this.party.show();if(!this.manual)requestAnimationFrame(t=>this.loop(t))}
+ /** What was left for after the menu: full pictures, the other views, the rest of the traffic, and a copy of it all on the device. Nothing here holds up a player who drives off at once. */
+ async finish(){
+  const rest=this.traffic.rest(),breath=()=>new Promise(r=>setTimeout(r,50));for(const full of start.late.splice(0)){await full();await breath()}
+  await this.warmUp().catch(e=>console.warn(e));await rest;keep();
+  if(!this.phone)for(const id of LATER){await new Promise(r=>setTimeout(r,1500));await this.traffic.more(id)}
+ }
  /** Saved settings can be old or damaged, so everything the driving depends on is checked. */
  checkSettings(){
   const S=this.set,number=(k,lo,hi,own)=>{S[k]=Number.isFinite(S[k])?clamp(S[k],lo,hi):own};
@@ -68,7 +73,7 @@ class Game{
  /** Opens Downtown. The city is loaded the first time it is asked for. */
  async beginTown(event,course,stay){
   const n=this.asked=(this.asked||0)+1;this.wide();this.ownStation();this.audio.start();const wait=!this.town.city;if(wait)this.ui.toast('Opening the city',9);
-  try{await this.town.load()}catch(e){this.fail(e);this.ui.toast('The city did not load. Try again.',4);return false}
+  try{await Promise.race([this.traffic.rest?.(),new Promise(r=>setTimeout(r,5000))]);await this.town.load()}catch(e){this.fail(e);this.ui.toast('The city did not load. Try again.',4);return false}
   if(n!=this.asked)return false;
   this.leaveRoom();this.auto=null;this.mode='town';this.paused=false;this.over=false;this.score=0;this.combo=0;this.route=new Route([0],1e9,7);const S=this.set,ids=Object.keys(EVENTS),id=ids.includes(event)?event:ids[event]||'cruise';
   if(Number.isInteger(course))S.courses[id]=course;this.useDriving();this.town.begin(id,S.courses[id]||0,stay&&this.town.on);this.player.odo=0;this.player.hazard=false;this.biomeId=null;this.styleSet(S.style=='auto'?MODES.town.style:S.style);this.view(this.vw&&['cockpit','hood','chase','arcade'].includes(this.vw)&&this.wasTown?this.vw:MODES.town.view);this.wasTown=true;this.applyPlace(true);this.fade=1;this.save();this.ui.enter('town');return true;
@@ -272,7 +277,7 @@ class Game{
    c.rotation.z=Math.sin(t*.31)*.006}
   const asp=this.cv.clientWidth/Math.max(1,this.cv.clientHeight);if(asp<1)fov=Math.min(88,fov*1.35);c.fov=this.camInit?fov:damp(c.fov,fov,v=='cine'&&this.shot.i==0?30:4,dt);c.aspect=asp||1;this.camInit=false}
  // ---------- frame ----------
- resize(){const W=innerWidth,H=innerHeight;if(W<2||H<2)return;const S=STYLES[this.post.style],D=this.level.draw,dpr=Math.min(devicePixelRatio||1,D.sharp);this.post.smooth=D.smooth;this.post.scale=D.pixels;if(this.post.size(W,H,dpr)||this.rrW!==this.post.w){const cw=S.h?this.post.w:Math.round(W*dpr*this.post.scale),chh=S.h?this.post.h:Math.round(H*dpr*this.post.scale);this.r.setSize(cw,chh,false);this.cv.style.imageRendering=S.h?'pixelated':'auto';this.rrW=this.post.w;const k=D.mirrored||.1;this.rrt&&this.rrt.dispose();this.rrt=new THREE.WebGLRenderTarget(Math.max(8,this.post.w*k|0),Math.max(8,this.post.h*k|0),{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});G.uRefl.value=this.rrt.texture;G.uRes.value.set(this.post.w,this.post.h);this.player.wsU.uRs.value.set(this.post.w,this.post.h)}}
+ resize(){const W=innerWidth,H=innerHeight;if(W<2||H<2)return;const S=STYLES[this.post.style],D=this.level.draw,dpr=Math.min(devicePixelRatio||1,D.sharp);this.post.smooth=D.smooth;this.post.scale=D.pixels;if(this.post.size(W,H,dpr)||this.rrW!==this.post.w){const own=devicePixelRatio||1,fine=Math.min(own,D.out),grow=!S.h&&fine*H>this.post.h*1.04;this.post.up2=grow;const cw=grow?Math.round(W*fine):this.post.w,chh=grow?Math.round(H*fine):this.post.h;this.r.setSize(cw,chh,false);this.cv.style.imageRendering=S.h?'pixelated':'auto';this.rrW=this.post.w;const k=D.mirrored||.1;this.rrt&&this.rrt.dispose();this.rrt=new THREE.WebGLRenderTarget(Math.max(8,this.post.w*k|0),Math.max(8,this.post.h*k|0),{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});G.uRefl.value=this.rrt.texture;G.uRes.value.set(this.post.w,this.post.h);this.player.wsU.uRs.value.set(this.post.w,this.post.h)}}
  loop(now){requestAnimationFrame(t=>this.loop(t));if(this.lost||!this.pacer.due(now))return;const raw=(now-this.last)/1000;this.last=now;const dt=clamp(this.set.fps?raw:this.beat.frame(raw),0,.1);this.gov.frame(raw*1000);if(this.gov.level!==this.level)this.useLevel();try{this.tick(this.paused?0:dt*(this.dbg.slow||1),dt);this.draw(dt)}catch(e){this.fail(e)}finally{this.player.hide()}}
  fail(e){const m=String(e&&e.message||e);if(!this.errors.includes(m)){this.errors.push(m);console.error(e);this.dbg.note('Error: '+m)}}
  tick(dt,real){this.player.hide();this.party.step(real);if(!this.manual)this.padIn=this.pad();if(this.garage){this.room.update(real);this.audio.update(dt,this.player,{...this.st,paused:true});this.fade=Math.max(0,this.fade-real*1.6);this.ui.update(real);this.dbg.update(real);return}
@@ -295,16 +300,17 @@ class Game{
  }
  graphics(mode){this.set.quality=cleanMode(mode);this.gov.set(this.set.quality);this.useLevel()}
  frameRate(rate){this.set.fps=rate;this.gov.want(rate);this.pacer=new Pacer(rate)}
- /** Send pictures and shaders to the graphics card before driving off, so nothing stutters when first seen. */
- async warmUp(){
-  for(const t of Object.values(this.sky.tx))this.r.initTexture(t);
+ /** Shaders for what is on the screen. Off to the side where the browser can do that, so the page keeps answering. */
+ prepare(){this.r.setRenderTarget(this.post.A);const p=this.r.compileAsync(this.scene,this.cam),q=this.r.compileAsync(this.player.scene,this.cam);this.r.setRenderTarget(null);return Promise.race([Promise.all([p,q]),new Promise(f=>setTimeout(f,4000))])}
+ /** The menu's own picture, and nothing more. */
+ async firstPicture(){
   // The sky's light and the picture being drawn to both change the shaders, so they have to be in place first.
-  const draw=()=>{this.tick(0,0);this.draw(0);this.player.hide()};
-  draw();
-  const hidden=[];this.scene.traverse(o=>{if(!o.visible){hidden.push(o);o.visible=true}});
-  this.r.setRenderTarget(this.post.A);
-  try{await Promise.race([this.r.compileAsync(this.scene,this.cam),new Promise(f=>setTimeout(f,4000))])}finally{hidden.forEach(o=>o.visible=false);this.r.setRenderTarget(null)}
-  for(const v of ['cockpit','cockpit','menu','menu']){this.view(v);draw()}
+  this.tick(0,0);await this.prepare();this.draw(0);this.player.hide();
+ }
+ /** Send the other shaders to the graphics card before driving off, so nothing stutters when first seen. */
+ async warmUp(){
+  const hidden=[];this.scene.traverse(o=>{if(!o.visible){hidden.push(o);o.visible=true}});let done;try{done=this.prepare()}finally{hidden.forEach(o=>o.visible=false)}await done;
+  if(this.mode!='menu'||this.garage||this.lost)return;for(const v of ['cockpit','cockpit','menu','menu']){this.view(v);this.tick(0,0);this.draw(0);this.player.hide()}
  }
  /** Times the screen while the game loads and there is little to draw. A busy moment only makes a refresh look longer, so trust the short ones. */
  timeScreen(){const t=[];const tick=now=>{t.push(now);if(t.length<40){requestAnimationFrame(tick);return}const d=t.slice(1).map((v,i)=>v-t[i]).filter(v=>v>3).sort((a,b)=>a-b);if(d.length)this.gov.screen(d[d.length>>2])};requestAnimationFrame(tick)}

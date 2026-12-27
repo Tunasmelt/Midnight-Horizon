@@ -130,9 +130,11 @@ const NCOL=R=>[[1,.12,.42],[.1,.8,1],[1,.5,.1],[.5,.2,1]][R()*4|0];
 export const STREET=5.35;export const streetFloor=(town,high,up)=>town&&high<STREET&&up<STREET;
 /* ---------- World ---------- */
 export class World{
- async load(){const [gd,gn,rd,rn,fd,fe,tr,cd,cn,cr]=await Promise.all([texArray('ground_d.webp',8),texArray('ground_n.webp',8,false),tex('road_d.webp'),tex('road_n.webp',{srgb:false}),texArray('fac_d.webp',8),texArray('fac_e.webp',8),tex('trees.webp',{repeat:false}),tex('conc_d.webp'),tex('conc_n.webp',{srgb:false}),tex('corr_d.webp')]);
-  Object.assign(this,{gd,gn,rd,rn,fd,fe,tr,cd,cn,cr});const L=new GLTFLoader();L.register(p=>{p.textureLoader=new THREE.TextureLoader();return{name:'plain-images'}});this.L=L;
-  this.rocks={};for(const n of ['rock1','rock2','cliff']){const g=await L.loadAsync(`assets/${n}.glb`);let m;g.scene.traverse(o=>{if(o.isMesh)m=o});m.updateWorldMatrix(true,false);const ge=m.geometry.clone();ge.applyMatrix4(m.matrixWorld);this.rocks[n]={g:ge,m:m.material}}}
+ /** Reads model files. Ready from the start, so cars need not wait for the ground. */
+ reader(){const L=new GLTFLoader();L.register(p=>{p.textureLoader=new THREE.TextureLoader();return{name:'plain-images'}});return this.L=L}
+ async load(){const late=true,L=this.L||this.reader();this.rocks={};const [gd,gn,rd,rn,fd,fe,tr,cd,cn,cr]=await Promise.all([texArray('ground_d.webp',8,{late}),texArray('ground_n.webp',8,{srgb:false,late}),tex('road_d.webp',{late}),tex('road_n.webp',{srgb:false,late}),texArray('fac_d.webp',8,{late}),texArray('fac_e.webp',8,{late}),tex('trees.webp',{repeat:false,late}),tex('conc_d.webp'),tex('conc_n.webp',{srgb:false,late}),tex('corr_d.webp'),
+   ...['rock1','rock2','cliff'].map(async n=>{const g=await L.loadAsync(`assets/${n}.glb`);let m;g.scene.traverse(o=>{if(o.isMesh)m=o});m.updateWorldMatrix(true,false);const ge=m.geometry.clone();ge.applyMatrix4(m.matrixWorld);this.rocks[n]={g:ge,m:m.material}})]);
+  Object.assign(this,{gd,gn,rd,rn,fd,fe,tr,cd,cn,cr})}
  constructor(scene){this.scene=scene;this.chunks=new Map;this.group=new THREE.Group;scene.add(this.group);this.seed=7;this.base=0;this.last=null;this.vis={}}
  build(){const g=this.group;while(g.children.length){const c=g.children.pop();c.geometry&&c.geometry.dispose()}g.children.length=0;G.uHalf.value=ROAD.half;G.uLampX.value=ROAD.half-2.5;
   this.terrain();this.road();this.barriers();this.tunnel();this.water();this.pools();this.scenery?.dispose();this.scenery=new Scenery(g);this.scenery.on=this.vis.landmarks!==false;this.chunks.clear();this.last=null;if(this.gone)this.away(true)}

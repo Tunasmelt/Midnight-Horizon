@@ -1,5 +1,5 @@
 // The player's car: driving model, collisions, working cockpit, and every camera.
-import * as THREE from 'three';import {G,ROAD,bend,clamp,lerp,damp,sstep,mod,slopeX,slopeY,curvature,prog,rng,BEND_GLSL} from './core.js';import {newDrive,stepDrive,setupFor,axleTurn,wheelTurn} from './drive.js';import {presetSetup} from './presets.js';import {between,follow} from './motion.js';import {Glass} from './glass.js';import {steered,blur,rubber} from './wheels.js';import {Marks} from './marks.js';import {CRUSH_VERT,CRUSH_FRAG,CAKE_FRAG,HOOD_VERT} from './crush.js';import {newHurt,shape,sprung,limp,gone} from './city/wreck.js';
+import * as THREE from 'three';import {G,ROAD,bend,clamp,lerp,damp,sstep,mod,slopeX,slopeY,curvature,prog,rng,BEND_GLSL} from './core.js';import {newDrive,stepDrive,setupFor,axleTurn,wheelTurn} from './drive.js';import {presetSetup} from './presets.js';import {between,follow} from './motion.js';import {Glass} from './glass.js';import {steered,blur,rubber} from './wheels.js';import {Marks} from './marks.js';import {CRUSH_VERT,CRUSH_FRAG,CAKE_FRAG,HOOD_VERT} from './crush.js';import {newHurt,shape,sprung,ownLimp,gone} from './city/wreck.js';
 export const CARS={
  sedan:{name:'Meridian 80',kind:'Midsize sedan, 1984',mass:1.3,paint:[.36,.33,.27],trim:[1.75,1.45,1.15],eng:[4,46,.5],style:'classic',eye:[0,.285,.50],dash:'#ffb35c'},
  wagon:{name:'Overland Estate',kind:'Family wagon, 1983',mass:1.5,paint:[.03,.14,.17],trim:[1.5,1.3,1.1],eng:[6,40,.55],style:'classic',eye:[0,.285,.50],dash:'#9fe08a'},
@@ -191,7 +191,7 @@ export class Player{
   if(aim===undefined&&this.assist&&this.v>6&&!inp.hand)aim=clamp((ROAD.laneX(lane)-this.lat)*.9/Math.max(this.v,8),-.07,.07);
   // Lane assist follows the road by itself; otherwise curve help decides how much the road turns the car for you.
   const free=aim!==undefined&&Math.abs(inp.steer)<.04;
-  const bad=this.hurt.all>0?limp(this.hurt):null;if(bad&&this.v>3&&aim===undefined)inp={...inp,steer:clamp(inp.steer+bad.pull,-1,1)};
+  const bad=this.hurt.all>0?ownLimp(this.hurt):null;if(bad&&this.v>3&&aim===undefined)inp={...inp,steer:clamp(inp.steer+bad.pull,-1,1)};
   stepDrive(d,{...inp,aim},{grip,curve:curvature(this.s),slope:slopeY(this.s),cruise:this.cruise},bad?{...this.setup,power:this.setup.power*bad.power,top:this.setup.top*bad.top}:this.setup,{steerHelp:this.steerHelp,curveHelp:free?1:this.curveHelp},dt);
   Object.assign(this,{s:d.s,lat:d.lat,v:d.v,yaw:d.yaw,set:d.held,steer:d.steer,thr:d.thr,brk:d.brk,gear:d.gear,rpm:d.rpm});
   this.a=damp(this.a,d.ax,9,dt);

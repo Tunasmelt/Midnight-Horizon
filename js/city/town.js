@@ -15,7 +15,7 @@ import { Bits } from './bits.js';
 import { Cop, Raider } from './police.js';
 import { Heist, sideOf, other } from './heist.js';
 import { Told, packCars, packHurt, readHurt, portion, okBroken, BEAT } from '../net/share.js';
-import { blow, newHurt, throwUp, toughness, fuse, shock, limp, SOFT } from './wreck.js';
+import { blow, newHurt, throwUp, toughness, fuse, shock, SOFT, FRAIL, ownBlow, ownLimp, gather } from './wreck.js';
 import { FRESH, tough as holds, shed, fume } from '../harm.js';
 import { draw as drawAtlas, spot } from './atlas.js';
 import { Crowd } from './crowd.js';
@@ -90,13 +90,13 @@ export class Town {
     Object.assign(d, { car: p.id, v: p.v, held: 0 }); const at = { x: p.lat, s: p.s, yaw: p.yaw }, size = { len: p.len, wid: p.wid, mass: p.C.mass };
     const inp = hold ? { ...FREE, brk: menu || Math.abs(p.v) < .2 ? 0 : .8 } : { ...input }, friends = this.near, solid = [...this.streets.cars, ...(this.rivals || []), ...this.cops, ...this.away, ...friends];
     const vx0 = p.v * Math.sin(p.yaw), vs0 = p.v * Math.cos(p.yaw);
-    const bad = p.hurt.all > 0 ? limp(p.hurt) : null; if (bad && p.v > 3 && !hold) inp.steer = clamp(inp.steer + bad.pull, -1, 1);
+    const bad = p.hurt.all > 0 ? ownLimp(p.hurt) : null; if (bad && p.v > 3 && !hold) inp.steer = clamp(inp.steer + bad.pull, -1, 1);
     const hits = roam(d, at, this.r, inp, { grip, setup: bad ? { ...p.setup, power: p.setup.power * bad.power, top: p.setup.top * bad.top } : p.setup, assists: { steerHelp: p.steerHelp, curveHelp: 1 }, city: this.city, cars: solid, size }, dt);
     p.odo += Math.hypot(at.x - p.lat, at.s - p.s);
     Object.assign(p, { lat: at.x, s: at.s, yaw: at.yaw, v: d.v, set: 0, steer: d.steer, thr: d.thr, brk: d.brk, gear: d.gear, rpm: d.rpm, y: this.r.y, tip: this.r.tip, a: damp(p.a, d.ax, 9, dt), vWorld: d.v });
     p.slip = damp(p.slip, Math.max(0, d.slip - 4) * .12 + (inp.hand && p.v > 6 ? 1 : 0), 8, dt); p.contact = Math.max(0, p.contact - dt * 4); p.scrape = 0;
     for (const h of hits) { if (p.contact < .1 || h.f > .4) p.emit(h.type === 'land' ? 'wall' : h.type, { f: h.f * (h.type === 'land' ? .6 : 1), side: 0 }); p.contact = 1; }
-    this.harm(hits); this.smash(this.scene.knock(at, size, vx0, vs0), vx0, vs0);
+    gather(p.hurt, dt); this.harm(hits); this.smash(this.scene.knock(at, size, vx0, vs0), vx0, vs0);
     if ((this.out > 0 || this.wet > 0) && R.gold) for (const e of R.lose('me')) this.news(e);
     if (this.out > 0 && (this.out -= dt) <= 0) { this.out = 0; g.recover(); }
     if (this.r.fell && !this.wet) { this.wet = .9; g.ui.toast('Splash. Back on the road in a moment.', 1.6); } if (this.wet) { this.wet -= dt; d.v = p.v *= .96; if (this.wet <= 0) { this.wet = 0; g.recover(); } }
@@ -155,7 +155,7 @@ export class Town {
   /** A friend drove into a car this game keeps. */
   struck(from, d) {
     if (d.to !== this.room?.id) return; const f = this.friends.get(from), c = [...this.streets.cars, ...this.cops].find(q => (q.n ?? q.id) === d.car); if (!f || !c || Math.hypot(c.x - f.x, c.s - f.s) > 45) return;
-    Object.assign(c, { vx: d.vx, vs: d.vs, hit: .7, turning: d.turn, blink: 0 }); if (d.into > 5) c.hazard = true; this.dentCar(c, d.into, { side: d.side, along: d.along }, 1);
+    Object.assign(c, { vx: d.vx, vs: d.vs, hit: .7, turning: d.turn, blink: 0 }); if (d.into > 5) c.hazard = true; this.dentCar(c, d.into, { side: d.side, along: d.along }, 1, null, true);
   }
   broke(list) { if (!okBroken(list, this.city.props.length)) return; for (const [no, vx, vs] of list) { const q = this.scene.breakAt(no, vx, vs); if (q && Math.hypot(vx, vs) > 3 && Math.hypot(q.x - this.g.player.lat, q.s - this.g.player.s) < 90) this.litter(q, vx, vs); } }
   /** Someone has just come in: tell them what already lies in the street. */
@@ -168,7 +168,7 @@ export class Town {
       if (h.type === 'post') { const q = this.scene.fell(h.o, h.vx, h.vs); if (q) this.g.earn?.('smash'); if (q && this.room) this.snapped.push([q.no, Math.round(h.vx), Math.round(h.vs)]); this.bits.burst('metal', h.o.x, .6, h.o.s, { vx: h.vx * .5, vs: h.vs * .5, n: 5 }); this.sparks(h.o.x, .4, h.o.s, h.vx * .4, h.vs * .4, 7); p.emit('break', { kind: 'metal', f: .6 }); this.bad = true; }
       if (h.type === 'car') { if (h.into > 3 && !h.q.rival) this.bad = true; this.dentCar(h.q, h.into, h.theirs, 2 * (1 - h.part), h); }
       if (!(h.into > SOFT) || !h.on || D === 'off') continue;
-      const had = p.hurt.all, cost = blow(p.hurt, { into: h.into, ...h.on, share: h.type === 'car' ? 2 * h.part : 1 }, { tough, end: D !== 'looks' }); if (!cost) continue;
+      const had = p.hurt.all, cost = ownBlow(p.hurt, { type: h.type, into: h.into, ...h.on, share: h.type === 'car' ? 2 * h.part : 1 }, { tough, end: D !== 'looks' }); if (!cost) continue;
       p.dent(); const [x, s] = this.at(p.lat, p.s, p.yaw, p.len, p.wid, h.on); if (cost > .05) { this.bits.burst('metal', x, (p.y || 0) + .5, s, { n: 2 + cost * 14, col: this.paintOf(p), vx: p.v * Math.sin(p.yaw) * .4, vs: p.v * Math.cos(p.yaw) * .4 }); this.sparks(x, .4, s, 0, 0, 5 + cost * 20); }
       if (D !== 'looks') shed(this.bits, p, { x: p.lat, y: p.y || 0, s: p.s, yaw: p.yaw, len: p.len, wid: p.wid, col: this.paintOf(p), vx: Math.sin(p.yaw) * p.v, vs: Math.cos(p.yaw) * p.v }, p.hurt);
       if (had < .25 && p.hurt.all >= .25 || cost > .3) this.crack(x, s, 1);
@@ -181,9 +181,9 @@ export class Town {
   sparks(x, y, s, vx, vs, n) { for (let i = 0; i < n * (this.bits.few || 1); i++) this.bits.puff('spark', x, y, s, { vx: vx + (Math.random() - .5) * 7, vs: vs + (Math.random() - .5) * 7, vy: 1 + Math.random() * 4 }); }
   crack(x, s, f) { this.bits.burst('glass', x, 1, s, { wide: 1, lift: 2 }); this.g.player.emit('break', { kind: 'glass', f }); }
   /** Any car but the player's: dents, a pause to get over it, the air, or the end. */
-  dentCar(q, into, on, share, h) {
+  dentCar(q, into, on, share, h, byPlayer = !!h) {
     if (q.away) { if (into > 1) this.room?.send({ t: 'hit', to: q.from, car: q.n, vx: q.vx, vs: q.vs, turn: q.turning || 0, into: Math.min(80, into), side: on.side, along: on.along }, true); if (into > SOFT) { const [x, s] = this.at(q.x, q.s, q.yaw, q.T.ln, q.T.wd, on); this.sparks(x, .5, s, 0, 0, 5); } return; }
-    const D = this.g.set.damage; if (q.solid || !(into > SOFT) || D === 'off') return; const p = this.g.player, had = q.hurt?.dead; q.hurt ??= newHurt(); const cost = blow(q.hurt, { into, ...on, share }, { tough: holds(q.T), end: D !== 'looks' }), near = Math.max(0, 1 - Math.hypot(q.x - p.lat, q.s - p.s) / 90);
+    const D = this.g.set.damage; if (q.solid || !(into > SOFT) || D === 'off') return; const p = this.g.player, had = q.hurt?.dead; q.hurt ??= newHurt(); const cost = blow(q.hurt, { into, ...on, share }, { tough: holds(q.T) * (byPlayer && !q.rival ? FRAIL : 1), end: D !== 'looks' }), near = Math.max(0, 1 - Math.hypot(q.x - p.lat, q.s - p.s) / 90);
     if (q.T.ln < 7 && throwUp(q, into * Math.min(1.2, share), on.side * -1)) { if (!had) q.y ??= 0; }
     if (!cost && !had) return; const [x, s] = this.at(q.x, q.s, q.yaw, q.T.ln, q.T.wd, on);
     if (cost > .04) { this.bits.burst('metal', x, .6, s, { n: 2 + cost * 12, col: q.col, vx: (q.vx || 0) * .4, vs: (q.vs || 0) * .4 }); this.sparks(x, .5, s, 0, 0, 3 + cost * 12); if (cost > .16) { this.bits.burst('glass', x, 1, s, { n: 10 }); if (near > .2) p.emit('break', { kind: 'glass', f: near * .7 }); } }
