@@ -98,8 +98,8 @@ try {
     g.pause(true); const v = p.v, s = p.s;
     await g.ui.garage(true); ok('showroom opens from the pause menu', g.garage && document.body.dataset.ui === 'garage');
     const seen = [];
-    for (let i = 0; i < 17; i++) { g.ui.stepCar(1); for (let k = 0; k < 90 && !g.room.cars.has(g.room.id); k++) await wait(50); for (let k = 0; k < 20; k++) g.tick(1 / 20, 1 / 20); seen.push(g.room.id); }
-    game.frame(1 / 30); ok('shows every car and comes round', new Set(seen).size === 17 && seen.at(-1) === 'sedan');
+    for (let i = 0; i < 22; i++) { g.ui.stepCar(1); for (let k = 0; k < 90 && !g.room.cars.has(g.room.id); k++) await wait(50); for (let k = 0; k < 20; k++) g.tick(1 / 20, 1 / 20); seen.push(g.room.id); }
+    game.frame(1 / 30); ok('shows every car and comes round', new Set(seen).size === 22 && seen.at(-1) === 'sedan');
     g.room.pick('hauler'); g.ui.newCar(); g.room.show('inside'); game.frame(1 / 30);
     await g.ui.garage(false); ok('the picked car is on the road where the old one was', p.id === 'hauler' && p.m.grp.parent === p.body && Math.abs(p.s - s) < 1 && Math.abs(p.v - v) < 0.5);
     ok('back at the pause menu', document.body.dataset.ui === 'pause'); g.pause(false);

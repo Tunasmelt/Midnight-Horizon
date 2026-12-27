@@ -9,14 +9,14 @@ export const PARTS = {
   metal: { c: [[.32, .33, .35], [.12, .12, .13], [.5, .5, .5]], a: [.07, .04, .015], b: [.42, .2, .03], n: 7 }, glass: { c: [[.55, .7, .72], [.7, .8, .8]], a: [.02, .02, .01], b: [.09, .07, .02], n: 16 },
   wood: { c: [[.34, .2, .09], [.42, .27, .13], [.24, .14, .06]], a: [.25, .03, .06], b: [1.1, .06, .16], n: 9 }, paper: { c: [[.8, .78, .7], [.7, .7, .72]], a: [.16, .005, .2], b: [.3, .01, .4], n: 12 },
   fruit: { c: [[.8, .3, .04], [.6, .06, .04], [.35, .5, .06], [.85, .65, .08]], a: [.08, .08, .08], b: [.12, .12, .12], n: 22 }, card: { c: [[.45, .32, .18], [.5, .37, .22]], a: [.3, .02, .3], b: [.5, .3, .5], n: 5 },
-  leaf: { c: [[.08, .2, .05], [.14, .28, .07], [.24, .13, .07]], a: [.06, .05, .06], b: [.22, .16, .22], n: 9 }, cloth: { c: [[.62, .14, .1], [.85, .82, .74]], a: [.5, .02, .4], b: [1.2, .03, .7], n: 3 },
+  blown: { c: [[.16, .2, .06], [.3, .2, .07], [.2, .12, .05], [.1, .16, .05]], a: [.07, .006, .05], b: [.2, .012, .13], n: 3 }, leaf: { c: [[.08, .2, .05], [.14, .28, .07], [.24, .13, .07]], a: [.06, .05, .06], b: [.22, .16, .22], n: 9 }, cloth: { c: [[.62, .14, .1], [.85, .82, .74]], a: [.5, .02, .4], b: [1.2, .03, .7], n: 3 },
 };
 /** What drifts: start and end size, seconds, how much it rises, how thick, colour, and light of its own. `hot`: burning gas, how far it has cooled at its start and end. */
 const AIRS = {
   steam: { z: [.3, 1.7], life: 1.5, up: 1.2, a: .2, c: [.85, .87, .9] }, dark: { z: [.35, 2.4], life: 2.3, up: 1.5, a: .42, c: [.07, .07, .075] }, fire: { z: [.75, .3], life: .62, up: 2.4, a: .9, c: [1, .32, .05], hot: [.16, .72] },
   ball: { z: [1.5, 5.4], life: 1.5, up: 2.9, a: 1, c: [1, .42, .08], hot: [.02, 1.02] }, jet: { z: [.15, .3], life: .13, up: 0, a: .95, c: [.4, .6, 1], hot: [.02, .5] }, core: { z: [1.2, 3.2], life: .5, up: 1.6, a: 1, c: [1, .8, .5], hot: [0, .4] },
   soot: { z: [1.8, 8], life: 5.6, up: 2.7, a: .85, c: [.05, .048, .05], quick: 1 }, trail: { z: [.22, .9], life: .9, up: .5, a: .4, c: [.06, .058, .06] },
-  water: { z: [.2, 1.05], life: 1.45, up: 0, fall: 9.8, a: .8, c: [.75, .85, .92] }, dust: { z: [.3, 2.2], life: 1.1, up: .4, a: .26, c: [.5, .46, .4] }, spark: { z: [.05, .02], life: .5, up: 0, fall: 9, a: 1, c: [1, .62, .2], glow: 9 }, mist: { z: [.6, 3], life: 1.6, up: .2, a: .14, c: [.8, .86, .92] },
+  water: { z: [.2, 1.05], life: 1.45, up: 0, fall: 9.8, a: .8, c: [.75, .85, .92] }, dust: { z: [.3, 2.2], life: 1.1, up: .4, a: .26, c: [.5, .46, .4] }, spark: { z: [.05, .02], life: .5, up: 0, fall: 9, a: 1, c: [1, .62, .2], glow: 9 }, squall: { z: [1.6, 7], life: 1, up: .1, a: .16, c: [.5, .55, .57] }, mist: { z: [.6, 3], life: 1.6, up: .2, a: .14, c: [.8, .86, .92] },
 };
 
 export class Bits {
@@ -32,7 +32,7 @@ export class Bits {
 void main(){float r=length(vU);if(r>1.)discard;vec2 q=vU*.055+vec2(vA.z*3.1,vA.z*1.7);
  // Rolling clouds: noise that is pushed about by slower noise, and edges that are eaten away with age.
  vec2 roll=vec2(texture2D(uNoise,q*.6+vA.w*.03).r,texture2D(uNoise,q*.6-vA.w*.03+.4).g)-.5;float n=texture2D(uNoise,q+roll*.06).r*.68+texture2D(uNoise,q*2.3-roll*.1).g*.32;n=clamp((n-.5)*1.7+.5,0.,1.);
- float glow=min(vA.y,20.),puff=smoothstep(1.,.25,r+(.5-n)*.9);
+ float glow=min(vA.y,20.),puff=smoothstep(1.,.25,r+(.5-n)*.9)*smoothstep(1.,.75,r);
  if(vA.y>=${HOT}.){float k=vA.y-${HOT}.;float a=puff*smoothstep(1.05,.6,vA.w+(.5-n)*.7)*vA.x;if(a<.01)discard;float cool=k+(.5-n)*.8+r*.2;gl_FragColor=vec4(heatOf(cool)*mix(1.5,1.,uNight),a*smoothstep(1.25,.8,k+(.5-n)));return;}
  float a=glow>0.?smoothstep(1.,.1,r)*vA.x:puff*vA.x;if(a<.004)discard;
  // Smoke is lit like a ball: bright where it faces the sky, dark below.

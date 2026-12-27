@@ -8,17 +8,17 @@ export const CLASSICS = {
   },
   raijin: {
     car: { name: 'Raijin R', kind: 'All-wheel-drive coupe, 1990', mass: 1.45, paint: [0.10, 0.11, 0.12], trim: [1.5, 1.5, 1.6], eng: [6, 56, 0.8], style: 'digital', eye: [0, 0.315, 0.47], dash: '#ff7a4a' },
-    drive: { drive: 'All', base: 2.62, front: 0.56, tall: 0.48, answer: 1.62, swing: 1.05, rock: 1.1, bite: 1.35, gears: 5, power: 158, top: 66, brakes: 10.6, grip: 1.12, steering: 1.14, balance: 0.499, springs: 1.15, coast: 0.9 },
+    drive: { drive: 'All', base: 2.62, front: 0.56, tall: 0.43, answer: 1.49, swing: 1.05, rock: 1.1, bite: 1.35, gears: 5, power: 152, top: 66, brakes: 11.59, grip: 1.12, steering: 1.11, balance: 0.499, springs: 0.89, coast: 0.9 },
     shape: ['t_raijin', 0.35, 1.76, 4.55],
   },
   hoshi: {
     car: { name: 'Hoshi Fastback', kind: 'Straight-six coupe, 1977', mass: 1.2, paint: [0.60, 0.27, 0.02], trim: [1.5, 1.4, 1.35], eng: [6, 50, 0.75], style: 'classic', eye: [0, 0.27, 0.42], dash: '#9fe08a' },
-    drive: { drive: 'Rear', base: 2.3, front: 0.53, tall: 0.47, answer: 1.4, swing: 1.02, rock: 1.1, bite: 1.2, gears: 5, power: 118, top: 57, brakes: 9.6, grip: 1.03, steering: 1.15, balance: 0.499, springs: 1.05, coast: 0.85 },
+    drive: { drive: 'Rear', base: 2.3, front: 0.53, tall: 0.41, answer: 1.78, swing: 1.02, rock: 1.1, bite: 1.2, gears: 5, power: 118, top: 57, brakes: 8.64, grip: 1.03, steering: 1.21, balance: 0.499, springs: 0.69, coast: 0.85 },
     shape: ['t_hoshi', 0.35, 1.68, 4.3],
   },
   elster: {
     car: { name: 'Elster Turbo', kind: 'Rear-engined coupe, 1978', mass: 1.3, paint: [0.34, 0.014, 0.018], trim: [1.5, 1.45, 1.4], eng: [6, 60, 0.9], style: 'classic', eye: [0, 0.27, 0.42], dash: '#ffd27a' },
-    drive: { drive: 'Rear', base: 2.28, front: 0.42, tall: 0.45, answer: 1.6, swing: 1.12, rock: 1.25, bite: 1.35, gears: 4, power: 205, top: 71, brakes: 11, grip: 1.1, steering: 1.2, balance: 0.501, springs: 1.3, coast: 1 },
+    drive: { drive: 'Rear', base: 2.28, front: 0.42, tall: 0.39, answer: 1.9, swing: 1.12, rock: 1.25, bite: 1.35, gears: 4, power: 184, top: 70, brakes: 9.17, grip: 1.07, steering: 1.14, balance: 0.501, springs: 1.37, coast: 1 },
     shape: ['t_elster', 0.3, 1.76, 4.29],
   },
   marquise: {

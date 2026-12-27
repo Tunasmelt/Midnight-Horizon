@@ -277,10 +277,10 @@ body[data-ui=garage] #garage{bottom:78px;padding-bottom:12px}
 #touch [data-touch-key=nos]{font-weight:800;font-size:16px;letter-spacing:.02em;background:linear-gradient(to top,rgba(60,150,235,.6) calc(var(--left,1)*100%),rgba(8,12,24,.45) calc(var(--left,1)*100%))}
 
 /* settings: stars, the player's own set, and what is folded away */
-[data-pin]{position:relative}.pin{position:absolute;right:-4px;top:-9px;z-index:1;display:grid;place-items:center;width:36px;height:36px;min-height:0;padding:0;border:0;background:none;color:rgba(244,239,226,.4)}
-.pin svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}.pin:hover,.pin:focus-visible{color:#fff}.pin[aria-pressed=true]{color:var(--amber)}.pin[aria-pressed=true] svg{fill:currentColor}
+[data-pin]{position:relative}#settings .pin{position:absolute;right:-4px;top:-9px;z-index:1;display:grid;place-items:center;width:36px;height:36px;min-height:0;padding:0;border:0;background:none;box-shadow:none;color:rgba(244,239,226,.4)}
+#settings .pin svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}#settings .pin:hover,#settings .pin:focus-visible{color:#fff}#settings .pin[aria-pressed=true]{color:var(--amber)}#settings .pin[aria-pressed=true] svg{fill:currentColor}
 .grid label[data-pin]{padding-right:32px}.grid label[data-pin]:not(.ck)>.pin{grid-column:auto}[data-pin]:not(label){padding-right:36px}.grid label[data-pin]:has(output)>.pin{grid-column:auto}
 #setBox>:not(label){grid-column:1/-1}#setBox h3{margin-top:0}
 .more{border-top:1px solid rgba(244,239,226,.16);padding-top:4px}.more>summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}.more[open]{display:grid;gap:14px}.more>*+.rows{margin-top:0}
 #machine{font-size:15px;color:rgba(244,239,226,.75)}
-@media(pointer:coarse){.pin{width:44px;height:44px;right:-8px;top:-12px}.grid label[data-pin],[data-pin]:not(label){padding-right:40px}}
+@media(pointer:coarse){#settings .pin{width:44px;height:44px;right:-8px;top:-12px}.grid label[data-pin],[data-pin]:not(label){padding-right:40px}}
