@@ -96,6 +96,7 @@ const tyre = (angle, hold, stiff) => hold * Math.tanh(angle * stiff * 9.8 / Math
  * One step.
  * input: thr, brk 0..1, steer -1..1, hand; optionally `aim`, a heading in radians for lane assist and the self-driver.
  * `boost` is NOS, 0..1.
+ * assists: steerHelp and curveHelp 0..1; `catch` 0..1 keeps a slide inside `tail` radians; `loose` 0..0.6 frees the rear tyres under power.
  * world: grip 0..1, curve (1/m), slope (rise per metre), cruise (hold speed when the throttle is released), side (m/s the wind carries the car to the right).
  */
 export function stepDrive(d, input, world, setup, assists, dt) {
@@ -165,7 +166,7 @@ function turn(d, input, world, setup, assists, car, grip, dt) {
   const a = base * (1 - front);
   const b = base * front;
   const hold = HOLD * grip;
-  const help = clamp(assists.steerHelp ?? 1);
+  const help = clamp(assists.steerHelp ?? 1), grab = clamp(assists.catch ?? 0);
   const most = Math.min(LOCK, Math.atan(base * hold * 0.95 / Math.max(speed, 1) ** 2) + 0.03 + 0.07 * setup.steering);
 
   // Braking puts weight on the front tyres and throttle on the rear ones; a loaded tyre pushes harder.
@@ -193,13 +194,15 @@ function turn(d, input, world, setup, assists, car, grip, dt) {
     const steered = clamp(holdsTurn + (rate - d.rate) * CHASE * quick * Math.min(1, 16 / speed) + d.vy / u * CATCH, -most, most);
     d.turning = ease(d.turning, steered, SMOOTH * quick * answer, dt);
     wheel = lerp(wheel, d.turning, guided ? 1 : help);
+    // Catching: let go, turn against the slide, or point further than you asked, and the hands of a good driver take over.
+    if (!guided && grab) wheel = lerp(wheel, d.turning, grab * handsOn(d, aim));
   } else d.turning = d.wheel;
   d.wheel = ease(d.wheel, wheel, 38 * setup.steering, dt);
 
   // Balance moves grip between the axles. Hard throttle or the handbrake takes some from the rear.
   const spin = car.drive === 'Front' ? 0 : clamp(d.thr * Math.min(setup.power / Math.max(speed, 6), hold) / hold, 0, 0.9) * (1 - help * 0.75);
   const holdFront = hold * 2 * setup.balance;
-  const holdRear = hold * 2 * (1 - setup.balance) * Math.sqrt(1 - spin * spin * 0.6) * (input.hand && speed > 8 ? 0.5 : 1);
+  const holdRear = hold * 2 * (1 - setup.balance) * Math.sqrt(1 - spin * spin * 0.6) * (input.hand && speed > 8 ? 0.5 : 1) * (1 - clamp(assists.loose ?? 0, 0, 0.6) * Math.abs(d.steer) * d.thr);
 
   if (speed < 0.05) {
     d.vy = 0;
@@ -227,6 +230,7 @@ function turn(d, input, world, setup, assists, car, grip, dt) {
     d.ay = lerp(d.ay, v * d.rate, rolling);
     // Help also catches a slide.
     d.vy *= Math.exp(-dt * 3 * help);
+    if (grab && v > 5) holdSlide(d, assists.tail ?? 0.2, grab, input.hand, dt);
     d.rate = clamp(d.rate, -2.2, 2.2);
   }
   // The road turning under the car. Curve help follows it for you.
@@ -235,6 +239,28 @@ function turn(d, input, world, setup, assists, car, grip, dt) {
     d.yaw = 0.9 * Math.sign(d.yaw);
     d.rate *= 0.5;
   }
+}
+
+/** How much a caught car steers itself, 0..1. Steering into a turn it has not finished is the driver's own. */
+function handsOn(d, aim) {
+  const past = d.yaw * d.steer > 0 ? clamp((Math.abs(d.yaw) - Math.abs(aim) * 0.7) / 0.12) : 0;
+  return Math.max(clamp(1 - Math.abs(d.steer) * 1.6), past);
+}
+
+/** Lets the tail out as far as `tail` radians while the driver asks for it, and gathers it in again afterwards. */
+function holdSlide(d, tail, grab, hand, dt) {
+  // On the expressway a car that already points far off the road does not turn any further.
+  const past = Math.abs(d.yaw) - yawAt(d.v) - tail * 0.5;
+  if (past > 0 && d.rate * d.yaw > 0) d.rate *= Math.exp(-grab * dt * 60 * past);
+  const u = Math.max(d.v, 3), out = Math.atan2(d.vy, u), size = Math.abs(out);
+  const asked = clamp(Math.abs(d.steer) * (0.45 + d.thr)) * (hand ? 1 : 0.85);
+  const over = size - lerp(0.04, tail, asked);
+  if (over <= 0) return;
+  const k = 1 - Math.exp(-grab * dt * (3 + 26 * over));
+  d.vy -= d.vy * over / size * k;
+  // Only a turn that opens the slide further is held back. Turning out of it is left alone.
+  const opening = d.rate - d.ay / u;
+  if (opening * out < 0) d.rate -= opening * k;
 }
 
 /** How fast each axle's tyres turn, in metres of tread a second. Rolling, it is the car's own speed. */

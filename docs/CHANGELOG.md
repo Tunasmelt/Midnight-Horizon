@@ -67,3 +67,6 @@ Append-only, newest last, with IDs.
 - 2026-12-27: FEAT-046. Hurricane. Rain is seen falling again: its streaks faced away from the camera and were never drawn (REQ-135, REQ-136).
 - 2026-12-27: FEAT-047. Sound files for engines, crashes, blasts, tyres and weather, and a level for each group (REQ-137, REQ-138).
 - 2026-12-27: FEAT-048. Settings open on My set; a star puts any setting there, and each page folds the rest under More (REQ-139, REQ-140).
+- 2026-12-27: FEAT-049. Every player car has a cabin of its own: moulded dashboard, dials with depth and moving needles, vents, radio and switches with real keys, column, pedals, lever, seats and door cards. The dashboard no longer stops the game for 0.4 s: text is written only when it changes (REQ-141, REQ-142).
+- 2026-12-27: FEAT-050. The models' own mirrors and wipers are taken off; matching side mirrors, longer wipers with arm and blade, and one finish for every windscreen take their place (REQ-143 to REQ-145).
+- 2026-12-27: FEAT-051. Raw and Drift slide on demand and stop when the steering is let go (REQ-146).

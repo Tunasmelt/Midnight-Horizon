@@ -206,3 +206,15 @@ Append-only. Supersede, never edit.
 - Decision: settings open on "My set": six settings, up to twelve, chosen with a star. The set moves the real control out of its page and back, so there is one control for each setting. Pages show at most seven settings, the rest is under More.
 - Alternatives: copies of the controls, which can disagree.
 - Consequences: a new setting needs `data-pin` in `index.html` and a name in `PINS`.
+
+## ADR-035 — Cabins are built in code, to each car's measure
+- Context: the owner wants interiors that look real. The models come with a few hundred coarse triangles inside, all different, and free models with a detailed cabin do not exist for these 22 cars.
+- Decision: `js/cabins.js` holds colours and layout, `js/cockpit.js` builds the parts from measurements taken off the model: glass, steering wheel, inner door skin. The model's own dashboard, front seats and door cards are hidden while somebody sits inside, and stay for the view from outside. Parts are made the first time a car is entered.
+- Alternatives: modelling 22 interiors by hand; one interior stretched to fit.
+- Consequences: about 100,000 triangles in some 20 draws, only in the cockpit view. A new car needs a row in `CABINS` and in `MIRRORS`. Model points are stored interleaved: read them with `points()`, never from the raw array.
+
+## ADR-036 — A slide is held inside an angle, not prevented
+- Context: Raw and Drift had little steering help, and a keyboard steers fully or not at all. Half a second of handbrake spun the car.
+- Decision: those presets carry `slide`: `catch`, `tail` and `loose`. Inside `tail` the tyres speak for themselves; beyond it the slide is scrubbed off, and letting go of the steering hands the wheel to the same controller that steering help uses. The player's own mix is caught the more, the less help it has.
+- Alternatives: more steering help, which takes the slide away as well.
+- Consequences: Cruise, Balanced and Sport carry no `slide` and drive as before.

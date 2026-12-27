@@ -4,7 +4,7 @@ description: Add or replace a player car or a traffic car model. Use when a new 
 ---
 # Add a car
 
-**Player car**: `assets/<id>.glb`, a row in `assets/cars.json`, `CARS` in `js/car.js`, `DRIVE` in `js/drive.js`.
+**Player car**: `assets/<id>.glb`, a row in `assets/cars.json`, `CARS` in `js/car.js`, `DRIVE` in `js/drive.js`, `CABINS` in `js/cabins.js`, `MIRRORS` in `js/fittings.js`.
 - Front is -z, up is +y, metres, wheels touching y = 0.
 - Part names start with their job, then `¦`: `paint`, `glass`, `windshield`, `int`, `steer`, `head`, `tail`, `blink`, `lens`, `wheel_FL` `FR` `RL` `RR`. Lamps, wipers, paint and dials are found by these names.
 - `cars.json` holds wheel centres and radii, steering wheel, dash, windscreen and mirror glass. Measure them from the model.
