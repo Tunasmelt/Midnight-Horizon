@@ -4,6 +4,7 @@ import { G, bend, depthMat, BEND_GLSL, SKY_GLSL, rng, lerp } from '../core.js';
 import { WET_POST } from '../world.js';
 import { BLOCK, N, SIZE, half, open, district, ground, RAMPS, BRIDGES, BROKEN, GAP, BANK, WATER, WALK, RAIL, RIVER } from './map.js';
 import { light } from './streets.js';
+import { Portions } from './view.js';
 
 const KINDS = ['homes', 'shops', 'mid', 'tower', 'works', 'park', 'plaza', 'lot', 'river'];
 /** The plan as a tiny picture the ground can look things up in. */
@@ -62,7 +63,7 @@ const TINY = new Set(['bollard', 'bag', 'bike', 'fence', 'cone', 'board', 'boxes
 const NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
 export class CityScene {
-  constructor(world, city) { this.w = world; this.city = city; this.jets = []; this.group = new THREE.Group(); this.group.visible = false; world.scene.add(this.group); this.moving = []; this.loose = []; this.at = null; }
+  constructor(world, city) { this.w = world; this.city = city; this.jets = []; this.work = new Portions; this.group = new THREE.Group(); this.group.visible = false; world.scene.add(this.group); this.moving = []; this.loose = []; this.at = null; }
   build() { this.floor(); this.water(); this.things(); this.lights(); this.train(); this.marks(); this.cells(); }
 
   floor() {
@@ -116,7 +117,7 @@ export class CityScene {
         rR=mix(mix(.92,.72,road*nr.r*.3),.5,uWet*.75);rR=mix(rR,.24,rPud);rR=mix(rR,.85,sn);rN=vec3((nr.gb*2.-1.)*(1.-rPud)*.5*road/(1.+dist*.03),1.);
         diffuseColor.rgb=c;}`,
       rough: 'roughnessFactor=rR;', normal: 'normal=normalize(normal+(viewMatrix*vec4(rN.x,0.,-rN.y,0.)).xyz*.5);', post: WET_POST });
-    const m = this.ground = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; m.position.y = .02; this.add(m);
+    const m = this.ground = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; m.position.y = .02; m.renderOrder = 6; this.add(m);
     const wedge = join(RAMPS.map(r => { const v = [], L = r.len / 2, W2 = r.w / 2, P = [[-W2, 0, L], [W2, 0, L], [W2, r.h, -L], [-W2, r.h, -L], [-W2, 0, -L], [W2, 0, -L]], f = (...q) => q.forEach(i => v.push(...P[i])); f(0, 1, 2, 0, 2, 3); f(3, 2, 5, 3, 5, 4); f(0, 3, 4); f(1, 5, 2); const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); q.computeVertexNormals(); const c = new Float32Array(v.length); for (let i = 0; i < v.length / 3; i++) c.set(i < 6 && Math.floor(v[i * 3 + 2] / 2) % 2 ? [.7, .42, .06] : [.34, .24, .14], i * 3); q.setAttribute('color', new THREE.BufferAttribute(c, 3)); q.rotateY(-r.yaw); q.translate(r.x, .02, -r.s); return q; }));
     const rg = new THREE.BufferGeometry(); { const v = [], c = []; for (let k = 0; k < rails.length; k += 2) { v.push(...rails[k]); for (let q = 0; q < 6; q++) c.push(...rails[k + 1]); } rg.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); rg.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); rg.computeVertexNormals(); }
     const wm = new THREE.Mesh(wedge, this.paint = bend(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, side: THREE.DoubleSide }), 'FLIPY', { key: 'citypaint' })); wm.castShadow = wm.receiveShadow = true; wm.frustumCulled = false; this.add(wm); const rm = new THREE.Mesh(rg, this.paint); rm.castShadow = rm.receiveShadow = true; rm.frustumCulled = false; this.add(rm);
@@ -131,7 +132,7 @@ export class CityScene {
         void main(){vec2 p=vec2(vSP.x,-vSP.z+uTS);float D=length(vWP-uCam);float h=W(p),hx=W(p+vec2(.5,0.)),hy=W(p+vec2(0.,.5));vec3 n=normalize(vec3((h-hx)*2.,1.,(hy-h)*2.)/vec3(1.+D*.03,1.,1.+D*.03));vec3 V=normalize(uCam-vWP);float fr=.03+.97*pow(1.-max(dot(n,V),0.),5.);vec3 r=reflect(-V,n);r.y=abs(r.y);
         vec3 deep=vec3(.03,.13,.14)*(dot(uSunCol,vec3(.25))+dot(skyAt(vec3(0.,1.,0.),6.),vec3(.4)));vec3 c=mix(deep,skyAt(r,2.5),fr);c+=min(uSunCol*pow(max(dot(r,uSunDir),0.),260.)*3.,vec3(1.5))*uWorldK;c+=uLampCol*uLampOn*.05*smoothstep(.75,1.,h);
         vec3 v=vWP-uCam;float fo=1.-exp(-pow(D*(uFog.x+uFog.y*.02),1.25));c=mix(c,hazeCol(normalize(v)),clamp(fo,0.,1.));gl_FragColor=vec4(c,1.);}` });
-    const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const put = (x0, x1, s0, s1) => { const m = new THREE.Mesh(g, mat); m.scale.set(x1 - x0, 1, s1 - s0); m.position.set((x0 + x1) / 2, -1.7, 0); m.home = (s0 + s1) / 2; m.frustumCulled = false; this.add(m); return m; };
+    const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const put = (x0, x1, s0, s1) => { const m = new THREE.Mesh(g, mat); m.scale.set(x1 - x0, 1, s1 - s0); m.position.set((x0 + x1) / 2, -1.7, 0); m.home = (s0 + s1) / 2; m.frustumCulled = false; m.renderOrder = 7; this.add(m); return m; };
     this.seas = [put(-400, SIZE + 40, BANK[0] - 1, BANK[1] + 1), put(SIZE + 36, 4200, -2200, 3200)];
   }
 
@@ -181,12 +182,12 @@ export class CityScene {
     return p;
   }
   /** Switches the light of one lamp off or on, by taking its glow out of the shared pools. */
-  dark(l, off) { for (const r of l.lit || []) for (let i = 0; i < 3; i++) r.list[r.at + 3 + i] = off ? 0 : r.size[i]; if (l.lit) this.at = null; }
+  dark(l, off) { for (const r of l.lit || []) for (let i = 0; i < 3; i++) r.list[r.at + 3 + i] = off ? 0 : r.size[i]; if (l.lit) this.stale = true; }
   fly(dt, x, s) {
     const M = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), dq = new THREE.Quaternion(), touched = new Set();
     this.loose = this.loose.filter(p => {
       const o = p.fly; o.t += dt; touched.add(p.m);
-      if (o.t > 30 && Math.hypot(p.x - x, p.s - s) > 130) { this.mend(p); if (p.kind === 'pillar') this.at = null; if (p.m && p.i >= 0) p.m.setMatrixAt(p.i, p.home); return false; }
+      if (o.t > 30 && Math.hypot(p.x - x, p.s - s) > 130) { this.mend(p); if (p.kind === 'pillar') this.stale = true; if (p.m && p.i >= 0) p.m.setMatrixAt(p.i, p.home); return false; }
       if (o.tree && o.tree < 1.5) { o.spin += 3.4 * Math.sin(o.tree + .1) * dt; o.tree = Math.min(1.5, o.tree + o.spin * dt); const r = p.of.lit?.[0]; if (r) { r.list[r.at + 13] = o.tree * o.way; this.trees = true; } }
       if (o.still) return true;
       if (o.fell !== undefined) { o.spin += 3.2 * Math.sin(o.fell + .12) * dt; o.fell += o.spin * dt; if (o.fell > 1.52) { o.fell = 1.52; if (o.spin > .8) { o.spin *= -.22; o.fell = 1.51; } else o.still = true; } (o.M || (o.M = new THREE.Matrix4())).compose(new THREE.Vector3(o.x, o.y, -o.s), dq.setFromAxisAngle(o.axis, o.fell).clone().multiply(o.base), one); if (p.i >= 0) p.m.setMatrixAt(p.i, o.M); return true; }
@@ -236,17 +237,19 @@ export class CityScene {
     this.map = [...map.values()];
   }
   /** Only the small things nearby are drawn. Ones that were knocked over keep lying where they are. */
-  gather(x, s) {
-    const near = (this.reach || 450) * .34; for (const kind in this.kinds) { const far = near * (kind === 'lamp' ? 1.6 : kind === 'signal' ? 1.4 : TINY.has(kind) ? .6 : 1), m = this.kinds[kind]; let n = 0; for (const p of m.list) if (p.fly || Math.abs(p.x - x) < far && Math.abs(p.s - s) < far) { p.i = n; m.setMatrixAt(n++, p.fly?.M || p.home); } else p.i = -1; m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; }
+  gather(kind, x, s) {
+    const near = (this.reach || 450) * .34; { const far = near * (kind === 'lamp' ? 1.6 : kind === 'signal' ? 1.4 : TINY.has(kind) ? .6 : 1), m = this.kinds[kind]; let n = 0; for (const p of m.list) if (p.fly || Math.abs(p.x - x) < far && Math.abs(p.s - s) < far) { p.i = n; m.setMatrixAt(n++, p.fly?.M || p.home); } else p.i = -1; m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; }
   }
   /** Nearest squares first, so whatever does not fit in a pool is far away. */
-  fill(x, s) { const far = q => Math.hypot(q.cx - x, q.cs - s), list = [...this.map].sort((a, b) => far(a) - far(b)), P = this.w.P; this.shownCells = list.filter(q => far(q) < (this.reach || 450)); for (const key in P) P[key].fill(key === 'bld' ? list : list.filter(q => far(q) < (this.reach || 450)), key, 0, key === 'tree' ? this.w.plants ?? 1 : 1); this.gather(x, s); this.at = { x, s }; }
+  fill(x, s, atOnce = true) { const far = q => Math.hypot(q.cx - x, q.cs - s), list = [...this.map].sort((a, b) => far(a) - far(b)), P = this.w.P, shown = this.shownCells = list.filter(q => far(q) < (this.reach || 450)); this.at = { x, s }; this.stale = false;
+    // One pool at a time: each is right by itself, and what is drawn meanwhile reaches far enough.
+    this.work.start([...Object.keys(P).map(key => [key, () => P[key].fill(key === 'bld' ? list : shown, key, 0, key === 'tree' ? this.w.plants ?? 1 : 1)]), ...Object.keys(this.kinds).map(kind => [`thing ${kind}`, () => this.gather(kind, x, s)])], atOnce); }
 
   show(on) { this.group.visible = on; this.at = null; if (!on) this.tidy(); }
   frame(dt, x, s, time) {
-    if (!this.at || Math.hypot(x - this.at.x, s - this.at.s) > 45) this.fill(x, s);
+    const off = this.at ? Math.hypot(x - this.at.x, s - this.at.s) : 1e9; if (off > 160) this.fill(x, s); else if (off > 45 || this.stale && !this.work.busy) this.fill(x, s, false); this.work.step(2);
     this.uTS.value = s; for (const m of this.moving) m.position.z = s - (m.home || 0);
     for (const k in this.w.P) { const m = this.w.P[k].m; m.position.z = s; m.visible = this.w.vis[k] !== false; }
-    this.showLights(x, s, time); this.run(time); this.fly(dt, x, s);
+    if ((this.lampDue = (this.lampDue || 0) - dt) <= 0 || off > 160) { this.lampDue = .12; this.showLights(x, s, time); } this.run(time); this.fly(dt, x, s);
   }
 }

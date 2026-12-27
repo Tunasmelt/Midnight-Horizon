@@ -19,6 +19,7 @@ The Stop hook rewrites the auto block below. Read it at session start; never @-i
 - 2026-12-27: PRs 6 to 18 merged by the owner's word. FEAT-001, 002, 004, 023, 036, 037 and 038 on `feat/all-the-rest`, with FEAT-018 and FEAT-021 reopened by the owner's yes.
 - 2026-12-27: FEAT-041 to FEAT-048 on `feat/blast-and-boost`, stacked on `feat/less-shine`. One locked test is wrong: FEAT-045 REQ-134.a wants the classic shapes left out of `assets/lod.json`, while FEAT-008 REQ-028.a wants every traffic car in it (ISS-003). It needs the owner's `reopen-red`.
 - 2026-12-27: PRs 19 and 20 merged by the owner. FEAT-049 to FEAT-051 on `feat/true-interiors`, stacked on `feat/blast-and-boost`. A new player car needs a row in `js/cabins.js` and `js/fittings.js`.
+- 2026-12-27: PRs 21 and 22 merged by the owner. FEAT-052 to FEAT-054 on `feat/living-city`. The classes `People` and `Streets` start with the old rules (`rule: 'safe'`, `alive`, `moody` off), so the older locked tests keep their meaning; `js/city/living.js` switches the new ones on.
 - 2026-12-27: FEAT-039 and FEAT-040 on `feat/less-shine`, stacked on `feat/all-the-rest`. A new setting goes into `js/settings.js` (page, usual value, check) first; the page test fails until its control stands in the right page.
 - Walls are softer Downtown only: FEAT-026 has a locked test (REQ-091.a) that says three hard crashes end in a wreck on the expressway. Opening it is the owner's call.
 - Next: the owner's numbers from the speed test; what the owner says after driving on a phone.

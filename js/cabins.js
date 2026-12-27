@@ -64,6 +64,13 @@ export function fit(M, cabin, seat = [0, 0.285, 0.5]) {
   return { eye, wheel, face, panel, half, top, floor, back: eye[2] + 0.12, stack: { x: cabin.shift === 'none' ? 0.31 : reach, w: 0.19 * size, h: 0.21 * size }, tilt: Math.atan2(eye[1] - panel.y, eye[2] - face) * 0.55 };
 }
 
+/** How far the steering wheel has to come towards the driver, in metres, so that nothing stands in its way.
+ * points: x, y, z of everything around it, in the wheel's own axes with z towards the driver. r: the wheel, rim: half its thickness, eye: how far away the eye is. */
+export function wheelRoom(points, { r, rim, eye }) {
+  let top = -Infinity; for (let i = 0; i + 2 < points.length; i += 3) { const x = points[i], y = points[i + 1], z = points[i + 2]; if (z > top && x * x + y * y < (r + rim) ** 2) top = z; }
+  return top === -Infinity ? 0 : clamp(top + rim + 0.0105, 0, Math.max(0, Math.min(0.09, eye - 0.25)));
+}
+
 /** Every dial with its place in the panel. */
 export const dialsOf = cabin => clusterOf(cabin).dials.map(([kind, x, y, r]) => ({ kind, x, y, r, flat: Boolean(clusterOf(cabin).flat) }));
 

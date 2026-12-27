@@ -1,6 +1,8 @@
 // Breaking cars on the expressway, and what every crash has in common: panels that come off, wrecks that go up, the player's fresh car.
-import { clamp, ROAD } from './core.js';
+import { G, clamp, ROAD } from './core.js';
 import { Bits } from './city/bits.js';
+import { Flock } from './city/flock.js';
+import { Birds } from './city/birds.js';
 import { tumble, throwUp, newHurt, blow, toughness, smoke, gone, limp, fuse, shock, SOFT, FRAIL, ownBlow, gather } from './city/wreck.js';
 /** Seconds between a wreck and the fresh car. */
 export const FRESH = 2.8;
@@ -19,10 +21,16 @@ export function fume(bits, dt, x, y, s, yaw, len, h, v) {
 
 /** Damage on the expressway. Downtown has its own rules in js/city/town.js. */
 export class Harm {
-  constructor(game) { this.g = game; this.bits = new Bits(game.traffic.group, () => ROAD.top); this.bits.few = game.phone ? .5 : 1; this.out = 0; }
+  constructor(game) { this.g = game; this.bits = new Bits(game.traffic.group, () => ROAD.top); this.bits.few = game.phone ? .5 : 1; this.out = 0; this.birds = new Birds(game.traffic.group, 24); this.flock = new Flock(R); this.wait = 6; }
   /** What the wrecked player may still do: nothing. */
   get stopped() { return this.out > 0; }
-  clear() { this.out = 0; this.bits.clear(); }
+  clear() { this.out = 0; this.bits.clear(); this.flock.list = []; this.wait = 6; }
+  /** Now and then birds sit on the road ahead, and leave in good time. Not in a tunnel, at night or in a storm. */
+  flight(dt, p) {
+    const f = this.flock, w = this.g.sky.w; if (f.list.length && (f.s < p.s - 60 || f.s > p.s + 700)) { f.list = []; this.wait = 25 + R() * 50; }
+    if (!f.list.length) { if ((this.wait -= dt) < 0) { this.wait = 9; const s = p.s + 330; if (G.uNight.value < .6 && w.wind < 1.2 && w.rain < .5 && !this.g.route.inTunnel(s)) f.land(ROAD.med + 2 + R() * (ROAD.half - ROAD.med - 4), s, 7 + Math.floor(R() * 9)); } return; }
+    f.scare = 14 + Math.abs(p.v) * 1.7; f.step(dt, [{ x: p.lat, s: p.s, v: p.v }]);
+  }
   /** One of the player car's own collisions. */
   hear(e) {
     const g = this.g, p = g.player, D = g.set.damage; if (g.town.on || D === 'off' || !(e.into > 0) || p.ghost) return; const col = p.paintC || p.C.paint || [.6, .45, .05], full = D !== 'looks';
@@ -47,8 +55,8 @@ export class Harm {
     for (const c of g.traffic.cars) { if (c.up !== undefined) tumble(c, dt); if (!c.hurt?.dead || c.burst) continue; c.fuse ??= fuse(c.seed * 97); if ((c.fuse -= dt) <= 0) { c.burst = true; if (Math.abs(c.s - p.s) < 260) { this.bits.boom(c.x, 0, c.s, c.col); p.emit('break', { kind: 'boom', f: clamp(1.1 - Math.abs(c.s - p.s) / 160, .1, 1), at: [c.x - p.lat, c.s - p.s] }); } this.blast(c.x, c.s, c); } }
   }
   frame(dt) {
-    if (this.g.town.on) { this.bits.m.visible = this.bits.p.visible = false; return; } const p = this.g.player, B = this.bits;
-    if (dt > 0) { fume(B, dt, p.lat, 0, p.s, p.yaw, p.len, p.hurt, p.v); for (const c of this.g.traffic.cars) if (c.hurt && Math.abs(c.s - p.s) < 160) fume(B, dt, c.x, c.hop || 0, c.s, c.yaw || 0, c.T.ln, c.hurt, c.hurt.dead ? 0 : c.v); B.step(dt); } B.draw(p.s);
+    if (this.g.town.on) { this.bits.m.visible = this.bits.p.visible = this.birds.m.visible = false; return; } const p = this.g.player, B = this.bits;
+    if (dt > 0) { fume(B, dt, p.lat, 0, p.s, p.yaw, p.len, p.hurt, p.v); for (const c of this.g.traffic.cars) if (c.hurt && Math.abs(c.s - p.s) < 160) fume(B, dt, c.x, c.hop || 0, c.s, c.yaw || 0, c.T.ln, c.hurt, c.hurt.dead ? 0 : c.v); B.step(dt); this.flight(dt, p); } B.draw(p.s); this.birds.draw([this.flock], p.s, ROAD.top);
   }
 }
 export { limp };

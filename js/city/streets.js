@@ -1,6 +1,7 @@
 // Traffic cars in the city: they keep right, stop at lights, follow each other and turn at junctions. Pure numbers.
 import { tumble } from './wreck.js';
 import { touch } from './bump.js';
+import { tempers, manner, lean } from './temper.js';
 import { BLOCK, N, half, lanes, neighbours, open, ground, rng, inside, RIVER } from './map.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const CYCLE = 24, GREEN = 9.5, AMBER = 1.7;
@@ -31,7 +32,7 @@ function bend(from, next) {
 
 export class Streets {
   /** types: [{ id, w, wd, ln }] as in js/traffic.js. */
-  constructor(types, seed = 3) { this.types = types; this.R = rng(seed); this.cars = []; this.time = 0; this.count = 0; this.crashes = []; this.city = null; }
+  constructor(types, seed = 3) { this.types = types; this.R = rng(seed); this.cars = []; this.time = 0; this.count = 0; this.crashes = []; this.city = null; this.moody = false; }
   pick() { let t = this.R() * this.types.reduce((a, x) => a + x.w, 0); for (const x of this.types) if ((t -= x.w) < 0) return x; return this.types[0]; }
   next(road) {
     const { a, b } = road, list = neighbours(b).filter(n => !(n[0] === a[0] && n[1] === a[1])), to = list.length ? list[Math.floor(this.R() * list.length)] : a;
@@ -71,6 +72,7 @@ export class Streets {
   /** others: anything else on the road, { x, s, yaw, v, len, wid }. */
   step(dt, others = []) {
     this.time += dt; this.tick = (this.tick || 0) + 1;
+    if (this.moody && this.tick % 12 === 0) tempers(this.cars, dt * 12, this.R); const me = this.moody ? others.find(o => o.player) : null;
     for (const c of this.cars) {
       if (c.keep) continue;
       if (c.hop > 0 || c.up !== undefined) tumble(c, dt);
@@ -84,25 +86,25 @@ export class Streets {
       if (c.parked) continue;
       if (c.shock > 0) { c.shock -= dt; c.v = 0; c.brake = 1; c.hazard = true; if (c.shock <= 0) c.hazard = false; continue; }
       const road = c.road, left = road.len - c.t, g = c.gap || { d: 1e9, v: 0 };
-      let want = c.top; if (road.kind === 'junction' && road.turn) want = 6.2;
+      const how = manner(c); if (how.mad && c.mood.road !== road) { c.mood.road = road; c.mood.dare = this.R() < .4 ? road : null; } let want = c.top * how.top; if (road.kind === 'junction' && road.turn) want = 6.2;
       let stop = 1e9;
       if (road.kind === 'road') {
         const sign = light(road.b[0], road.b[1], road.north, this.time);
-        if (sign === 'red' || sign === 'amber' && left > c.v * c.v / 7) stop = left;
+        if (sign === 'red' && !(how.mad && c.mood.dare === road) || sign === 'amber' && !how.mad && left > c.v * c.v / 7) stop = left;
         if (left < 9 + c.v && stop > left && !this.clear(c)) stop = left;
         const turn = Math.sin((c.then.yaw() - road.yaw())); c.blink = left < 32 ? Math.abs(turn) > .5 ? Math.sign(turn) : 0 : 0;
         if (Math.abs(turn) > .5) want = Math.min(want, Math.sqrt(38 + Math.max(0, left) * 4));
       }
-      const close = (d, v) => { const s0 = 2.2 + c.v * 1.1 + c.v * (c.v - v) / 5; return (Math.max(s0, 1.5) / Math.max(d, .4)) ** 2; };
-      let a = 2.2 * (1 - (c.v / want) ** 4 - Math.max(g.d < 60 ? close(g.d, g.v) : 0, stop < 50 ? close(stop + 1.2, 0) : 0));
-      a = clamp(a, -8, 2.2); c.a = a; c.v = Math.max(0, c.v + a * dt); c.brake += ((a < -.9 || c.v < .3 ? 1 : 0) - c.brake) * Math.min(1, dt * 9);
+      const close = (d, v) => { const s0 = 2.2 + c.v * 1.1 * how.close + c.v * (c.v - v) / 5; return (Math.max(s0, 1.5) / Math.max(d, .4)) ** 2; };
+      let a = 2.2 * how.push * (1 - (c.v / want) ** 4 - Math.max(g.d < 60 ? close(g.d, g.v) : 0, stop < 50 ? close(stop + 1.2, 0) : 0));
+      a = clamp(a, -8, 2.2 * how.push); c.a = a; c.v = Math.max(0, c.v + a * dt); c.brake += ((a < -.9 || c.v < .3 ? 1 : 0) - c.brake) * Math.min(1, dt * 9);
       c.wait = c.v < .3 && stop > 5 ? c.wait + dt : 0;
       c.t += c.v * dt;
       if (c.t >= road.len) { c.t -= road.len; if (road.kind === 'road') { c.from = road.yaw(); c.fromB = road.b; c.road = bend(road, c.then); } else { c.road = c.then; c.then = this.next(c.road); c.from = undefined; } }
       const back = Math.min(1, dt * .8 * clamp(c.v / 3));
       // Held up behind a wreck for a while: goes round it on the left.
       if (c.pass > 0) c.pass -= c.v * dt; else if (c.gap?.dead && c.gap.d < 12 && c.v < 2 && (c.held = (c.held || 0) + dt) > 3) { c.pass = 26; c.held = 0; }
-      const wide = c.pass > 0 ? 3.4 : 0, y0 = c.road.yaw(c.t); c.ox -= (c.ox + Math.cos(y0) * wide) * (wide ? Math.min(1, dt * 1.4) : back); c.os -= (c.os - Math.sin(y0) * wide) * (wide ? Math.min(1, dt * 1.4) : back); c.spin -= c.spin * back * 1.6;
+      const to = how.mad ? lean(c, me) : 0, wide = c.pass > 0 ? 3.4 : -to, y0 = c.road.yaw(c.t); c.ox -= (c.ox + Math.cos(y0) * wide) * (wide ? Math.min(1, dt * 1.4) : back); c.os -= (c.os - Math.sin(y0) * wide) * (wide ? Math.min(1, dt * 1.4) : back); c.spin -= c.spin * back * 1.6;
       this.put(c);
     }
     this.pile();

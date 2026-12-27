@@ -45,6 +45,16 @@ try {
   console.log(`wheels square: ${wheels.length ? 'no' : 'all cars'}`);
   failed += wheels.length;
 
+  // The steering wheel turns freely: nothing of the cabin stands inside its circle.
+  const rims = await page.evaluate(async () => {
+    const { CABINS } = await import('./js/cabins.js'), bad = [];
+    for (const car of Object.keys(CABINS)) { await __g.car(car); __g.view('cockpit'); __g.tick(1 / 60, 1 / 60); __g.player.hide(); const m = __g.player.m, need = m.room.room(); if (!(m.spin.position.z >= need - 1e-6) || need >= 0.09) bad.push(`${car}: needs ${need.toFixed(3)}, has ${m.spin.position.z.toFixed(3)}`); }
+    await __g.car('sedan'); __g.view('chase'); return bad;
+  });
+  for (const r of rims) console.log(`FAIL  steering wheel touches the dashboard: ${r}`);
+  console.log(`steering wheels free: ${rims.length ? 'no' : 'all cars'}`);
+  failed += rims.length;
+
   // Things that only go wrong once the parts are wired together.
   const wiring = await page.evaluate(() => {
     const g = __g, p = g.player, bad = [], ok = (name, v) => { if (!v) bad.push(name); };

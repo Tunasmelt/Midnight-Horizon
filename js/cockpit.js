@@ -1,7 +1,7 @@
 // Builds the cabin of a player car, its mirrors and its wipers from js/cabins.js and js/fittings.js, and keeps them working.
 import * as THREE from 'three';
 import { G, bend, clamp, lerp, damp } from './core.js';
-import { cabinOf, fit, dialsOf, clusterOf, keysOf, sweep } from './cabins.js';
+import { cabinOf, fit, dialsOf, clusterOf, keysOf, sweep, wheelRoom } from './cabins.js';
 import { mirrorsOf, wipersOf } from './fittings.js';
 import { Kit, sheet, rbox, pillow, lathe, tube, rounded, plate, sideSkin, doorOf, outline, points, partsOf } from './shapes.js';
 
@@ -112,9 +112,14 @@ export class Cabin {
     const kit = new Kit, low = f.floor, high = f.top;
     // Light comes in through the glass, so the footwell and whatever faces down is darker.
     kit.ao = (v, n) => clamp(0.42 + 0.58 * clamp((v.y - low) / (high - low)) + n.y * 0.1, 0.25, 1) * (v.y < high - 0.27 && v.z < f.face + 0.12 ? 0.55 : 1);
-    this.dashboard(kit); this.cluster(kit); this.stack(kit); this.floor(kit); this.console(kit); this.seats(kit); this.doorCards(kit); this.column(kit);
+    this.dashboard(kit); this.cluster(kit); this.stack(kit); this.floor(kit); this.console(kit); this.seats(kit); this.doorCards(kit);
     const mats = { ...S, trim: this.trimMat, keys: this.keyMat, faces: this.faceMat, screen: this.screenMat, glass: this.coverMat };
-    for (const q of kit.meshes(mats)) { if (q.name === 'keys') this.keys = q; if (q.name === 'glass') q.renderOrder = 2; q.castShadow = q.name === 'pad' || q.name === 'cloth'; this.root.add(q); } this.made = true; this.m.up = this.keys;
+    for (const q of kit.meshes(mats)) { if (q.name === 'keys') this.keys = q; if (q.name === 'glass') q.renderOrder = 2; q.castShadow = q.name === 'pad' || q.name === 'cloth'; this.root.add(q); } this.column(this.room()); this.made = true; this.m.up = this.keys;
+  }
+  /** How far the wheel has to stand off the dashboard, measured against what has just been built. */
+  room() {
+    const { f, m } = this; if (!m.tilt) return 0; const back = new THREE.Matrix4().compose(m.steer.position, m.tilt.quaternion, V(1, 1, 1)).invert(), v = V(0, 0, 0), P = [], take = q => { const g = points(q.geometry); for (let i = 0; i < g.length; i += 3) { v.set(g[i], g[i + 1], g[i + 2]).applyMatrix4(back); if (v.z < 0.12 && v.z > -0.12 && Math.hypot(v.x, v.y) > 0.05) P.push(v.x, v.y, v.z); } };
+    for (const q of [...this.root.children.filter(q => q.isMesh), ...m.int.filter(q => q.visible)]) take(q); return wheelRoom(P, { r: f.wheel.r + 0.004, rim: 0.0155, eye: v.set(...f.eye).applyMatrix4(back).z });
   }
   /** The model's own coarse dashboard, wheel, front seats and door cards make room. From outside they stay. */
   strip() {
@@ -296,7 +301,7 @@ export class Cabin {
   }
 
   /** Steering wheel, column, stalks. The wheel turns with the model's own hub. */
-  column(kit) {
+  column(by) {
     const { f, c, m } = this, r = f.wheel.r, K = new Kit, kind = c.wheel, wood = kind === 'wood3', thin = kind === 'thin', tubeR = thin ? 0.0095 : kind === 'sport' ? 0.0155 : wood ? 0.0125 : 0.0145, black = tone(c.dash) > 0.2 ? [0.05, 0.035, 0.025] : [0.022, 0.022, 0.023], shiny = [0.74, 0.75, 0.77], ivory = [0.55, 0.5, 0.4];
     const flat = kind === 'flat' ? 0.3 : kind === 'sport' ? 0.1 : 0, path = t => { const a = t * TAU, y = Math.sin(a) * r; return [Math.cos(a) * r, y < 0 ? y * (1 - flat * (y / r) ** 2) : y, 0]; }, rimPts = [...Array(64)].map((_, i) => path(i / 64));
     K.add(wood ? 'gloss' : thin ? 'gloss' : 'pad', tube(rimPts, tubeR, { n: 96, sides: 14, closed: true }), { color: wood ? [0.13, 0.055, 0.022] : thin ? ivory : black });
@@ -311,12 +316,12 @@ export class Cabin {
     // The badge in the middle: a road that runs to the horizon.
     const badge = drawn(128, 128, (x, w) => { x.clearRect(0, 0, w, w); x.fillStyle = '#0d1013'; x.beginPath(); x.arc(64, 64, 62, 0, TAU); x.fill(); x.fillStyle = '#ffb54a'; x.beginPath(); x.arc(64, 56, 26, Math.PI, 0); x.fill(); x.fillStyle = '#d9dcdf'; x.beginPath(); x.moveTo(60, 60); x.lineTo(68, 60); x.lineTo(98, 104); x.lineTo(30, 104); x.fill(); x.fillStyle = '#0d1013'; for (const [a, b, h] of [[63, 66, 6], [62.5, 76, 9], [62, 90, 12]]) x.fillRect(a, b, 128 - a * 2, h); x.strokeStyle = '#c4c8cc'; x.lineWidth = 5; x.beginPath(); x.arc(64, 64, 59, 0, TAU); x.stroke(); }, false);
     this.badge = bend(new THREE.MeshStandardMaterial({ map: badge, transparent: true, roughness: 0.3 }), 'FLIPY', { key: 'roombadge', noHook: true, fill: 2.6 });
-    this.rim = new THREE.Group; for (const q of K.meshes(shop())) this.rim.add(q); const b = new THREE.Mesh(new THREE.CircleGeometry(thin ? 0.02 : 0.017, 28), this.badge); b.position.z = kind === 'two' || kind === 'four' ? 0.0066 : 0.0068; this.rim.add(b); m.spin?.add(this.rim);
+    this.rim = new THREE.Group; for (const q of K.meshes(shop())) this.rim.add(q); const b = new THREE.Mesh(new THREE.CircleGeometry(thin ? 0.02 : 0.017, 28), this.badge); b.position.z = kind === 'two' || kind === 'four' ? 0.0066 : 0.0068; this.rim.add(b); m.spin?.add(this.rim); if (m.spin) m.spin.position.z = by;
     // Shroud, stalks and key stay still.
-    const Q = new Kit, far = Math.max(0.06, f.wheel.z - f.face + 0.03), end = (a, l, side) => { Q.add('hard', tube([[side * 0.03, 0.008, -0.06], [side * 0.075, 0.012, -0.062], [side * l, 0.02, -0.056]], 0.0055, { n: 12 }), { color: [0.02, 0.02, 0.021] }); Q.add('hard', pillow(0.034, 0.016, 0.013, { e: 3, nu: 18, nv: 10 }), { at: [side * (l + 0.004), 0.0205, -0.0555], turn: [0, 0, side * 0.1], color: [0.03, 0.03, 0.032] }); Q.add('plain', rbox(0.004, 0.0165, 0.0135, 0.001, 1), { at: [side * (l - 0.008), 0.0195, -0.0555], color: [0.16, 0.16, 0.16] }); };
+    const Q = new Kit, far = Math.max(0.06, f.wheel.z - f.face + 0.03) + by, end = (a, l, side) => { Q.add('hard', tube([[side * 0.03, 0.008, -0.06], [side * 0.075, 0.012, -0.062], [side * l, 0.02, -0.056]], 0.0055, { n: 12 }), { color: [0.02, 0.02, 0.021] }); Q.add('hard', pillow(0.034, 0.016, 0.013, { e: 3, nu: 18, nv: 10 }), { at: [side * (l + 0.004), 0.0205, -0.0555], turn: [0, 0, side * 0.1], color: [0.03, 0.03, 0.032] }); Q.add('plain', rbox(0.004, 0.0165, 0.0135, 0.001, 1), { at: [side * (l - 0.008), 0.0195, -0.0555], color: [0.16, 0.16, 0.16] }); };
     Q.add(thin ? 'gloss' : 'hard', pillow(0.082, 0.076, far + 0.05, { e: 5, nu: 30, nv: 18 }), { at: [0, -0.008, -0.05 - far / 2], color: thin ? ivory : black }); end(0, 0.15, -1); end(0, 0.15, 1);
     if (c.shift === 'column') { Q.add('metal', tube([[0.03, 0.025, -0.075], [0.1, 0.045, -0.066], [0.205, 0.075, -0.03]], 0.0048, { n: 16 }), { color: shiny }); Q.add('gloss', pillow(0.03, 0.022, 0.022, { e: 2.3, nu: 20, nv: 12 }), { at: [0.212, 0.077, -0.027], turn: [0, 0, 0.3], color: thin ? ivory : black }); }
-    this.shroud = new THREE.Group; for (const q of Q.meshes(shop())) this.shroud.add(q); m.tilt?.add(this.shroud); void kit;
+    this.shroud = new THREE.Group; for (const q of Q.meshes(shop())) this.shroud.add(q); this.shroud.position.z = by; m.tilt?.add(this.shroud);
     // The name on the strip.
     const word = drawn(512, 128, (x, w, h) => { x.clearRect(0, 0, w, h); x.font = `italic 600 86px ${FONT}`; x.textBaseline = 'middle'; x.fillStyle = '#e8eaec'; x.shadowColor = 'rgba(0,0,0,.8)'; x.shadowBlur = 3; x.shadowOffsetY = 3; x.fillText(c.script, 10, 68, 490); }, false), sign = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.03), bend(new THREE.MeshStandardMaterial({ map: word, transparent: true, metalness: 0.7, roughness: 0.3 }), 'FLIPY', { key: 'roombadge', noHook: true, fill: 2.6 })); sign.position.set(...this.name); if (f.half - f.stack.x > 0.42) this.root.add(sign);
   }
@@ -429,7 +434,7 @@ export function hangWipers(m) {
 /** k: 0 parked, 1 at the far end. Seen from inside, the parts lie the other way round, rubber nearest the eye. */
 export function layWipers(m, k, inside) {
   const key = `${k.toFixed(4)}${inside}`; if (m.wiperAt === key) return; m.wiperAt = key; const { gl, wipe: W } = m, a = lerp(W.from, W.to, k), c = Math.cos(a), s = Math.sin(a), n = Math.hypot(1, gl.b);
-  m.wp.forEach((q, i) => { const [x, y] = W.blades[i].at, F = q.userData.flat, A = q.geometry.getAttribute('position'), P = A.array; for (let j = 0; j < F.length; j += 3) { const r = F[j], w = F[j + 1], o = inside ? -(0.036 - F[j + 2]) * 0.7 : F[j + 2] + 0.002, u = x + c * r - s * w, v = y + s * r + c * w, Y = gl.y0 + v / gl.sl; P[j] = u; P[j + 1] = Y + o * Math.abs(gl.b) / n; P[j + 2] = gl.a + gl.b * Y + gl.c * u * u - o / n; } A.needsUpdate = true; q.geometry.computeVertexNormals(); });
+  m.wp.forEach((q, i) => { const [x, y] = W.blades[i].at, F = q.userData.flat, A = q.geometry.getAttribute('position'), P = A.array; for (let j = 0; j < F.length; j += 3) { const r = F[j], w = F[j + 1], o = inside ? -(0.036 - F[j + 2]) * 0.7 : F[j + 2] + 0.002, u = x + c * r - s * w, v = y + s * r + c * w, Y = gl.y0 + v / gl.sl; P[j] = u; P[j + 1] = Y + o * Math.abs(gl.b) / n; P[j + 2] = gl.a + gl.b * Y + gl.c * u * u - o / n; } A.needsUpdate = true; if (!q.userData.lit) { q.userData.lit = true; q.geometry.computeVertexNormals(); } });
 }
 /** What the glass shader needs to know about blades and edge. */
 export function glassUniforms(m) {
