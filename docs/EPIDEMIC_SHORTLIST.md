@@ -2,7 +2,9 @@
 
 Nineteen finished tracks by real artists that fit the new stations, found on 2026-12-27. They were picked from their genre, tempo and mood labels. Nobody has listened to them yet.
 
-**Not usable yet.** The owner's account may preview but not download. Epidemic Sound's plan page allows games and apps only on Business Plus and Enterprise. This repository is public, so the files must never be committed here, whatever the plan, unless Epidemic Sound agrees in writing.
+**Not used.** On 2026-12-27 the owner chose free tracks instead (FEAT-020).
+
+**Why it was blocked.** The owner's account may preview but not download. Epidemic Sound's plan page allows games and apps only on Business Plus and Enterprise. This repository is public, so the files must never be committed here, whatever the plan, unless Epidemic Sound agrees in writing.
 
 | Station | Track | Artist | BPM | Kind | Track id |
 | --- | --- | --- | --- | --- | --- |

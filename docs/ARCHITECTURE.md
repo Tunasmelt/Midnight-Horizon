@@ -11,13 +11,13 @@ Stack: see SPEC.md Tech stack.
 | ID | Component | Allowed imports |
 | --- | --- | --- |
 | COMP-01 | Core: maths, road shape, shared shader code (`js/core.js`) | three |
-| COMP-02 | World: places, route, terrain, scenery (`js/world.js`) | COMP-01, three, GLTFLoader |
-| COMP-03 | Sky: skies, weather, sun, rain and snow (`js/sky.js`) | COMP-01, three |
+| COMP-02 | World: places, route, terrain, scenery (`js/world.js`, `landmarks.js`, `scenery.js`) | COMP-01, three, GLTFLoader |
+| COMP-03 | Sky: skies, weather, sun, rain and snow (`js/sky.js`, `js/skyline.js`) | COMP-01, three |
 | COMP-04 | Car: player car, physics, collisions, interior, glass (`js/car.js`) | COMP-01, COMP-11, COMP-17, COMP-18, three |
-| COMP-05 | Traffic: traffic cars and their lamps (`js/traffic.js`) | COMP-01, three |
+| COMP-05 | Traffic: traffic cars and their lamps (`js/traffic.js`) | COMP-01, COMP-13, COMP-14, three |
 | COMP-06 | Picture: art styles, bloom, grading (`js/post.js`) | COMP-01, three |
 | COMP-07 | Audio: engine, weather sound, radio (`js/audio.js`) | COMP-01 |
-| COMP-08 | Interface: menus, HUD, console, debug menu (`js/ui.js`, `js/debug.js`) | COMP-01 to COMP-07, COMP-11, COMP-12, COMP-14, COMP-15, COMP-16, three |
+| COMP-08 | Interface: menus, HUD, console, debug menu (`js/ui.js`, `js/debug.js`) | COMP-01 to COMP-07, COMP-11, COMP-12, COMP-14, COMP-15, COMP-16, COMP-19, three |
 | COMP-09 | Game: modes, cameras, input, frame loop (`js/main.js`) | all |
 | COMP-11 | Driving model: engine, tyres, steering, setups (`js/drive.js`). Pure numbers, no graphics | none |
 | COMP-12 | Controls: actions, keys, gamepad shaping (`js/controls.js`), and the HUD reading (`js/hud.js`) | none |
@@ -27,6 +27,21 @@ Stack: see SPEC.md Tech stack.
 | COMP-16 | Menu logic: which scene to show, the route line (`js/menu.js`) | none |
 | COMP-17 | Glass: what builds up on the windscreen and what clears it (`js/glass.js`) | none |
 | COMP-18 | Wheels: steering angles, blur, when a tyre leaves a mark (`js/wheels.js`, pure numbers), and the tyre marks (`js/marks.js`) | COMP-01, three |
+| COMP-19 | Touch: where the touch buttons go and what the fingers press (`js/touch.js`). Pure numbers | none |
+| COMP-20 | City rules: map, free driving, traffic, pedestrians, events, rivals (`js/city/map.js`, `bump.js`, `roam.js`, `streets.js`, `people.js`, `race.js`, `rival.js`). Pure numbers | COMP-11 |
+| COMP-21 | City picture: ground, buildings, crowd, gates, map (`js/city/scene.js`, `crowd.js`, `town.js`) | COMP-01, COMP-02, COMP-05, COMP-20, three |
+| COMP-24 | Breaking things: how cars fold and end, what flies off, police, the full map (`js/city/wreck.js`, `police.js`, `atlas.js`, `bits.js`, `js/crush.js`) | COMP-01, COMP-20, three |
+| COMP-25 | The camera's work: smear, dark in corners, what a graphics mode allows, cake (`js/optics.js`) | — |
+| COMP-26 | Cops and Robbers: the gold and the two sides (`js/city/heist.js`). Pure numbers | COMP-20, COMP-24 |
+| COMP-27 | Damage on the expressway (`js/harm.js`) | COMP-01, COMP-24, three |
+| COMP-28 | Cars to earn: what counts and what it opens (`js/deeds.js`). Pure numbers | — |
+| COMP-29 | The player's own music: links, playlist files, YouTube's player (`js/music.js`, `js/jukebox.js`) | COMP-07 |
+| COMP-30 | Start: small first pictures, files kept on the device (`js/keep.js`, `sw.js`, `server/files.mjs`, `scripts/make-first.mjs`) | none |
+| COMP-31 | Lamps of other cars (`js/lamps.js`, pure numbers) | none |
+| COMP-32 | The great bridge and its strait (`js/strait.js`, pure numbers; drawn by `js/scenery.js` and `js/world.js`) | none |
+| COMP-33 | The judge in rooms (`js/net/judge.js`, pure numbers) | none |
+| COMP-22 | Room server: who is in which room, passes messages on (`server/rooms.js`, `api/ws.js`) | ws |
+| COMP-23 | Rooms in the game: finding friends, links between players, friends in motion, shared traffic and dents (`js/net/`) | COMP-20 |
 | COMP-10 | Tools: local server, browser check, public build (`scripts/`) | Node, puppeteer-core |
 
 Pure logic that a feature adds goes in its own small module (for example `js/bench.js`), so Vitest can test it without a browser.
@@ -36,6 +51,9 @@ Pure logic that a feature adds goes in its own small module (for example `js/ben
 2. **Bend.** A vertex shader moves every point onto the road's curve, a sum of sine waves. `bend(material, mode)` adds this to a material. Modes: `BEND` per vertex, `ANCHOR` for a rigid object, `FLIPY` for the player car.
 3. **Draw.** Wet-road reflection, mirror view, world, then the player car.
 4. **Finish.** Bloom, tone curve, grade, art style.
+
+## Downtown
+Downtown is flat and open, so the road bend is switched off (`flat()` in `js/core.js`). The player car keeps `lat` as metres east and `s` as metres north, and `yaw` may be any angle. `js/city/roam.js` runs the usual driving model as if the car pointed straight up the road and turns the result.
 
 ## Rules that are easy to break
 - Every material in the world needs `bend()`, or it floats away on curves.

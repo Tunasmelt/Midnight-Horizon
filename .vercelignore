@@ -1,0 +1,11 @@
+.claude
+.harness
+.loop.json
+AGENTS.md
+CLAUDE.md
+docs
+node_modules
+scripts
+shots
+tests
+vitest.config.mjs
