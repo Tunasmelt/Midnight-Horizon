@@ -1206,6 +1206,7 @@ class Game {
     if (this.harm.stopped) inp = { thr: 0, brk: 0.25, steer: 0, hand: false };
     inp = {
       ...inp,
+      goBack: true,
       boost: burn(
         this.tank,
         {

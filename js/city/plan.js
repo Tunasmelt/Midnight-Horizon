@@ -139,4 +139,32 @@ export function onRound(me, at, R, rim = 7) {
     t = -b + Math.sqrt(Math.max(0, b * b - low * low + r * r));
   return { x: ux * t, y: uy * t, out: true };
 }
+/** The corner map is a plate with rounded corners: its size and the radius of a corner in its own pixels. */
+export const PLATE = { w: 400, h: 300, r: 34 };
+/** Where something stands on the plate, measured from the player, who looks up. Things further away sit on the edge, in their true direction. */
+export function onPlate(me, at, rim = 7) {
+  const { w, h, r } = PLATE,
+    k = h / SPAN,
+    dx = (at.x - me.x) * k,
+    dy = -(at.s - me.s) * k,
+    c = Math.cos(me.yaw),
+    n = Math.sin(me.yaw),
+    x = dx * c + dy * n,
+    y = dy * c - dx * n,
+    low = (LOW - 0.5) * h,
+    inside = (px, py) => {
+      const ex = Math.max(0, Math.abs(px) - (w / 2 - r)),
+        ey = Math.max(0, Math.abs(py + low) - (h / 2 - r));
+      return Math.hypot(ex, ey) <= r - rim;
+    };
+  if (inside(x, y)) return { x, y, out: false };
+  let a = 0,
+    b = 1;
+  for (let i = 0; i < 26; i++) {
+    const t = (a + b) / 2;
+    if (inside(x * t, y * t)) a = t;
+    else b = t;
+  }
+  return { x: x * a, y: y * a, out: true };
+}
 export { WATER, ground };

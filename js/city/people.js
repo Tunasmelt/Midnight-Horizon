@@ -3,8 +3,8 @@ import { BLOCK, N, half, district, inside, rng, ground, open } from './map.js';
 import { touch } from './bump.js';
 import { SPOTS, Things, seatOf } from './life.js';
 import { wearOf } from './wear.js';
+import { CAST, GOES, ROUND, chat, gait, oneOf, pick } from './folk.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
-  LOOKS = 5,
   KNOCK = 4,
   MESSY = 6.5;
 /** How far the middle of each thing on the pavement keeps people away, besides their own width. */
@@ -44,6 +44,16 @@ const SELF = 0.26,
   INNER = -1.15,
   OUTER = 1.7;
 const NONE = [];
+/** Goes some metres on foot, or does something for a moment. Every movement has its own length, so feet stay where they are put. */
+const go = (p, clip, metres) => {
+    p.clip = clip;
+    p.step += metres / ROUND[clip];
+  },
+  stay = (p, clip, dt) => {
+    if (p.clip !== clip) p.step = p.tint;
+    p.clip = clip;
+    p.step += dt / ROUND[clip];
+  };
 class Solid {
   constructor(props) {
     this.map = new Map();
@@ -62,6 +72,13 @@ class Solid {
   }
 }
 
+/** Who works at what, and where they stand: metres to its right and in front of it. */
+const JOBS = {
+  stall: { kind: 'cook', clip: 'work', at: [0, -0.95] },
+  cart: { kind: 'cook', clip: 'work', at: [0, -1.05] },
+  barrier: { kind: 'builder', clip: 'work', at: [0, 1.1], some: 0.5 },
+  crate: { kind: 'builder', clip: 'papers', at: [0.9, 0.3], some: 0.35 },
+};
 export class People {
   /** rule: 'safe' (they always get away), 'tumble' or 'gore'. alive: they use what stands in the street. light: the lights a driver sees. What happened to somebody is left in `events`. */
   constructor(city, seed = 9) {
@@ -120,7 +137,7 @@ export class People {
       s: ps,
       y: 0,
       yaw: yaw + (way < 0 ? Math.PI : 0),
-      look: Math.floor(R() * LOOKS),
+      look: pick(district(i, j), R(), R()),
       tint: R(),
       tall: 1,
       pace: 1.1 + R() * 0.6,
@@ -141,16 +158,22 @@ export class People {
     if (this.tight(p)) return false;
     this.list.push(p);
     // Many are out with somebody: beside each other when they walk, face to face when they stand.
-    if (R() > 0.42 || this.list.length >= (this.want ?? 1e9)) return true;
-    for (let k = R() < 0.3 ? 2 : 1; k > 0; k--) {
+    if (CAST[p.look] === 'runner' || R() > 0.42 || this.list.length >= (this.want ?? 1e9)) return true;
+    const more = R() < 0.3 ? 2 : 1,
+      group = p.idle ? { n: 1, seed: R() } : null;
+    if (group) Object.assign(p, { group, place: 0 });
+    for (let k = more; k > 0; k--) {
       const q = {
         ...p,
         side: p.idle ? p.side : p.side + (p.side > 0 ? -0.85 : 0.85) * k,
         t: p.t + (p.idle ? way * 0.95 * k : (R() - 0.5) * 0.5),
-        look: Math.floor(R() * LOOKS),
+        look: CAST[p.look] === 'walker' ? pick(district(i, j), R(), R()) : oneOf(CAST[p.look], R()),
         tint: R(),
         step: R(),
       };
+      // Two who are out together never look the same.
+      if (q.look === p.look) q.look = CAST.findIndex((c, n) => n !== p.look && c === (p.kind || 'walker'));
+      if (q.look < 0) q.look = 0;
       this.dress(q);
       q.face = p.idle ? (k === 1 ? -1 : 1) : 0;
       if (p.idle) p.face = 1;
@@ -158,7 +181,9 @@ export class People {
       if (Math.abs(q.side - p.side) < 0.5 && !p.idle) q.t = p.t + way * 1.1 * k;
       q.lane = q.side;
       this.place(q);
-      if (!this.tight(q)) this.list.push(q);
+      if (this.tight(q)) continue;
+      if (group) q.place = group.n++;
+      this.list.push(q);
     }
     return true;
   }
@@ -176,6 +201,8 @@ export class People {
     }
   }
   dress(p) {
+    p.kind = CAST[p.look];
+    p.walk = gait(p.kind, p.tint);
     p.wear = wearOf(p.tint);
     p.tall = p.wear.tall;
   }
@@ -312,6 +339,8 @@ export class People {
       p.vx = (dx / d) * 5.4;
       p.vs = (ds / d) * 5.4;
       p.dodge = 1 + (r - d) * 0.13;
+      p.wary = 2 + p.tint * 4;
+      p.from = [x, s];
       p.back = true;
     }
   }
@@ -341,7 +370,7 @@ export class People {
       s,
       y: 0,
       yaw,
-      look: Math.floor(this.R() * LOOKS),
+      look: pick('shops', this.R(), this.R()),
       tint: this.R(),
       tall: 1,
       pace: 1.5,
@@ -374,7 +403,8 @@ export class People {
       // Where people can be run over, some freeze and some notice late.
       const nerve = this.rule === 'safe' ? 1 : (p.tint * 57.31) % 1;
       let danger = null,
-        soon = nerve < 0.3 ? 0 : nerve < 0.62 ? 0.3 : 1.5;
+        soon = nerve < 0.3 ? 0 : nerve < 0.62 ? 0.3 : this.rule === 'safe' ? 1.5 : 0.85;
+      const [near, wider] = this.rule === 'safe' ? [1.5, 0.06] : [0.6, 0.012];
       for (const c of cars) {
         const dx = p.x - c.x,
           ds = p.s - c.s;
@@ -385,7 +415,7 @@ export class People {
           side = dx * f[1] - ds * f[0],
           v = Math.max(Math.abs(c.v), 0.1),
           time = (along - c.len / 2) / v;
-        if (Math.abs(c.v) > 1.2 && along > -c.len / 2 && time < soon && Math.abs(side) < c.wid / 2 + 1.5 + along * 0.06) {
+        if (Math.abs(c.v) > 1.2 && along > -c.len / 2 && time < soon && Math.abs(side) < c.wid / 2 + near + along * wider) {
           soon = time;
           danger = { f, side, c };
         }
@@ -420,9 +450,13 @@ export class People {
           }
         }
         p.yaw = turnTo(p.yaw, Math.atan2(p.vx, p.vs), dt * 12);
-        p.clip = 'sprint';
-        p.step += (dt * 5) / 2.6;
+        go(p, v > 3 ? 'sprint' : 'jog', Math.max(2, v) * dt);
         p.back = true;
+      } else if (p.wary > 0 && p.back) {
+        // Far enough: they turn round and look, or duck, before they dare to go back.
+        p.wary -= dt;
+        p.yaw = turnTo(p.yaw, Math.atan2(p.from[0] - p.x, p.from[1] - p.s), dt * 6);
+        stay(p, p.tint < 0.35 ? 'cower' : p.tint < 0.7 ? 'look' : 'photo', dt);
       } else if (p.back) {
         // strolls back to its own path
         const dx = p.tx - p.x,
@@ -431,22 +465,20 @@ export class People {
         if (d < 0.15 || d > 9) {
           p.back = false;
           p.late = 0;
-          p.clip = 'walk';
+          p.clip = p.walk || 'walk';
           if (d > 9) this.place(p);
         } else {
           const v = Math.min(1.9, d * 3 + 0.4),
             w = (p.late = (p.late || 0) + dt) < 12 ? this.around(p, dx / d, ds / d) : [dx / d, ds / d];
           this.move(p, w[0] * v * dt, w[1] * v * dt);
           p.yaw = turnTo(p.yaw, Math.atan2(dx, ds), dt * 6);
-          p.clip = 'walk';
-          p.step += (v * dt) / 1.25;
+          go(p, p.walk || 'walk', v * dt);
         }
       } else if (p.act && this.busy(p, dt)) {
         /* has something to do */
       } else if (p.idle > 0) {
         p.idle -= dt;
-        p.clip = 'idle';
-        p.step += dt / 3;
+        stay(p, p.group?.n > 1 ? chat(p.group.seed, this.now, p.group.n)(p.place) : p.tint < 0.35 ? 'text' : p.tint < 0.7 ? 'look' : 'idle', dt);
         if (!p.faced) {
           p.faced = true;
           p.yaw = p.th + (p.face ? (p.face > 0 ? 0 : Math.PI) : ((p.tint < 0.5 ? 1 : -1) * Math.PI) / 2);
@@ -458,8 +490,7 @@ export class People {
         const was = p.yaw;
         this.place(p);
         p.yaw = turnTo(was, p.th, dt * 5);
-        p.clip = 'walk';
-        p.step += (p.pace * dt) / 1.25;
+        go(p, p.walk || 'walk', p.pace * dt);
         if (this.alive) this.fancy(p, dt, t0);
       }
       if (p.hop > 0) {
@@ -493,7 +524,7 @@ export class People {
   steer(p, dt) {
     if ((p.look_ = (p.look_ ?? p.tint * 0.18) - dt) < 0) {
       p.look_ = 0.18;
-      p.to = this.free(p);
+      p.to = this.free(p, p.act?.type === 'jog' ? 3.6 : 1.9);
     }
     const to = p.to ?? p.side,
       now = p.lane ?? p.side;
@@ -515,6 +546,10 @@ export class People {
   fancy(p, dt, t0) {
     const R = this.R;
     if (this.light && this.rule !== 'safe' && this.corner(p, t0)) return;
+    if (p.kind === 'runner') {
+      p.act = { type: 'jog', phase: 'on', t: 60 + R() * 60 };
+      return;
+    }
     const u = R() / dt;
     if (u < 0.16) {
       const q = this.things.near(p.x, p.s, 4.6, R);
@@ -528,14 +563,105 @@ export class People {
         prop,
         seat,
         ...seatOf(prop, seat),
-        clip: S.clip,
+        clip: S.clips ? S.clips[Math.floor(R() * S.clips.length)] : S.clip,
         high: S.high || 0,
         t: S.secs[0] + R() * (S.secs[1] - S.secs[0]),
         late: 9,
       };
     } else if (u < 0.166) p.act = { type: 'jog', phase: 'on', t: 18 + R() * 25 };
-    else if (u < 0.169) p.act = { type: 'dance', phase: 'at', x: p.x, s: p.s, yaw: p.yaw + 1.5, clip: 'dance', t: 6 + R() * 9 };
-    else if (u < 0.176) p.act = { type: 'phone', phase: 'at', x: p.x, s: p.s, yaw: p.yaw + (R() - 0.5) * 2, clip: 'call', t: 6 + R() * 10 };
+    else if (u < 0.169) this.show(p);
+    else if (u < 0.184) {
+      const [type, clip] = [
+        ['phone', 'call'],
+        ['phone', 'text'],
+        ['photo', 'photo'],
+        ['drink', 'drink'],
+        ['wave', 'wave'],
+      ][Math.floor(R() * 5)];
+      p.act = { type, phase: 'at', x: p.x, s: p.s, yaw: p.yaw + (R() - 0.5) * 2, clip, t: type === 'wave' ? 3.4 : 6 + R() * 10 };
+    }
+  }
+  /** Somebody dances in the street, and whoever is near comes to watch and claps along. */
+  show(p) {
+    const R = this.R,
+      t = 14 + R() * 12;
+    p.act = { type: 'dance', phase: 'at', x: p.x, s: p.s, yaw: p.yaw + 1.5, clip: R() < 0.5 ? 'dance' : 'dance2', t };
+    let most = 4;
+    for (const q of this.list) {
+      const d = Math.hypot(q.x - p.x, q.s - p.s);
+      if (most <= 0 || q === p || d > 9 || q.act || q.idle || q.fall || q.back || q.dodge > 0) continue;
+      most--;
+      const a = Math.atan2(q.x - p.x, q.s - p.s) + (R() - 0.5) * 0.5,
+        x = p.x + Math.sin(a) * 2,
+        s = p.s + Math.cos(a) * 2;
+      let full = false;
+      this.solid.each(x, s, (o, room) => (full ||= Math.hypot(o.x - x, o.s - s) < room + 0.2));
+      if (
+        full ||
+        inside(this.city, x, s, 0.4) ||
+        this.list.some(o => (o.act?.type === 'watch' && Math.hypot(o.act.x - x, o.act.s - s) < 0.7) || (o !== q && Math.hypot(o.x - x, o.s - s) < 0.6))
+      )
+        continue;
+      q.act = { type: 'watch', phase: 'go', x, s, yaw: a + Math.PI, clip: ['clap', 'cheer', 'photo', 'clap'][most % 4], t: t - 1 - R() * 3, late: 8 };
+    }
+  }
+  /** Those who work here: a cook behind each stall, builders at the road works. */
+  staff(x, s, r = 70, clear = 30) {
+    for (const prop of this.city.props) {
+      const job = JOBS[prop.kind];
+      if (!job || prop.fly || prop.x > x + r || prop.x < x - r || prop.s > s + r || prop.s < s - r || Math.hypot(prop.x - x, prop.s - s) < clear) continue;
+      if (prop.worker && this.list.includes(prop.worker)) continue;
+      if (job.some && Math.abs(Math.sin(prop.x * 12.9 + prop.s * 78.2)) > job.some) continue;
+      const c = Math.cos(prop.yaw),
+        n = Math.sin(prop.yaw),
+        [a, b] = job.at,
+        px = prop.x + a * c + b * n,
+        ps = prop.s - a * n + b * c,
+        i = Math.floor(px / BLOCK),
+        j = Math.floor(ps / BLOCK);
+      if (inside(this.city, px, ps, 0.3) || i < 0 || j < 0 || i >= N || j >= N || district(i, j) === 'river') continue;
+      const R = this.R,
+        yaw = Math.atan2(prop.x - px, prop.s - ps),
+        p = {
+          loop: People.walk(i, j),
+          t: 0,
+          way: 1,
+          side: 0,
+          x: px,
+          s: ps,
+          y: 0,
+          yaw,
+          look: oneOf(job.kind, R()),
+          tint: R(),
+          tall: 1,
+          pace: 1.3,
+          lane: 0,
+          idle: 0,
+          step: R(),
+          clip: job.clip,
+          dodge: 0,
+          hop: 0,
+          vx: 0,
+          vs: 0,
+        };
+      this.dress(p);
+      this.near(p);
+      p.act = { type: 'job', phase: 'at', x: px, s: ps, yaw, clip: job.clip, t: 1e9 };
+      prop.worker = p;
+      this.list.push(p);
+    }
+  }
+  /** Puts somebody's own walk where it is nearest to them. */
+  near(p) {
+    let least = 1e9;
+    for (let q = 0; q < p.loop.round; q += 3) {
+      const [x, s, yaw] = People.at(p.loop, q),
+        d = Math.hypot(x - p.x, s - p.s);
+      if (d < least) {
+        least = d;
+        Object.assign(p, { t: q, tx: x, ts: s, th: yaw });
+      }
+    }
   }
   /** There is something to see at x, s: those nearby stop and stare, some hold up a phone. */
   gawk(x, s, most = 9) {
@@ -544,7 +670,15 @@ export class People {
       const d = Math.hypot(p.x - x, p.s - s);
       if (d > 34 || d < 6 || p.act || p.fall || p.dodge > 0 || p.back) continue;
       most--;
-      p.act = { type: 'gawk', phase: 'at', x: p.x, s: p.s, yaw: Math.atan2(x - p.x, s - p.s), clip: p.tint > 0.5 ? 'call' : 'idle', t: 9 + this.R() * 14 };
+      p.act = {
+        type: 'gawk',
+        phase: 'at',
+        x: p.x,
+        s: p.s,
+        yaw: Math.atan2(x - p.x, s - p.s),
+        clip: p.tint > 0.6 ? 'photo' : p.tint > 0.3 ? 'look' : 'call',
+        t: 9 + this.R() * 14,
+      };
     }
   }
   /** At a corner of the block: maybe over the street, to the next one. */
@@ -639,7 +773,7 @@ export class People {
       } else if (most > 0 && !p.act && !p.back && p.dodge <= 0 && Math.hypot(dx, ds) < 18) {
         most--;
         p.heard = this.now + 2;
-        p.act = { type: 'look', phase: 'at', x: p.x, s: p.s, yaw: Math.atan2(-dx, -ds), clip: 'idle', t: 1.2 + p.tint };
+        p.act = { type: 'look', phase: 'at', x: p.x, s: p.s, yaw: Math.atan2(-dx, -ds), clip: 'look', t: 1.2 + p.tint };
       }
     }
   }
@@ -661,8 +795,7 @@ export class People {
       p.t += p.way * 2.9 * dt;
       this.place(p);
       p.yaw = turnTo(was, p.th, dt * 5);
-      p.clip = 'sprint';
-      p.step += (dt * 2.9) / 2.6;
+      go(p, 'jog', dt * 2.9);
       return true;
     }
     if (a.type === 'cross') {
@@ -672,8 +805,7 @@ export class People {
         },
         walk = v => {
           a.at += v * dt;
-          p.clip = v > 1.8 ? 'sprint' : 'walk';
-          p.step += (v * dt) / (v > 1.8 ? 2.6 : 1.25);
+          go(p, v > 3.4 ? 'sprint' : v > 1.8 ? 'jog' : p.walk || 'walk', v * dt);
         },
         yaw = a.side ? (a.dir * Math.PI) / 2 : a.dir > 0 ? 0 : Math.PI;
       p.yaw = turnTo(p.yaw, yaw, dt * 6);
@@ -691,8 +823,7 @@ export class People {
           return true;
         }
         if (a.at < a.kerb) return true;
-        p.clip = 'idle';
-        p.step += dt / 3;
+        stay(p, p.tint < 0.3 ? 'text' : p.tint < 0.75 ? 'wait' : 'look', dt);
         const need = a.wide / a.fast + 0.4;
         if (this.light(a.i, a.j, a.side, this.time) === 'red' && this.light(a.i, a.j, a.side, this.time + need) === 'red') {
           a.phase = 'over';
@@ -736,13 +867,12 @@ export class People {
         w = d > 0.5 ? this.around(p, dx / d, ds / d, a.prop) : [dx / d, ds / d];
       this.move(p, w[0] * v * dt, w[1] * v * dt);
       p.yaw = turnTo(p.yaw, Math.atan2(dx, ds), dt * 6);
-      p.clip = 'walk';
-      p.step += (v * dt) / 1.25;
+      go(p, p.walk || 'walk', v * dt);
       return true;
     }
     p.yaw = turnTo(p.yaw, a.yaw, dt * 7);
-    p.clip = a.clip;
-    p.step += dt / (a.clip === 'dance' ? 1.1 : a.clip === 'fist' ? 0.7 : 3);
+    if (GOES.has(a.clip)) a.clip = 'idle';
+    stay(p, a.clip, dt);
     if ((a.t -= dt) <= 0) {
       this.leave(p);
       return false;
@@ -836,12 +966,12 @@ export class People {
         f.turn = f.lie;
       }
     } else {
-      p.clip = 'idle';
+      stay(p, 'idle', dt);
       f.turn = f.lie * (1 - clamp(f.t / 0.7));
       if (f.t > 0.7) {
         p.fall = null;
         p.y = Math.max(0, foot);
-        p.act = { type: 'angry', phase: 'at', x: p.x, s: p.s, yaw: p.yaw + Math.PI, clip: 'fist', t: 2.2 };
+        p.act = { type: 'angry', phase: 'at', x: p.x, s: p.s, yaw: p.yaw + Math.PI, clip: 'fist', t: 4 };
         return;
       }
     }

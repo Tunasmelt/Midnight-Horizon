@@ -18,7 +18,8 @@ const EAGER = 0.6,
   PUSH = 1,
   TUCK = 0.3;
 const LOCK = 0.6;
-const MAX_REVERSE = 7;
+/** Reverse gear: how fast it goes, how hard it pulls, and how long the brake is held at a standstill before it engages. */
+export const REVERSE = { top: 12, pull: 4.4, wait: 0.45 };
 // The push of NOS, m/s². It comes from the bottle, so a slow car gains as much as a fast one.
 const NOS = 9;
 
@@ -414,6 +415,7 @@ export function newDrive(car = 'sedan', v = 0) {
     shift: 0,
     held: v,
     stopped: false,
+    still: 0,
     treadF: v,
     treadR: v,
     slideF: 0,
@@ -487,13 +489,14 @@ function pull(d, input, world, setup, car, grip, dt) {
   if (input.boost > 0 && d.v > -0.3) a += input.boost * NOS * clamp(grip * 1.3) * (1 - (Math.max(d.v, 0) / setup.top) ** 3);
   if (d.v > setup.top) a -= (d.v - setup.top) * 0.8;
   const slowing = brk > 0.02 || hand;
-  // Braking to a stop and holding on keeps the car stopped. Reverse needs the pedal pressed again.
-  if (brk < 0.1) d.stopped = false;
+  // Braking to a stop keeps the car stopped. Pressing the pedal again puts it in reverse; so does holding it for a moment, where `goBack` allows that.
+  d.still = input.goBack && d.stopped && brk > 0.4 && thr < 0.1 && !hand ? (d.still || 0) + dt : 0;
+  if (brk < 0.1 || d.still > REVERSE.wait) d.stopped = false;
   const reversing = brk > 0.4 && thr < 0.1 && !hand && !d.stopped;
   if (d.brk > 0.01 && d.v > 0) a -= Math.min(setup.brakes, HOLD * 0.75 * setup.grip) * world.grip * d.brk;
-  else if (reversing && d.v <= 0.05) a -= 2.6 * Math.max(0, 1 + d.v / MAX_REVERSE);
+  else if (reversing && d.v <= 0.05) a -= REVERSE.pull * Math.min(1, 0.45 + grip * 0.6) * Math.max(0, 1 + d.v / REVERSE.top) ** 0.7;
   if (hand) a -= 5.5 * world.grip * Math.sign(d.v);
-  if (d.v < 0 && !reversing && !hand) a += 4;
+  if (d.v < 0 && !reversing && !hand) a += thr > 0.02 ? 7 : 3;
   if (thr > 0.02 || slowing) d.held = Math.max(0, d.v);
   else if (d.v > 0) a += world.cruise && d.v > 5 ? clamp((d.held - d.v) * 0.9, -0.8, 0.9) : -(0.25 + d.v * 0.012) * (0.4 + setup.coast);
   a -= (world.slope || 0) * 1.6;
@@ -506,7 +509,7 @@ function pull(d, input, world, setup, car, grip, dt) {
     d.v = 0;
     if (was > 0 && brk > 0.1) d.stopped = true;
   }
-  d.v = clamp(d.v, -MAX_REVERSE, 100);
+  d.v = clamp(d.v, -REVERSE.top, 100);
 }
 
 function turn(d, input, world, setup, assists, car, grip, dt) {

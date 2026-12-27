@@ -7,8 +7,10 @@ const R = Math.random,
   SOLID = 360,
   WHEELS = 48,
   AIR = 700,
-  FLAT = 84,
-  STAINS = 34,
+  FLAT = 190,
+  STAINS = 26,
+  SPECKS = 96,
+  DROPS = 260,
   HOT = 100;
 /** What a thing falls apart into: colours, sizes from and to (metres), how many. */
 export const PARTS = {
@@ -70,16 +72,6 @@ export const PARTS = {
     b: [0.5, 0.3, 0.5],
     n: 5,
   },
-  jelly: {
-    c: [
-      [0.5, 0.012, 0.02],
-      [0.62, 0.03, 0.05],
-      [0.36, 0.006, 0.012],
-    ],
-    a: [0.05, 0.045, 0.05],
-    b: [0.17, 0.13, 0.17],
-    n: 10,
-  },
   shoe: {
     c: [
       [0.05, 0.04, 0.035],
@@ -134,6 +126,7 @@ const AIRS = {
   soot: { z: [1.8, 8], life: 5.6, up: 2.7, a: 0.85, c: [0.05, 0.048, 0.05], quick: 1 },
   trail: { z: [0.22, 0.9], life: 0.9, up: 0.5, a: 0.4, c: [0.06, 0.058, 0.06] },
   water: { z: [0.2, 1.05], life: 1.45, up: 0, fall: 9.8, a: 0.8, c: [0.75, 0.85, 0.92] },
+  gush: { z: [0.12, 0.7], life: 0.42, up: 0, fall: 4, a: 0.62, c: [0.15, 0.004, 0.006], quick: 1 },
   dust: { z: [0.3, 2.2], life: 1.1, up: 0.4, a: 0.26, c: [0.5, 0.46, 0.4] },
   spark: { z: [0.05, 0.02], life: 0.5, up: 0, fall: 9, a: 1, c: [1, 0.62, 0.2], glow: 9 },
   squall: { z: [1.6, 7], life: 1, up: 0.1, a: 0.16, c: [0.5, 0.55, 0.57] },
@@ -148,6 +141,8 @@ export class Bits {
     this.blasts = [];
     this.burnt = [];
     this.stains = [];
+    this.specks = [];
+    this.drops = [];
     this.foot = foot;
     const m = (this.m = new THREE.InstancedMesh(
       new THREE.BoxGeometry(1, 1, 1),
@@ -161,9 +156,8 @@ export class Bits {
     w.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(WHEELS * 3), 3);
     w.customDepthMaterial = m.customDepthMaterial;
     w.castShadow = w.receiveShadow = true;
-    // Jelly is round, and a shoe is a shoe.
-    const more = (geo, n) => {
-      const q = new THREE.InstancedMesh(geo, m.material, n);
+    const more = (geo, n, mat = m.material) => {
+      const q = new THREE.InstancedMesh(geo, mat, n);
       q.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
       q.customDepthMaterial = m.customDepthMaterial;
       q.castShadow = q.receiveShadow = true;
@@ -186,7 +180,14 @@ export class Bits {
       const p = sg.getAttribute('position');
       for (let i = 0; i < p.count; i++) if (p.getY(i) < -0.4) p.setY(i, -0.42);
     }
-    this.j = more(new THREE.IcosahedronGeometry(0.62, 2), 220);
+    // A drop in flight: thick in front, thin behind.
+    const tear = new THREE.IcosahedronGeometry(0.5, 1),
+      T = tear.getAttribute('position');
+    for (let i = 0; i < T.count; i++) {
+      const k = 0.35 + 0.65 * (T.getZ(i) + 0.5);
+      T.setXY(i, T.getX(i) * k, T.getY(i) * k);
+    }
+    this.j = more(tear, DROPS, bend(new THREE.MeshStandardMaterial({ roughness: 0.28 }), 'ANCHOR', { key: 'drop' }));
     this.h = more(sg, 40);
     const g = new THREE.PlaneGeometry(1, 1);
     this.iA = new THREE.InstancedBufferAttribute(new Float32Array(AIR * 4), 4);
@@ -235,7 +236,8 @@ void main(){float r=length(vU);if(r>1.)discard;vec2 q=vU*.055+vec2(vA.z*3.1,vA.z
         fragmentShader: `varying vec2 vU;varying vec4 vG;uniform sampler2D uNoise;uniform float uNight;void main(){float r=length(vU);if(r>1.)discard;float n=texture2D(uNoise,vU*.21+vG.z).r,m=texture2D(uNoise,vU*.6-vG.z).g;
  if(vG.x<.5){float a=smoothstep(1.,.25,r+(n-.5)*.9)*(.62+.38*m)*vG.y;gl_FragColor=vec4(vec3(.012,.011,.011)*a,a*.9);return;}
  if(vG.x<1.5){float a=smoothstep(.62,.86,r+(n-.5)*.16)*smoothstep(1.,.88,r+(n-.5)*.1)*vG.y*(.5+.7*m);vec3 c=mix(vec3(.52,.48,.43),vec3(.1,.1,.11),uNight);gl_FragColor=vec4(c*a,a);return;}
- if(vG.x>2.5){float w=atan(vU.y,vU.x),arm=texture2D(uNoise,vec2(w*.16+vG.z,vG.z*3.)).r,edge=.34+.62*smoothstep(.35,.8,arm)*(.6+.4*m),b=smoothstep(edge,edge-.07,r+(n-.5)*.2),dots=smoothstep(.70,.74,texture2D(uNoise,vU*1.7+vG.z*5.).r)*smoothstep(1.,.7,r)*step(.3,r);float a=max(b,dots)*vG.y;if(a<.02)discard;vec3 c=mix(vec3(.30,.008,.012),vec3(.52,.03,.04),smoothstep(.45,.75,m))*mix(1.,.22,uNight);c+=vec3(.5,.4,.4)*mix(1.,.3,uNight)*smoothstep(.09,.0,abs(r-edge*.55+(m-.5)*.5))*.16*b;gl_FragColor=vec4(c*a,a*.96);return;}
+ if(vG.x>3.5){float a=smoothstep(1.,.72,r+(n-.5)*.7)*vG.y;if(a<.02)discard;gl_FragColor=vec4(vec3(.06,.002,.003)*mix(1.,.25,uNight)*a,a*.94);return;}
+ if(vG.x>2.5){float w=atan(vU.y,vU.x),arm=texture2D(uNoise,vec2(w*.16+vG.z,vG.z*3.)).r,edge=.34+.62*smoothstep(.35,.8,arm)*(.6+.4*m),b=smoothstep(edge,edge-.07,r+(n-.5)*.2),dots=smoothstep(.70,.74,texture2D(uNoise,vU*1.7+vG.z*5.).r)*smoothstep(1.,.7,r)*step(.3,r);float a=max(b,dots)*vG.y;if(a<.02)discard;vec3 c=mix(vec3(.045,.001,.002),vec3(.115,.004,.006),smoothstep(.4,.75,m))*mix(1.,.22,uNight);c+=vec3(.5,.42,.42)*mix(1.,.3,uNight)*smoothstep(.09,.0,abs(r-edge*.55+(m-.5)*.5))*.07*b;gl_FragColor=vec4(c*a,a*.96);return;}
  gl_FragColor=vec4(vec3(1.,.42,.1)*pow(1.-r,2.2)*vG.y,0.);}`,
       }),
       FLAT,
@@ -250,12 +252,34 @@ void main(){float r=length(vU);if(r>1.)discard;vec2 q=vU*.055+vec2(vA.z*3.1,vA.z
     }
   }
   clear() {
-    this.solid.length = this.air.length = this.blasts.length = this.burnt.length = this.stains.length = 0;
+    this.solid.length = this.air.length = this.blasts.length = this.burnt.length = this.stains.length = this.specks.length = this.drops.length = 0;
   }
   /** A red splash on the ground, z metres across. Rain washes it away sooner. */
   stain(x, s, z) {
     this.stains.push({ x, y: Math.max(0, this.foot(x, s)), s, z: z * (0.8 + R() * 0.5), seed: R(), t: 0 });
     if (this.stains.length > STAINS) this.stains.shift();
+  }
+  /** Blood: a short mist, and drops that fly on the way the blow went and leave a mark where they land. */
+  bleed(x, y, s, { vx = 0, vs = 0, n = 14, lift = 2.2, wide = 0.3 } = {}) {
+    const few = this.few || 1,
+      v = Math.hypot(vx, vs);
+    this.puff('gush', x, y, s, { vx: vx * 0.35, vs: vs * 0.35, vy: lift * 0.35, n: Math.max(2, Math.round((n / 5) * few)), k: 0.8 + v * 0.02 });
+    for (let i = Math.round(n * few); i > 0; i--) {
+      const a = R() * 6.283,
+        out = R() * R() * (1.4 + v * 0.16),
+        k = 0.25 + R() * 0.95;
+      this.drops.push({
+        x: x + (R() - 0.5) * wide,
+        y: y + (R() - 0.5) * wide,
+        s: s + (R() - 0.5) * wide,
+        vx: vx * k + Math.cos(a) * out,
+        vy: lift * (R() * 1.3 - 0.15),
+        vs: vs * k + Math.sin(a) * out,
+        z: 0.012 + R() * R() * 0.034,
+        t: 0,
+      });
+    }
+    if (this.drops.length > DROPS) this.drops.splice(0, this.drops.length - DROPS);
   }
   /** Something goes to pieces at x, y, s while moving vx, vs. */
   burst(kind, x, y, s, { vx = 0, vs = 0, n, col, wide = 0.5, lift = 2.5, big = 1 } = {}) {
@@ -390,6 +414,21 @@ void main(){float r=length(vU);if(r>1.)discard;vec2 q=vU*.055+vec2(vA.z*3.1,vA.z
       const k = 1 + G.uWet.value * 2.5;
       this.stains = this.stains.filter(b => (b.t += dt * k) < 60);
     }
+    this.specks = this.specks.filter(b => (b.t += dt * (1 + G.uWet.value * 2.5)) < 45);
+    this.drops = this.drops.filter(o => {
+      o.t += dt;
+      o.vy -= 9.8 * dt;
+      o.x += o.vx * dt;
+      o.y += o.vy * dt;
+      o.s += o.vs * dt;
+      const f = Math.max(-1.8, this.foot(o.x, o.s));
+      if (o.y > f) return o.t < 4;
+      const v = Math.hypot(o.vx, o.vs);
+      if (f > -1)
+        this.specks.push({ x: o.x, y: f, s: o.s, z: o.z * (3 + R() * 3), long: 1 + Math.min(3.5, v * 0.3), yaw: Math.atan2(o.vx, o.vs), seed: R(), t: 0 });
+      if (this.specks.length > SPECKS) this.specks.shift();
+      return false;
+    });
     this.blasts = this.blasts.filter(b => {
       b.t += dt;
       b.due += dt * 5 * at(b.t).smoke * (b.t < LASTS - 4 ? 1 : 0) * (this.few || 1);
@@ -456,13 +495,24 @@ void main(){float r=length(vU);if(r>1.)discard;vec2 q=vU*.055+vec2(vA.z*3.1,vA.z
         if (n) for (const a of [q.instanceMatrix, ...more]) a.needsUpdate = true;
       };
     for (const o of this.solid) {
-      const i = o.kind === 'wheel' ? 1 : o.kind === 'jelly' ? 4 : o.kind === 'shoe' ? 5 : 0,
+      const i = o.kind === 'wheel' ? 1 : o.kind === 'shoe' ? 5 : 0,
         q = this.meshes[i];
       if (put[i] >= q.instanceMatrix.count) continue;
       const end = o.t > 24 ? (26 - o.t) / 2 : 1;
       M.compose(P.set(o.x, o.y, -(o.s - s0)), o.q, S.set(...o.size).multiplyScalar(end));
       q.setMatrixAt(put[i], M);
       q.instanceColor.setXYZ(put[i]++, ...o.c);
+    }
+    const Z = this.Z || (this.Z = new THREE.Vector3(0, 0, 1)),
+      V = new THREE.Vector3(),
+      q4 = new THREE.Quaternion();
+    for (const o of this.drops) {
+      if (put[4] >= DROPS) break;
+      V.set(o.vx, o.vy, -o.vs);
+      const v = V.length() || 1;
+      M.compose(P.set(o.x, o.y, -(o.s - s0)), q4.setFromUnitVectors(Z, V.divideScalar(v)), S.set(o.z, o.z, o.z * (1.3 + Math.min(6, v * 0.45))));
+      this.j.setMatrixAt(put[4], M);
+      this.j.instanceColor.setXYZ(put[4]++, 0.13, 0.003, 0.005);
     }
     done(this.m, put[0], this.m.instanceColor);
     for (const i of [1, 4, 5]) done(this.meshes[i], put[i], this.meshes[i].instanceColor);
@@ -483,14 +533,16 @@ void main(){float r=length(vU);if(r>1.)discard;vec2 q=vU*.055+vec2(vA.z*3.1,vA.z
       );
     }
     done(this.p, put[2], this.p.instanceColor, this.iA);
-    const lay = (kind, x, y, s, z, a, seed) => {
+    const lay = (kind, x, y, s, z, a, seed, long = 1, yaw = 0) => {
       if (put[3] >= FLAT || a < 0.01) return;
-      M.makeScale(z, 1, z);
+      if (yaw) M.makeRotationY(-yaw).scale(S.set(z, 1, z * long));
+      else M.makeScale(z, 1, z);
       M.setPosition(x, y + 0.02 + kind * 0.01, -(s - s0));
       this.e.setMatrixAt(put[3], M);
       this.iG.setXYZW(put[3]++, kind, a, seed, 0);
     };
     for (const b of this.burnt) lay(0, b.x, b.y, b.s, b.z, Math.min(1, b.t * 4) * Math.min(1, (70 - b.t) / 12), b.seed);
+    for (const b of this.specks) lay(4, b.x, b.y - 0.034, b.s, b.z, Math.min(1, (45 - b.t) / 8), b.seed, b.long, b.yaw || 0.001);
     for (const b of this.stains) lay(3, b.x, b.y - 0.02, b.s, b.z * Math.min(1, 0.5 + b.t * 6), Math.min(1, (60 - b.t) / 9), b.seed);
     for (const b of this.blasts) {
       const A = at(b.t);

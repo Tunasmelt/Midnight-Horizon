@@ -71,10 +71,29 @@ export class Rival {
       return;
     }
     if (this.up !== undefined) tumble(this, dt);
+    // Nose against something: back out first, wheels turned.
+    if (this.backing > 0 && !(this.hit > 0)) {
+      this.backing -= dt;
+      this.stuck += dt * 0.4;
+      this.v = Math.max(-4.5, this.v - 6 * dt);
+      this.yaw += this.swing * 0.55 * dt;
+      this.brake = 0;
+      this.move(dt);
+      if (this.backing <= 0) this.v = 0;
+      return;
+    }
     // Held up for three seconds, by a wall or by a car that keeps touching it: carry on from the next junction.
     if (going && goal) {
       this.stuck = this.v < 1.2 || this.hit > 0 ? this.stuck + dt : 0;
+      if (this.stuck > 1.1 && !this.tried && !(this.hit > 0)) {
+        this.tried = [this.x, this.s];
+        this.backing = 1.2;
+        this.swing = this.seed * 97 - Math.floor(this.seed * 97) < 0.5 ? -1 : 1;
+      }
+      // Once for each place: when that does not help, nothing but a fresh start does.
+      if (this.tried && Math.hypot(this.x - this.tried[0], this.s - this.tried[1]) > 14) this.tried = null;
       if (this.stuck > 3) {
+        this.tried = null;
         if (this.goal !== goal || !this.path.length) this.plan(goal);
         const [p, q] = this.path;
         this.stuck = this.hit = 0;

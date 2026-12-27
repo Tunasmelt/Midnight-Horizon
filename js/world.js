@@ -265,7 +265,7 @@ const rows = (a, b, st) => {
 const ZN = [...rows(-256, 640, 8), ...rows(640, 1600, 16), ...rows(1600, 3400, 64)].map(d => -d);
 
 /* ---------- instanced pieces ---------- */
-class Pool {
+export class Pool {
   constructor(geo, mat, cap, { data = 0, depth = null, cast = false, recv = true } = {}) {
     this.m = new THREE.InstancedMesh(geo, mat, cap);
     this.m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -816,6 +816,20 @@ const NCOL = R =>
 
 /** Downtown, everything below this height is the street floor. high: above the ground, up: above the foot of this part of the building. The shader asks the same. */
 export const STREET = 5.35;
+/** The shop floor of a building, drawn over whatever wall is above it. Works on a, bE and bR; needs L, roof, vL, vLN and vD. */
+export const SHOP_GLSL = `// Downtown has a street floor: shops with a door, a window and a name, now and then a shutter.
+     if(uTown>.5&&vSP.y<${STREET}&&vL.y<${STREET}&&roof<.5){float u=abs(vLN.x)>.5?vL.z:vL.x,i=floor(u/5.6),f=fract(u/5.6),y=vL.y,r=fract(sin(i*12.98+vD.z*91.7+floor(vLN.x+.5)*3.+floor(vLN.z+.5)*7.)*43758.5),q=fract(r*57.31),z=fract(r*913.7),px=fwidth(u)+.01;
+      vec3 fr=q<.35?vec3(.05,.055,.06):q<.65?vec3(.17,.085,.04):q<.85?vec3(.05,.11,.10):vec3(.33,.31,.28);vec3 ink=z<.2?vec3(.55,.06,.04):z<.4?vec3(.03,.20,.17):z<.6?vec3(.62,.36,.05):z<.8?vec3(.04,.08,.26):vec3(.45,.42,.36);bool lobby=L<3.5&&vD.z>.45;if(lobby){fr=mix(vec3(.10,.10,.11),vec3(.24,.23,.21),vD.z);ink=fr*1.25;r*=.85;q=.2;}
+      float n=texture2D(uNoise,vec2(u,y)/9.+vD.z).r;a=fr*(.7+.6*n);bE=vec3(0.);bR=.6;float x=(f-.5)*5.6;float bay=step(abs(x),2.35);
+      float pane=bay*step(.62,y)*step(y,3.3),door=bay*step(abs(x-(q<.5?1.5:-1.5)),.62)*step(.06,y)*step(y,2.75);
+      float bars=max(1.-smoothstep(.03,.03+px,abs(fract(x/1.175+.5)-.5)*1.175),1.-smoothstep(.03,.03+px,abs(y-2.55)));
+      float shut=step(.88,r);vec3 room=mix(vec3(1.,.70,.40),vec3(.78,.88,1.),step(.7,z))*(.35+.9*texture2D(uNoise,vec2(u*.31,y*.12+r)).r);float sh=step(y,2.3)*step(.4,fract(r*31.7))*(lobby?0.:1.);vec2 gd=vec2(floor(u*3.4),floor(y*1.7));float gr=fract(sin(dot(gd,vec2(12.9,78.2))+r*9.)*437.5);room*=mix(1.,(.3+.9*gr)*(.35+.65*step(.16,fract(y*1.7))),sh);room=mix(room,room*(.6+.8*vec3(gr,fract(gr*7.),fract(gr*13.))),sh*.7);room*=.65+.5*smoothstep(.6,3.1,y);
+      float glass=max(pane,door)*(1.-bars*(1.-door))*(1.-shut);if(shut>.5&&pane+door>.5){a=vec3(.20,.21,.22)*(.55+.45*smoothstep(.1,.5,abs(fract(y*5.)-.5)));}
+      if(glass>.5){float edge=door*(1.-smoothstep(.06,.06+px,.62-abs(x-(q<.5?1.5:-1.5))));a=mix(room*.13+.012,fr*.8,edge);bE=room*(1.-edge)*(uNight*.36+.035);bR=mix(.07,.6,edge);}
+      float band=step(3.5,y)*step(y,4.55);if(band>.5){a=ink*(.75+.4*n);// Read from left to right on every side of the house.
+      float right=abs(vLN.x)>.5?-sign(vLN.x):sign(vLN.z);vec2 nm=vec2(x*right/4.2+.5,(y-3.5)/1.05);float no=floor(fract(r*71.3+z)*32.);
+      vec2 cell=vec2(mod(no,4.),floor(no/4.));float let=step(.01,nm.x)*step(nm.x,.99)*smoothstep(.32,.62,textureGrad(uShops,(cell+vec2(clamp(nm.x,.01,.99),1.-clamp(nm.y,.02,.98)))/vec2(4.,8.),vec2(dFdx(u)/16.8,dFdx(y)/8.4),vec2(dFdy(u)/16.8,dFdy(y)/8.4)).r);if(lobby)let*=step(.8,z);a=mix(a,vec3(.8,.77,.68),let);bE=let*mix(vec3(1.,.8,.5),ink*2.4+.1,.4)*uNight*.8;}
+      if(y>4.75){a=mix(vec3(.36,.34,.31),vec3(.2,.19,.19),step(5.1,y))*(.75+.4*n);}a*=mix(.6,1.,smoothstep(0.,.9,y));}`;
 export const streetFloor = (town, high, up) => town && high < STREET && up < STREET;
 /* ---------- World ---------- */
 export class World {
@@ -1239,26 +1253,14 @@ export class World {
         boxGeo(),
         bend(new THREE.MeshStandardMaterial({ roughness: 0.6 }), 'ANCHOR', {
           key: 'bld',
-          uniforms: { uFD: { value: this.fd }, uFE: { value: this.fe }, uShops: { value: shopAtlas() } },
+          uniforms: { uFD: { value: this.fd }, uFE: { value: this.fe }, uShops: { value: (this.shops = shopAtlas()) } },
           vpars: 'attribute vec4 iD;flat varying vec4 vD;varying vec3 vL,vLN;',
           vmain: '{vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vL=position*sc;vLN=normal;vD=iD;}',
           fpars: 'uniform highp sampler2DArray uFD,uFE;uniform sampler2D uShops;flat varying vec4 vD;varying vec3 vL,vLN;vec3 bE;float bR;',
           color: `{float L=floor(vD.x+.5);float sz=L<.5?34.:L<1.5?100.:L<2.5?104.:L<3.5?52.:L<5.5?20.:L<6.5?21.:27.;vec2 uv=vec2(abs(vLN.x)>.5?vL.z:vL.x,vL.y)/sz;uv.x+=floor(vD.z*16.)/ (L<3.5?16.:6.);uv.y+=floor(vD.z*7.)*(L<3.5?.0:.1667);vec3 a=texture(uFD,vec3(uv,L)).rgb;vec3 e=texture(uFE,vec3(uv,L)).rgb;float base=mix(.55,1.,smoothstep(0.,9.,vL.y));
      float roof=step(.5,vLN.y);a=mix(a,vec3(.12),roof);e*=1.-roof;bE=e*e*vD.y*(uNight*2.1+.16*(1.-uNight));bR=mix(.8,.4,smoothstep(.16,.05,dot(a,vec3(.33)))*(1.-roof));
      a*=vColor.rgb*base;
-     // Downtown has a street floor: shops with a door, a window and a name, now and then a shutter.
-     if(uTown>.5&&vSP.y<${STREET}&&vL.y<${STREET}&&roof<.5){float u=abs(vLN.x)>.5?vL.z:vL.x,i=floor(u/5.6),f=fract(u/5.6),y=vL.y,r=fract(sin(i*12.98+vD.z*91.7+floor(vLN.x+.5)*3.+floor(vLN.z+.5)*7.)*43758.5),q=fract(r*57.31),z=fract(r*913.7),px=fwidth(u)+.01;
-      vec3 fr=q<.35?vec3(.05,.055,.06):q<.65?vec3(.17,.085,.04):q<.85?vec3(.05,.11,.10):vec3(.33,.31,.28);vec3 ink=z<.2?vec3(.55,.06,.04):z<.4?vec3(.03,.20,.17):z<.6?vec3(.62,.36,.05):z<.8?vec3(.04,.08,.26):vec3(.45,.42,.36);bool lobby=L<3.5&&vD.z>.45;if(lobby){fr=mix(vec3(.10,.10,.11),vec3(.24,.23,.21),vD.z);ink=fr*1.25;r*=.85;q=.2;}
-      float n=texture2D(uNoise,vec2(u,y)/9.+vD.z).r;a=fr*(.7+.6*n);bE=vec3(0.);bR=.6;float x=(f-.5)*5.6;float bay=step(abs(x),2.35);
-      float pane=bay*step(.62,y)*step(y,3.3),door=bay*step(abs(x-(q<.5?1.5:-1.5)),.62)*step(.06,y)*step(y,2.75);
-      float bars=max(1.-smoothstep(.03,.03+px,abs(fract(x/1.175+.5)-.5)*1.175),1.-smoothstep(.03,.03+px,abs(y-2.55)));
-      float shut=step(.88,r);vec3 room=mix(vec3(1.,.70,.40),vec3(.78,.88,1.),step(.7,z))*(.35+.9*texture2D(uNoise,vec2(u*.31,y*.12+r)).r);float sh=step(y,2.3)*step(.4,fract(r*31.7))*(lobby?0.:1.);vec2 gd=vec2(floor(u*3.4),floor(y*1.7));float gr=fract(sin(dot(gd,vec2(12.9,78.2))+r*9.)*437.5);room*=mix(1.,(.3+.9*gr)*(.35+.65*step(.16,fract(y*1.7))),sh);room=mix(room,room*(.6+.8*vec3(gr,fract(gr*7.),fract(gr*13.))),sh*.7);room*=.65+.5*smoothstep(.6,3.1,y);
-      float glass=max(pane,door)*(1.-bars*(1.-door))*(1.-shut);if(shut>.5&&pane+door>.5){a=vec3(.20,.21,.22)*(.55+.45*smoothstep(.1,.5,abs(fract(y*5.)-.5)));}
-      if(glass>.5){float edge=door*(1.-smoothstep(.06,.06+px,.62-abs(x-(q<.5?1.5:-1.5))));a=mix(room*.13+.012,fr*.8,edge);bE=room*(1.-edge)*(uNight*.36+.035);bR=mix(.07,.6,edge);}
-      float band=step(3.5,y)*step(y,4.55);if(band>.5){a=ink*(.75+.4*n);// Read from left to right on every side of the house.
-      float right=abs(vLN.x)>.5?-sign(vLN.x):sign(vLN.z);vec2 nm=vec2(x*right/4.2+.5,(y-3.5)/1.05);float no=floor(fract(r*71.3+z)*32.);
-      vec2 cell=vec2(mod(no,4.),floor(no/4.));float let=step(.01,nm.x)*step(nm.x,.99)*smoothstep(.32,.62,textureGrad(uShops,(cell+vec2(clamp(nm.x,.01,.99),1.-clamp(nm.y,.02,.98)))/vec2(4.,8.),vec2(dFdx(u)/16.8,dFdx(y)/8.4),vec2(dFdy(u)/16.8,dFdy(y)/8.4)).r);if(lobby)let*=step(.8,z);a=mix(a,vec3(.8,.77,.68),let);bE=let*mix(vec3(1.,.8,.5),ink*2.4+.1,.4)*uNight*.8;}
-      if(y>4.75){a=mix(vec3(.36,.34,.31),vec3(.2,.19,.19),step(5.1,y))*(.75+.4*n);}a*=mix(.6,1.,smoothstep(0.,.9,y));}
+     ${SHOP_GLSL}
      diffuseColor.rgb=a*(1.-.25*uWet);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),uSnow*roof);}`,
           rough: 'roughnessFactor=bR;',
           emissive: 'totalEmissiveRadiance+=bE;',

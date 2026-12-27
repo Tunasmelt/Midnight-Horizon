@@ -7,7 +7,7 @@ import { CLASSICS, SHAPES } from './classics.js';
 import { G, ROAD, BEND_GLSL, bend, depthMat, rng, lerp, clamp, damp, pathX, slopeX, slopeY, prog } from './core.js';
 import { CRUSH_VERT, CRUSH_FRAG } from './crush.js';
 import { shape, lie } from './city/wreck.js';
-import { lampsOf } from './lamps.js';
+import { lampSpots, lampsOf } from './lamps.js';
 const WHOLE = [0, 0, 0, 0],
   FOLD_V = CRUSH_VERT + 'attribute vec4 iH;uniform vec2 uHalfC;varying vec3 vCp;varying float vCk,vCs;',
   FOLD_M = 'vCp=position;vCk=crushAt(position,iH,uHalfC);vCs=1.-step(-.0005,iH.x);if(vCk>.002)transformed=crushBy(transformed,vCk,uHalfC);',
@@ -50,6 +50,8 @@ const PAINT = [
   [0.13, 0.25, 0.36],
   [0.35, 0.06, 0.1],
 ];
+/** Where the back indicator of a car is: along and to the side. */
+const blinks = (T, q) => [T.spots?.back?.[2] ?? -T.ln * 0.485, q * (T.spots?.back?.[0] ?? T.wd * 0.41)];
 export class Traffic {
   constructor(scene, world) {
     this.scene = scene;
@@ -131,6 +133,13 @@ export class Traffic {
     T.mesh = ms.map(m => {
       const gl = m.material.name == 'glass';
       const ge = m.geometry;
+      if (!gl) {
+        const at = ge.getAttribute('position'),
+          is = ge.getAttribute('color'),
+          read = (a, n) => Array.from({ length: a.count * n }, (_, i) => a.getComponent(Math.floor(i / n), i % n));
+        T.spots = lampSpots(read(at, 3), read(is, 4));
+        if (T.id === 't_bus') T.spots.back = [0.8, 1.2, -5.62];
+      }
       ge.setAttribute('aM', ge.getAttribute('color'));
       ge.deleteAttribute('color');
       const mat = gl
@@ -221,7 +230,7 @@ export class Traffic {
     };
     this.glow = sp(
       {
-        v: `${BEND_GLSL}uniform vec3 uCam;varying vec2 vU;varying vec3 vC;void main(){vec4 o=modelMatrix*instanceMatrix[3];o.y*=uFlip;o.xy+=bendOff(-o.z);vU=uv*2.-1.;float D=distance(o.xyz,uCam);vC=instanceColor*smoothstep(1400.,300.,D);vec4 v=viewMatrix*o;v.z+=.5;v.xy+=position.xy*length(instanceMatrix[0].xyz)*(1.+D*.004);gl_Position=projectionMatrix*v;}`,
+        v: `${BEND_GLSL}uniform vec3 uCam;varying vec2 vU;varying vec3 vC;void main(){vec4 o=modelMatrix*instanceMatrix[3];o.y*=uFlip;o.xy+=bendOff(-o.z);vU=uv*2.-1.;float D=distance(o.xyz,uCam);vC=instanceColor*smoothstep(1400.,300.,D);vec4 v=viewMatrix*o;v.xyz*=1.-.5/max(length(v.xyz),1.);v.xy+=position.xy*length(instanceMatrix[0].xyz)*(1.+D*.004);gl_Position=projectionMatrix*v;}`,
         f: 'uniform float uLit;varying vec2 vU;varying vec3 vC;void main(){float r=length(vU);if(r>1.)discard;gl_FragColor=vec4(vC*uLit*(pow(1.-r,3.)*.45+exp(-r*r*50.)*1.4),1.);}',
       },
       THREE.AdditiveBlending,
@@ -593,6 +602,7 @@ export class Traffic {
             { glows, pools } = lampsOf(c, {
               long: T.ln,
               wide: T.wd,
+              spots: T.spots,
               high: 1.62,
               low: big,
               way,
@@ -615,7 +625,7 @@ export class Traffic {
           }
           if (bl && c.dir > 0 && way < 0.5 && !c.hurt?.dead)
             for (const q of c.hazard ? [-1, 1] : [c.blink])
-              addG(X(-T.ln * 0.485, q * T.wd * 0.41), big + cy, Z(-T.ln * 0.485, q * T.wd * 0.41), 0.9, 0.8, 0.33, 0.02);
+              addG(X(...blinks(T, q)), (T.spots?.back?.[1] ?? big) + cy, Z(...blinks(T, q)), 0.9, 0.8, 0.33, 0.02);
         }
         if (wet > 0.55 && far < 150 && !opts.tunnel && this.puffs.length < 150 && Math.random() < dt * (c.v * 0.42) * wet)
           this.puffs.push({
@@ -695,6 +705,20 @@ export class Traffic {
     this.spray.count = k;
     this.spray.instanceMatrix.needsUpdate = true;
     this.spray.instanceColor.needsUpdate = true;
+    // Light on the road behind while the player's car is in reverse.
+    if (opts.player?.v < -0.15 && !opts.player.hurt?.dead) {
+      const p = opts.player,
+        co = Math.cos(p.yaw),
+        si = Math.sin(p.yaw),
+        a = -p.len * 0.49;
+      if (this.wash.n < 60) {
+        const l = a - 2;
+        M.compose(P.set(p.lat + l * si, 0.05 + (p.y || 0), -l * co), SQ.setFromEuler(E.set(0, -p.yaw, 0)).multiply(flat), S.set(p.wid * 1.9, 5, 1));
+        this.wash.setMatrixAt(this.wash.n, M);
+        this.wash.instanceColor.setXYZ(this.wash.n++, 0.24 * dry, 0.24 * dry, 0.23 * dry);
+        S.set(1, 1, 1);
+      }
+    }
     if (opts.player && opts.lit && opts.braking) {
       const p = opts.player,
         a = -p.len * 0.485 - 1.3;

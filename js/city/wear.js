@@ -11,14 +11,14 @@ const COLOURS = [
   [0.16, 0.08, 0.14],
   [0.17, 0.1, 0.06],
 ];
-/** The joint of the body each thing hangs on, and where it is while somebody stands with the feet at 0 (metres, facing +z). */
+/** The joint of the body each thing hangs on, and where: metres beside the joint, for hats measured from the top of the head. */
 export const HANGS = {
-  cap: [5, 0, 1.755, 0.045],
-  beanie: [5, 0, 1.76, 0.04],
-  brim: [5, 0, 1.78, 0.045],
-  pack: [3, 0, 1.3, -0.2],
-  shopper: [22, 0.33, 0.64, 0],
-  satchel: [2, -0.25, 1, 0.02],
+  cap: [5, 0, -0.105, 0.03],
+  beanie: [5, 0, -0.1, 0.025],
+  brim: [5, 0, -0.085, 0.03],
+  pack: [3, 0, 0.02, -0.19],
+  shopper: [9, 0, -0.06, 0],
+  satchel: [1, -0.24, -0.04, 0.02],
 };
 const part = (tint, k) => {
   const v = Math.sin((tint + 0.013) * k) * 43758.5453;

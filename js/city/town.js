@@ -5,7 +5,7 @@ import { follow } from '../motion.js';
 import { slideOf } from '../presets.js';
 import { TYPES } from '../traffic.js';
 import { BLOCK, SIZE, N, half, open, buildCity, near, ground, RIVER } from './map.js';
-import { plan, ink, onRound, INK, EDGE, SPAN, LOW } from './plan.js';
+import { plan, ink, onPlate, PLATE, INK, EDGE, SPAN, LOW } from './plan.js';
 import { roam, newRoam, FREE } from './roam.js';
 import { Streets } from './streets.js';
 import { People } from './people.js';
@@ -13,11 +13,12 @@ import { Race, grid, EVENTS, COURSES, CHOICES, LAPS, SKILL } from './race.js';
 import { Rival, RIVALS, clash } from './rival.js';
 import { CityScene, GIVES } from './scene.js';
 import { Bits } from './bits.js';
-import { Cop, Raider } from './police.js';
+import { CALM, Cop, Raider } from './police.js';
+import { Force, LEVELS } from './heat.js';
 import { Heist, sideOf, other } from './heist.js';
 import { Told, packCars, packHurt, readHurt, portion, okBroken, BEAT } from '../net/share.js';
 import { CLASSIC_SHAPE } from '../classics.js';
-import { blow, newHurt, throwUp, toughness, fuse, shock, SOFT, FRAIL, ownBlow, ownLimp, gather } from './wreck.js';
+import { blow, newHurt, throwUp, toughness, fuse, shock, SOFT, FRAIL, ownBlow, ownLimp, gather, bash, BASH } from './wreck.js';
 import { FRESH, tough as holds, shed, fume } from '../harm.js';
 import { draw as drawAtlas, spot } from './atlas.js';
 import { Crowd } from './crowd.js';
@@ -97,6 +98,7 @@ export class Town {
     this.mark = null;
     this.out = 0;
     this.bad = false;
+    this.force = new Force();
     this.told = new Map();
     this.away = [];
     this.snapped = [];
@@ -107,8 +109,9 @@ export class Town {
       this.city = buildCity();
       this.scene = new CityScene(this.g.world, this.city);
       this.scene.build();
+      await this.scene.walls(this.g.phone);
       this.crowd = new Crowd(this.scene.group);
-      await this.crowd.load(this.g.phone ? 30 : 70);
+      await this.crowd.load(this.g.phone ? 34 : 80, this.g.phone);
       this.bits = this.scene.bits = new Bits(this.scene.group);
       this.bits.few = this.g.phone ? 0.5 : 1;
       const types = this.g.traffic.types || TYPES;
@@ -234,6 +237,7 @@ export class Town {
     this.people.list = [];
     for (let k = 0; k < 6; k++) this.streets.fill(p.lat, p.s, n.cars, { clear, parked: n.parked });
     for (let k = 0; k < 8; k++) this.people.fill(p.lat, p.s, n.people, { clear: 6, far: 100 });
+    if (n.people > 0) this.people.staff(p.lat, p.s, 70, 5);
     this.refill = 0;
   }
 
@@ -255,6 +259,7 @@ export class Town {
     this.rivals = [];
     this.cops = [];
     this.chased = false;
+    this.force?.calm();
     if (!stay) {
       this.mark = null;
       this.scene.tidy();
@@ -452,6 +457,7 @@ export class Town {
       const m = this.amount;
       this.streets.fill(p.lat, p.s, m.cars, { parked: m.parked, friends, others: this.away });
       this.people.fill(p.lat, p.s, m.people, { clear: 45, far: 105 });
+      if (m.people > 0) this.people.staff(p.lat, p.s);
     }
     // In a room the event runs on real time, so pausing or a slow computer wins nothing.
     let gone = dt;
@@ -616,10 +622,10 @@ export class Town {
         this.bits.burst('metal', h.o.x, 0.6, h.o.s, { vx: h.vx * 0.5, vs: h.vs * 0.5, n: 5 });
         this.sparks(h.o.x, 0.4, h.o.s, h.vx * 0.4, h.vs * 0.4, 7);
         p.emit('break', { kind: 'metal', f: 0.6 });
-        this.bad = true;
+        this.wanted('thing');
       }
       if (h.type === 'car') {
-        if (h.into > 3 && !h.q.rival) this.bad = true;
+        if (h.into > 3 && !h.q.rival) this.wanted(h.q.police ? 'police' : 'car');
         this.living.bumped(h.q, h.into);
         this.dentCar(h.q, h.into, h.theirs, 2 * (1 - h.part), h);
       }
@@ -692,6 +698,8 @@ export class Town {
     q.hurt ??= newHurt();
     const cost = blow(q.hurt, { into, ...on, share }, { tough: holds(q.T) * (byPlayer && !q.rival ? FRAIL : 1), end: D !== 'looks' }),
       near = Math.max(0, 1 - Math.hypot(q.x - p.lat, q.s - p.s) / 90);
+    // What the player drives into goes up at once when he is fast, and with the second hit when he is slow.
+    const end = byPlayer && !had && D !== 'looks' ? bash(q.hurt, into, this.streets.time) : '';
     if (q.T.ln < 7 && throwUp(q, into * Math.min(1.2, share), on.side * -1)) {
       if (!had) q.y ??= 0;
     }
@@ -713,7 +721,7 @@ export class Town {
         q.hurt,
       );
     if (q.hurt.dead && !had) {
-      q.fuse = fuse((q.n ?? q.id ?? 0).length ? q.seed * 97 : (q.n ?? q.id));
+      q.fuse = end ? BASH.fuse : fuse((q.n ?? q.id ?? 0).length ? q.seed * 97 : (q.n ?? q.id));
       if (!q.police && !q.rival && !q.parked) this.people.out(q.x + Math.cos(q.yaw) * -1.6, q.s + Math.sin(q.yaw) * 1.6, q.yaw);
       this.people.scare(q.x, q.s);
       this.people.gawk(q.x, q.s);
@@ -721,6 +729,7 @@ export class Town {
       this.bits.puff('fire', q.x, 0.8, q.s, { n: 8, k: 1.5 });
       if (near > 0.1) p.emit('break', { kind: 'wreck', f: near, at: [q.x - this.g.player.lat, q.s - this.g.player.s] });
       if (h) this.g.earn?.('wreck');
+      if (h) this.wanted(q.police ? 'police' : 'wreck');
     } else if (cost > 0.1 && !q.rival) q.shock = Math.max(q.shock || 0, 3 + Math.random() * 4);
   }
   /** A wreck goes up, and takes along what stands close. */
@@ -804,7 +813,7 @@ export class Town {
     }
     p.d.v = p.v *= 1 - Math.min(0.3, (drag * 0.022) / Math.max(0.8, p.C.mass));
     p.emit('car', { f: Math.min(0.4, 0.08 + drag * 0.07), side: 0, light: drag < 1.5 });
-    if (drag > 1.2) this.bad = true;
+    if (drag > 1.2) this.wanted('thing');
   }
   /** What spills out of a thing that broke. */
   litter(t, vx, vs) {
@@ -814,15 +823,25 @@ export class Town {
     if (G.spill) this.bits.burst(G.spill, t.x, 0.6, t.s, { ...o, n: G.bits });
     if (G.water) this.scene.jets.push({ x: t.x, s: t.s, t: 0 });
   }
-  /** Patrol cars come and go like traffic, a little way off. */
+  /** The player did something the police do not like. */
+  wanted(what) {
+    this.bad = true;
+    if (this.force.heat > 0 && !(this.cool > 0)) {
+      this.cool = what === 'thing' ? 0.6 : 0.35;
+      this.force.add(what);
+    }
+  }
+  /** Patrol cars come and go like traffic, a little way off. More are sent out when the heat rises. */
   patrol(dt, me) {
-    const want = this.amount.cops,
+    this.cool = Math.max(0, (this.cool || 0) - dt);
+    const base = this.amount.cops,
+      want = base ? base + Math.min(LEVELS[this.force.level].extra, this.g.phone || this.room ? 1 : 3) : 0,
       T = this.type('t_police');
     if (T?.id !== 't_police') return;
     this.cops = this.cops.filter(c => Math.hypot(c.x - me.x, c.s - me.s) < (c.hurt?.dead ? 140 : c.after ? 600 : 330));
     while (this.cops.length > want) this.cops.pop();
     if (this.cops.length < want && (this.nextCop = (this.nextCop ?? 0) - dt) < 0) {
-      this.nextCop = 1.5;
+      this.nextCop = this.force.level > 2 ? 0.8 : 1.5;
       for (let k = 0; k < 12; k++) {
         const i = Math.floor(Math.random() * (N + 1)),
           j = Math.floor(Math.random() * (N + 1)),
@@ -840,8 +859,18 @@ export class Town {
     }
     const block = [me, ...this.streets.cars, ...(this.rivals || []), ...this.cops, ...this.away],
       ready = this.race.going && !this.done && !this.out;
+    // They talk to each other: what one sees all know, and everybody gets a place of their own.
+    const was = this.force.level;
+    if (ready) this.force.step(dt, me, this.cops);
+    if (this.force.level > was && was > 0)
+      this.g.ui.toast(
+        `Heat ${this.force.level}`,
+        1.8,
+        ['', '', 'A second car joins in', 'They try to cut you off', 'They block the road', 'Every car they have'][this.force.level],
+      );
     for (const c of this.cops) {
       const n = ready ? c.watch(dt, me, this.bad) : null;
+      if (n && !this.force.heat) this.force.add('wreck', true);
       if (n && !this.chased) {
         this.chased = true;
         this.g.ui.toast('Police behind you', 2.4, 'Get out of sight and they give up');
@@ -850,8 +879,11 @@ export class Town {
       if (c.hop > 0 || c.up !== undefined) c.over ??= 0;
     }
     this.part(this.cops);
+    if (this.chased && !this.force.heat)
+      for (const c of this.cops) if (c.after) Object.assign(c, { after: false, lights: false, rest: CALM, skill: 0.5, goal: null, order: null, duty: null });
     if (this.chased && !this.cops.some(c => c.after)) {
       this.chased = false;
+      this.force.calm();
       if (ready) {
         const lost = Math.abs(me.v) >= 1.5;
         this.g.ui.toast(lost ? 'You lost them' : 'They let you go', 2);
@@ -913,6 +945,7 @@ export class Town {
     this.settle(20);
     this.cops = [];
     this.chased = false;
+    this.force.calm();
     this.scene.at = null;
     return true;
   }
@@ -1067,6 +1100,7 @@ export class Town {
     if (place === 1) g.earn?.('win');
     this.done = true;
     for (const c of this.cops) c.after = c.lights = false;
+    this.force.calm();
     this.chased = false;
     g.audio.siren(0);
     const t = R.racers.get('me').at,
@@ -1325,6 +1359,8 @@ export class Town {
       map: this,
       hurt: g.set.damage === 'off' ? 0 : p.hurt.all,
       chased: this.chased,
+      heat: this.chased ? this.force.level : 0,
+      hidden: this.chased && !this.force.seen && this.force.dark > 1.5,
     });
   }
   toMark() {
@@ -1351,28 +1387,29 @@ export class Town {
       : [];
   }
   /** Draws the corner map with the player's heading up. */
-  paint(x, W) {
+  paint(x) {
     const p = this.g.player,
       me = { x: p.lat, s: p.s, yaw: p.yaw },
       K = this.K,
-      z = W / SPAN / K,
+      { w: W, h: H, r: round } = PLATE,
+      z = H / SPAN / K,
       R = this.race,
-      u = W / 300;
+      u = H / 300;
     x.save();
-    x.clearRect(0, 0, W, W);
+    x.clearRect(0, 0, W, H);
     x.beginPath();
-    x.arc(W / 2, W / 2, W / 2 - 1, 0, 7);
+    x.roundRect(1, 1, W - 2, H - 2, round);
     x.clip();
     x.fillStyle = INK.land;
-    x.fillRect(0, 0, W, W);
-    x.translate(W / 2, W * LOW);
+    x.fillRect(0, 0, W, H);
+    x.translate(W / 2, H * LOW);
     x.save();
     x.rotate(-p.yaw);
     x.scale(z, z);
     x.drawImage(this.plan, -(p.lat + EDGE) * K, -(SIZE + EDGE - p.s) * K);
     x.restore();
     const dot = (at, r, col, ring, rim) => {
-      const q = onRound(me, at, W / 2, (rim ?? r + 3) * u);
+      const q = onPlate(me, at, (rim ?? r + 3) * u);
       if (q.out && rim === undefined) return null;
       x.beginPath();
       x.arc(q.x, q.y, r * u * (q.out ? 0.85 : 1), 0, 7);
@@ -1385,6 +1422,14 @@ export class Town {
       }
       return q;
     };
+    // Where the police last saw him, while they have lost him.
+    if (this.chased && !this.force.seen && this.force.last) {
+      const q = onPlate(me, this.force.last, 13 * u);
+      x.beginPath();
+      x.arc(q.x, q.y, q.out ? 9 * u : 46 * u, 0, 7);
+      x.fillStyle = 'rgba(90,140,255,.28)';
+      x.fill();
+    }
     if (this.done) {
       /* nothing to reach */
     } else if (R.gold)
@@ -1403,7 +1448,7 @@ export class Town {
     for (const r of this.rivals || []) if (!r.hurt?.dead) dot(r, 8, side(r), '#0a0e1a');
     for (const f of this.near) dot(f, 9, side(f), '#fff', 12);
     {
-      const q = onRound(me, { x: p.lat, s: p.s + 1e5 }, W / 2, 11 * u);
+      const q = onPlate(me, { x: p.lat, s: p.s + 1e5 }, 13 * u);
       x.fillStyle = '#f4efe2';
       x.strokeStyle = 'rgba(10,14,26,.9)';
       x.lineWidth = 4 * u;
