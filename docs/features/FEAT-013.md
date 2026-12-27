@@ -30,6 +30,7 @@ The owner asked to plan better skies. Pictures of all six places at three hours 
 ## Paths
 - js/sky.js
 - js/core.js
+- js/main.js
 - js/skyline.js (planned)
 - tests/acceptance/feat-013-sky.test.js (planned)
 

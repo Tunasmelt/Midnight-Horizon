@@ -1,6 +1,6 @@
 # Plan: skies and places
 
-Written 2026-12-27 from pictures of all six places at midday, golden hour and night. Nothing here is built yet. FEAT-013 and FEAT-014 hold the parts that can be tested; FEAT-002 already covers rock faces, soft contact shadows and light through water.
+Written 2026-12-27 from pictures of all six places at midday, golden hour and night. Built on 2026-12-27: the skies (FEAT-013) and three landmarks, an own roadside and moving things for every place (FEAT-014), with the recommended answers below, except that the hour only passes by itself when it is chosen under Hour. Still open: shore and waves, snow stripes, more and rounder trees; FEAT-002 already covers rock faces, soft contact shadows and light through water.
 
 ## What is wrong today
 | Seen in the pictures | Where | Fixed by |

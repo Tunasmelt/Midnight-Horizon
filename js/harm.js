@@ -1,7 +1,7 @@
 // Breaking cars on the expressway, and what every crash has in common: panels that come off, wrecks that go up, the player's fresh car.
 import { clamp, ROAD } from './core.js';
 import { Bits } from './city/bits.js';
-import { tumble, throwUp, newHurt, blow, toughness, smoke, gone, limp, fuse, shock, SOFT } from './city/wreck.js';
+import { tumble, throwUp, newHurt, blow, toughness, smoke, gone, limp, fuse, shock, SOFT, FRAIL, ownBlow, gather } from './city/wreck.js';
 /** Seconds between a wreck and the fresh car. */
 export const FRESH = 2.8;
 const R = Math.random;
@@ -26,24 +26,24 @@ export class Harm {
   /** One of the player car's own collisions. */
   hear(e) {
     const g = this.g, p = g.player, D = g.set.damage; if (g.town.on || D === 'off' || !(e.into > 0) || p.ghost) return; const col = p.paintC || p.C.paint || [.6, .45, .05], full = D !== 'looks';
-    if (e.q) this.other(e.q, e.into, e.theirs, 2 * (1 - e.part));
-    if (this.out || !(e.into > SOFT)) return; const cost = blow(p.hurt, { into: e.into, ...e.on, share: e.q ? 2 * e.part : 1 }, { tough: toughness(p.C.mass, true), end: full }); if (!cost) return; p.dent();
+    if (e.q) this.other(e.q, e.into, e.theirs, 2 * (1 - e.part), true);
+    if (this.out || !(e.into > SOFT)) return; const cost = ownBlow(p.hurt, { type: e.q ? 'car' : e.type === 'blast' ? 'blast' : 'wall', into: e.into, ...e.on, share: e.q ? 2 * e.part : 1 }, { tough: toughness(p.C.mass, true), end: full }); if (!cost) return; p.dent();
     const x = p.lat + e.on.side * p.wid / 2, s = p.s + e.on.along * p.len / 2; this.bits.burst('metal', x, .5, s, { n: 2 + cost * 14, col, vs: p.v * .7 }); for (let i = 0; i < 5 + cost * 20; i++) this.bits.puff('spark', x, .4, s, { vx: (R() - .5) * 7, vs: p.v * .8 + (R() - .5) * 7, vy: 1 + R() * 4 }); if (cost > .08) p.emit('break', { kind: 'metal', f: clamp(cost * 3) });
     if (full) shed(this.bits, p, { x: p.lat, s: p.s, yaw: p.yaw, len: p.len, wid: p.wid, col, vs: p.v * .8 }, p.hurt);
     if (p.hurt.dead) { this.out = FRESH; this.bits.boom(p.lat, 0, p.s, col); this.blast(p.lat, p.s, null); p.emit('break', { kind: 'boom', f: 1 }); g.trauma = 1; g.ui.toast('Wrecked', FRESH, 'A fresh car is on its way'); }
   }
-  other(c, into, on, share) {
-    const D = this.g.set.damage, p = this.g.player; if (D === 'off' || !(into > SOFT) || !c.T) return; const had = c.hurt?.dead; c.hurt ??= newHurt(); const cost = blow(c.hurt, { into, ...on, share }, { tough: tough(c.T), end: D !== 'looks' }); if (!cost) return;
+  other(c, into, on, share, byMe) {
+    const D = this.g.set.damage, p = this.g.player; if (D === 'off' || !(into > SOFT) || !c.T) return; const had = c.hurt?.dead; c.hurt ??= newHurt(); const cost = blow(c.hurt, { into, ...on, share }, { tough: tough(c.T) * (byMe ? FRAIL : 1), end: D !== 'looks' }); if (!cost) return;
     if (c.T.ln < 7) throwUp(c, into, on.side * -1); const x = c.x + on.side * c.T.wd / 2, s = c.s + on.along * c.T.ln / 2; this.bits.burst('metal', x, .5, s, { n: 2 + cost * 12, col: c.col, vs: c.v * .7 }); if (cost > .16) this.bits.burst('glass', x, 1, s, { n: 9, vs: c.v * .7 });
-    if (D !== 'looks') shed(this.bits, c, { x: c.x, s: c.s, yaw: c.yaw || 0, len: c.T.ln, wid: c.T.wd, col: c.col, vs: c.v * .8 }, c.hurt); if (c.hurt.dead && !had) { c.fuse = fuse(c.seed * 97); c.hazard = false; if (Math.abs(c.s - p.s) < 90) p.emit('break', { kind: 'wreck', f: .8 }); }
+    if (D !== 'looks') shed(this.bits, c, { x: c.x, s: c.s, yaw: c.yaw || 0, len: c.T.ln, wid: c.T.wd, col: c.col, vs: c.v * .8 }, c.hurt); if (c.hurt.dead && !had) { c.fuse = fuse(c.seed * 97); c.hazard = false; if (Math.abs(c.s - p.s) < 90) p.emit('break', { kind: 'wreck', f: .8 }); if (byMe) this.g.earn?.('wreck'); }
   }
   blast(x, s, self) {
     const p = this.g.player; for (const b of shock(x, s, this.g.traffic.cars.filter(c => c !== self && c.dir > 0))) { const c = b.q; c.vx = (c.vx || 0) + b.vx; c.v = Math.max(0, c.v + b.vs); c.hit = .9; this.other(c, b.into, b.on, .8); }
-    if (self) for (const b of shock(x, s, [{ x: p.lat, s: p.s, yaw: p.yaw }])) { p.vx += b.vx * .7; this.hear({ into: b.into * .8, on: b.on }); this.g.trauma = Math.max(this.g.trauma || 0, b.k); }
+    if (self) for (const b of shock(x, s, [{ x: p.lat, s: p.s, yaw: p.yaw }])) { p.vx += b.vx * .7; this.hear({ type: 'blast', into: b.into * .8, on: b.on }); this.g.trauma = Math.max(this.g.trauma || 0, b.k); }
   }
   step(dt) {
     if (this.g.town.on) return; const g = this.g, p = g.player;
-    if (this.out > 0) { p.v *= Math.exp(-dt * 1.6); p.set = p.v; if ((this.out -= dt) <= 0) { this.out = 0; p.mend(); g.recover(); } }
+    gather(p.hurt, dt); if (this.out > 0) { p.v *= Math.exp(-dt * 1.6); p.set = p.v; if ((this.out -= dt) <= 0) { this.out = 0; p.mend(); g.recover(); } }
     for (const c of g.traffic.cars) { if (c.up !== undefined) tumble(c, dt); if (!c.hurt?.dead || c.burst) continue; c.fuse ??= fuse(c.seed * 97); if ((c.fuse -= dt) <= 0) { c.burst = true; if (Math.abs(c.s - p.s) < 260) { this.bits.boom(c.x, 0, c.s, c.col); p.emit('break', { kind: 'boom', f: clamp(1.1 - Math.abs(c.s - p.s) / 160, .1, 1) }); } this.blast(c.x, c.s, c); } }
   }
   frame(dt) {
