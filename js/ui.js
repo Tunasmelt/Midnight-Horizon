@@ -27,7 +27,7 @@ export class UI{
   rng('sDead',()=>g.set.dead,v=>{g.set.dead=v},pct);rng('sStick',()=>g.set.stick,v=>{g.set.stick=v},v=>v<1.15?'Even':v<1.9?'Gentle middle':'Very gentle middle');rng('sRumble',()=>g.set.rumble,v=>{g.set.rumble=v},pct);rng('sHudSize',()=>g.set.hudSize,v=>{g.set.hudSize=v},v=>Math.round(v*100)+'%');
   this.buildTabs();this.buildPresets();this.buildSetup();this.buildKeys();
   // console drawer
-  const C=$('ctl');const grp=(n,items)=>{const d=el('fieldset');d.append(el('legend',0,n));for(const [id,t] of items){const b=el('button',0,t);b.dataset.c=id;b.onclick=()=>g.control(id);d.append(b)}C.append(d);return d};const rd=grp('Radio',[['power','Power'],['prev','Previous station'],['next','Next station'],['track','Next track'],['vol-','Quieter'],['vol+','Louder']]);const now=el('output');now.id='now';rd.append(now);const f=el('label','file','Play your own music');const fi=el('input');fi.type='file';fi.accept='audio/*';fi.multiple=true;fi.id='ownTrack';fi.onchange=()=>{g.audio.files(fi.files);this.syncConsole()};f.append(fi);rd.append(f);
+  const C=$('ctl');const grp=(n,items)=>{const d=el('fieldset');d.append(el('legend',0,n));for(const [id,t] of items){const b=el('button',0,t);b.dataset.c=id;b.onclick=()=>g.control(id);d.append(b)}C.append(d);return d};const rd=grp('Radio',[['power','Power'],['prev','Previous station'],['next','Next station'],['track','Next track'],['vol-','Quieter'],['vol+','Louder']]);const now=el('output');now.id='now';rd.append(now);const f=el('label','file','Play your own music');const fi=el('input');fi.type='file';fi.accept='audio/*';fi.multiple=true;fi.id='ownTrack';fi.onchange=()=>{g.jukebox.files(fi.files);this.syncConsole()};f.append(fi);rd.append(f);const mo=el('button',0,'Playlists and links');mo.onclick=()=>{if(!g.paused)g.pause(true);this.settings(true,'music')};rd.append(mo);
   const cl=grp('Climate',[['temp-','Cooler'],['temp+','Warmer'],['fan-','Fan down'],['fan+','Fan up'],['ac','A/C'],['mode','Airflow'],['defog','Defog']]);const ct=el('output');ct.id='cab';cl.append(ct);grp('Wipers',[['wip0','Off'],['wip1','Intermittent'],['wip2','Slow'],['wip3','Fast'],['wip4','Automatic']]);grp('Lights and dials',[['lights','Headlights'],['hazard','Hazards'],['dome','Cabin light'],['unit','km/h or mph']]);
   this.buildTouch();this.buildCity()}
  // ---------- Downtown: its choices and its big map ----------
@@ -88,7 +88,7 @@ export class UI{
  letGo(){if(!this.fingers)return;this.fingers.clear();this.padOff();for(const k in this.keysT)this.keysT[k].toggleAttribute('data-on',false);this.g.touch={};this.g.audio.horn(false)}
  // ---------- settings: tabs, driving help, car setup, controls ----------
  buildTabs(){
-  this.tabs=[['drive','Driving'],['setup','Car setup'],['controls','Controls'],['trip','Trip'],['screen','Screen and sound'],['credits','Credits']];
+  this.tabs=[['drive','Driving'],['setup','Car setup'],['controls','Controls'],['trip','Trip'],['music','Music'],['screen','Screen and sound'],['credits','Credits']];
   for(const [id,name] of this.tabs){const b=el('button',0,name);b.id='go-tab-'+id;b.setAttribute('role','tab');b.setAttribute('aria-controls','tab-'+id);b.onclick=()=>this.tab(id);$('tabs').append(b);$('tab-'+id).setAttribute('aria-labelledby',b.id)}
   this.tab('drive');
  }
