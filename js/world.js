@@ -150,14 +150,14 @@ export class World{
     float slope=1.-normalize(vN2).y;vec3 L=t<.5?uLA:uLB;vec3 T=mix(uTiA,uTiB,t);float far=smoothstep(60.,420.,length(vWP-uCam));
     vec3 a=mix(texture(uGD,vec3(uv,L.x)).rgb,texture(uGD,vec3(uv/4.,L.x)).rgb,.35+.5*far),b=mix(texture(uGD,vec3(uv,L.y)).rgb,texture(uGD,vec3(uv/4.,L.y)).rgb,.35+.5*far);
     // Rock is laid on from the side it faces, along the road or across it, so its texture is never pulled long.
-    vec3 fN=normalize(vN2);float side=smoothstep(.4,.6,abs(fN.x)/(abs(fN.x)+abs(fN.z)+1e-4));vec2 ca=vec2(vSP.x,vSP.y)/16.,cb=vec2(s,vSP.y)/16.;
-    vec3 c=mix(mix(texture(uGD,vec3(ca,L.z)).rgb,texture(uGD,vec3(ca/4.,L.z)).rgb,.4),mix(texture(uGD,vec3(cb,L.z)).rgb,texture(uGD,vec3(cb/4.,L.z)).rgb,.4),side);vec2 cu=mix(ca,cb,step(.5,side));
+    float side=step(.5,abs(vN2.x)/(abs(vN2.x)+abs(vN2.z)+1e-4)+(n2-.5)*.5);vec2 ca=vec2(vSP.x,vSP.y)/16.,cb=vec2(s,vSP.y)/16.,cu=mix(ca,cb,side),gx=mix(dFdx(ca),dFdx(cb),side),gy=mix(dFdy(ca),dFdy(cb),side),ux=dFdx(uv),uy=dFdy(uv);
+    vec3 c=vec3(0.);if(slope>.05)c=mix(textureGrad(uGD,vec3(cu,L.z),gx,gy).rgb,textureGrad(uGD,vec3(cu/4.,L.z),gx/4.,gy/4.).rgb,.4);
     float m=smoothstep(.42,.6,nn+n2*.12);float k=smoothstep(.10,.24,slope+n2*.05);vec3 g=mix(a,b,m)*T*(.78+.5*nn);vec3 cl=c*mix(vec3(1.),T,.8);if(L.z<4.5)cl=mix(vec3(dot(cl,vec3(.33))),cl,.28)*1.15;
     if(L.z>4.5){float n3=texture2D(uNoise,vec2(s,vSP.x)/512.).g,y=vSP.y+nn*5.+n2*1.6;float st=fract(y/7.3),s2=fract(y/2.6+n3*3.);cl*=mix(1.,.74+.42*smoothstep(.05,.5,st),.45+.55*n3)*(.90+.16*smoothstep(.0,.35,s2));cl*=mix(vec3(1.),vec3(1.12,.94,.82),smoothstep(.45,.6,fract(y/23.)));}
     vec3 al=mix(g,cl,k);float sn=uSnow*smoothstep(.42,.12,slope+n2*.1);al=mix(al,vec3(.8,.84,.9)*(.86+.2*n2),clamp(sn*1.2,0.,1.));
-    gN=mix(texture(uGN,vec3(uv,mix(L.x,L.y,step(.5,m)))).xyz,texture(uGN,vec3(cu*2.,L.z)).xyz,k)*2.-1.;gN.xy*=1.-far*.7;gW=mix(vec3(gN.x,0.,-gN.y),mix(vec3(1.,0.,0.),vec3(0.,0.,-1.),step(.5,side))*gN.x+vec3(0.,gN.y,0.),k);gWet=0.;
+    gN=mix(texture(uGN,vec3(uv,mix(L.x,L.y,step(.5,m)))).xyz,textureGrad(uGN,vec3(cu*2.,L.z),gx*2.,gy*2.).xyz,k)*2.-1.;gN.xy*=1.-far*.7;gW=mix(vec3(gN.x,0.,-gN.y),mix(vec3(1.,0.,0.),vec3(0.,0.,-1.),side)*gN.x+vec3(0.,gN.y,0.),k);gWet=0.;
     // The beach: sand, darker and shining where the last waves have been.
-    {float ax=vSP.x-uHalf,sea=mix(uQA.z,uQB.z,t);if(uBr.y>.5)sea*=smoothstep(uBr.y+420.,uBr.y+620.,abs(-vSP.z-uBr.x));if(sea>.01&&ax>4.){float sd=sea*smoothstep(8.,14.,ax+n2*5.);vec3 sand=texture(uGD,vec3(uv,0.)).rgb;sand=mix(vec3(dot(sand,vec3(.33))),sand,.6)*vec3(1.5,1.28,1.)*(.8+.35*n2);float w=EDGE-max(washAt(s,uTime),max(washAt(s,uTime-1.4)*.97,washAt(s,uTime-2.8)*.9));gWet=sd*smoothstep(w-1.6,w+.3,ax);sand*=1.-.52*gWet;al=mix(al,sand,sd);gW*=1.-.85*gWet;}}
+    {float ax=vSP.x-uHalf,sea=mix(uQA.z,uQB.z,t);if(uBr.y>.5)sea*=smoothstep(uBr.y+420.,uBr.y+620.,abs(-vSP.z-uBr.x));if(sea>.01&&ax>4.){float sd=sea*smoothstep(8.,14.,ax+n2*5.);vec3 sand=textureGrad(uGD,vec3(uv,0.),ux,uy).rgb;sand=mix(vec3(dot(sand,vec3(.33))),sand,.6)*vec3(1.5,1.28,1.)*(.8+.35*n2);float w=EDGE-max(washAt(s,uTime),max(washAt(s,uTime-1.4)*.97,washAt(s,uTime-2.8)*.9));gWet=sd*smoothstep(w-1.6,w+.3,ax);sand*=1.-.52*gWet;al=mix(al,sand,sd);gW*=1.-.85*gWet;}}
     float ed=smoothstep(uHalf+3.5,uHalf,abs(vSP.x));al*=1.-.25*ed;diffuseColor.rgb=al*(1.-.35*uWet);}`,
    rough:'roughnessFactor=mix(mix(.96,.55,uWet*.7),.44,gWet);',normal:'normal=normalize(normal+(viewMatrix*vec4(gW,0.)).xyz*.9);'});
   this.tGeo=gridGeo(xs,ZN);const m=new THREE.Mesh(this.tGeo,mat);m.frustumCulled=false;m.receiveShadow=true;this.terr=m;this.group.add(m)}
