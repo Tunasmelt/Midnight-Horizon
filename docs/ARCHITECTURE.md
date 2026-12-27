@@ -12,7 +12,7 @@ Stack: see SPEC.md Tech stack.
 | --- | --- | --- |
 | COMP-01 | Core: maths, road shape, shared shader code (`js/core.js`) | three |
 | COMP-02 | World: places, route, terrain, scenery (`js/world.js`) | COMP-01, three, GLTFLoader |
-| COMP-03 | Sky: skies, weather, sun, rain and snow (`js/sky.js`) | COMP-01, three |
+| COMP-03 | Sky: skies, weather, sun, rain and snow (`js/sky.js`, `js/skyline.js`) | COMP-01, three |
 | COMP-04 | Car: player car, physics, collisions, interior, glass (`js/car.js`) | COMP-01, COMP-11, COMP-17, COMP-18, three |
 | COMP-05 | Traffic: traffic cars and their lamps (`js/traffic.js`) | COMP-01, COMP-13, COMP-14, three |
 | COMP-06 | Picture: art styles, bloom, grading (`js/post.js`) | COMP-01, three |
