@@ -222,7 +222,7 @@ export class Player{
    // Loose snow flies off every wheel.
    if(dt>0&&snow>.3&&Math.abs(this.v)>4&&!st.air&&this.t.puffs.length<230&&Math.random()<dt*snow*Math.min(34,8+Math.abs(this.v)*1.1)){const out=Math.sign(x);this.t.puffs.push({s:t.s,x:t.x,y:.1+(this.y||0),v:this.v*(.35+Math.random()*.3)*co,u:-this.v*.4*si+out*co*(.6+Math.random()*2),t:0,k:.05+Math.random()*.09,a:.95,chip:1.4+Math.random()*(1.4+Math.abs(this.v)*.07)})}
    if(dt>0&&a>.3&&snow<.05&&wet<.4&&this.t.puffs.length<140&&Math.random()<dt*a*24)this.t.puffs.push({s:t.s,x:t.x+(Math.random()-.5)*.2,y:.12,v:this.v*.3,t:0,k:.5,a:.3*a})}
-  if(!this.effects.marks){if(this.marks.until)this.marks.clear()}else if(dt>0)this.marks.update(dt,this.s,tracks,snow);
+  if(!this.effects.marks){if(this.marks.until)this.marks.clear()}else if(dt>0)this.marks.update(dt,this.s,tracks,snow,st.snowF||0);
   if(m.spin)m.spin.rotation.z=damp(m.spin.rotation.z,-this.steer*(m.id=='concept'?1.3:2.1)-curvature(this.s)*sp*3.2,9,dt);
   // lamps
   const auto=G.uNight.value>.17||G.uFog.value.x>.0014||st.inTun;this.lit=this.lights=='on'||(this.lights=='auto'&&auto);const lit=this.lit?1:0;this.hands=follow(this.handsF||(this.handsF={at:0,speed:0}),this.steer,.22,dt);G.uHead.value.set(this.lat,lit*1.5*(this.hurt.dead?0:1-.6*clamp((this.hurt.at[0]+this.hurt.at[1])*.9-.3)),(this.free?this.yaw:Math.sin(this.yaw))-this.hands*.03);for(const q of m.head)q.emissiveIntensity=lit*7;const br=this.brk>.06&&this.v>-.2||st.hand;for(const q of m.tail)q.emissiveIntensity=lit*1.4+(br?6:0);const bl=(this.blink||this.hazard)&&Math.sin(time*9)>0;for(const q of m.blink)q.emissiveIntensity=bl?4:.0;this.braking=br;this.blOn=bl;
