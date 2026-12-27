@@ -17,7 +17,7 @@ export class Living {
   }
   /** What holds for people and drivers now. */
   rules() { const T = this.t, P = T.people; P.rule = T.g.set.people || 'gore'; P.alive = T.streets.moody = true; P.light = light; P.time = T.streets.time; }
-  clear() { this.rules(); this.souls.length = 0; this.folk = []; for (const f of this.flocks) f.list = []; this.t.people.events.length = 0; }
+  clear() { this.rules(); this.t.people.things.empty(); this.souls.length = 0; this.folk = []; for (const f of this.flocks) f.list = []; this.t.people.events.length = 0; }
   /** A free spot on a pavement between lo and hi metres away. */
   perch(x, s, lo, hi) { for (let k = 0; k < 24; k++) { const i = Math.floor((x + (R() - .5) * hi * 2) / BLOCK), j = Math.floor((s + (R() - .5) * hi * 2) / BLOCK); if (i < 0 || j < 0 || i >= N || j >= N || district(i, j) === 'river') continue; const w = People.walk(i, j), [a, b] = People.at(w, R() * w.round), d = Math.hypot(a - x, b - s); if (d > lo && d < hi && !inside(this.t.city, a, b, .4)) return [a, b]; } return null; }
   /** How many are out now. */
@@ -44,7 +44,7 @@ export class Living {
     const T = this.t, B = T.bits, p = T.g.player, mine = !!e.by?.player;
     if (e.type === 'hit') {
       this.say('yelp', e.x, e.s, me, e.p.tint); this.say('thump', e.x, e.s, me);
-      if (mine) { T.bad = true; p.v *= .97; p.d.v = p.v; T.g.trauma = Math.max(T.g.trauma || 0, .22); if (e.gore && T.g.set.people === 'gore') if (!(p.gore > .05)) p.goreAt = R(); p.gore = Math.min(1, (p.gore || 0) + .25 + e.v * .02); }
+      if (mine) { T.bad = true; p.v *= .97; p.d.v = p.v; T.g.trauma = Math.max(T.g.trauma || 0, .22); if (e.gore && T.g.set.people === 'gore') if (!(p.gore > .05)) p.goreAt = R(); p.gore = Math.min(.8, (p.gore || 0) + .25 + e.v * .02); }
       if (e.gore) { B.burst('jelly', e.x, e.y + .9, e.s, { vx: e.vx * .5, vs: e.vs * .5, n: 7, lift: 4 }); B.burst('shoe', e.x, e.y + .2, e.s, { vx: e.vx * .12, vs: e.vs * .12, n: 2, lift: 6 }); B.stain(e.x, e.s, .55); } else B.puff('dust', e.x, e.y + .3, e.s, { n: 3 });
       if (R() < .5) T.people.gawk(e.x, e.s, 5);
     } else if (e.type === 'thud') { this.say('thump', e.x, e.s, me); if (e.gore) { B.stain(e.x, e.s, .7 + R() * .4); B.burst('jelly', e.x, e.y + .1, e.s, { vx: e.vx * .4, vs: e.vs * .4, n: 4 }); } else B.puff('dust', e.x, e.y + .2, e.s, { n: 2 }); }

@@ -26,6 +26,8 @@ export class Things {
     for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const p of this.map.get(`${i},${j}`) || []) if (!p.fly && Math.hypot(p.x - x, p.s - s) < r) for (let n = 0; n < SPOTS[p.kind].seats.length; n++) if (!this.taken.has(p) || !p.sat?.[n]) out.push([p, n]);
     return out.length ? out[Math.floor(R() * out.length)] : null;
   }
+  /** Everybody has got up. */
+  empty() { for (const p of this.taken) p.sat = null; this.taken.clear(); }
   take(p, n) { (p.sat || (p.sat = []))[n] = true; this.taken.add(p); }
   free(p, n) { if (p.sat) { p.sat[n] = false; if (!p.sat.some(Boolean)) this.taken.delete(p); } }
 }

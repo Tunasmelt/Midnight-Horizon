@@ -68,7 +68,7 @@ export class Town {
   put(x, s, yaw, v = 0) { const p = this.g.player; p.place(s, 0, v); p.lat = x; p.yaw = yaw; p.y = p.tip = 0; p.set = v; p.d.yaw = 0; p.marks.lift(); this.out = 0; p.mend(); this.r = newRoam(); this.r.y = ground(x, s); this.cam = null; this.g.camInit = true; }
   /** A quiet corner by the river for the menu. */
   pose() { this.enter(); this.race = new Race('cruise'); this.put(500 + 4.6, 636, 0, 0); this.settle(); }
-  settle(clear = 26) { this.living.clear(); const p = this.g.player, n = this.amount; this.streets.cars = []; this.cops = []; this.people.list = []; for (let k = 0; k < 6; k++) this.streets.fill(p.lat, p.s, n.cars, { clear, parked: n.parked }); for (let k = 0; k < 8; k++) this.people.fill(p.lat, p.s, n.people, { clear: 6, far: 100 }); this.refill = 0; }
+  settle(clear = 26) { const p = this.g.player, n = this.amount; this.streets.cars = []; this.living.clear(); this.cops = []; this.people.list = []; for (let k = 0; k < 6; k++) this.streets.fill(p.lat, p.s, n.cars, { clear, parked: n.parked }); for (let k = 0; k < 8; k++) this.people.fill(p.lat, p.s, n.people, { clear: 6, far: 100 }); this.refill = 0; }
 
   begin(event, course = this.course, stay = false) {
     this.enter(); const g = this.g; this.event = EVENTS[event] ? event : 'cruise'; this.course = course; const room = this.room, heist = this.event === 'robbers', R = this.race = heist ? new Heist(course, { lead: !room || room.host }) : new Race(this.event, course), mySide = !heist ? null : room ? sideOf(room.slot(), room.run()) : g.set.side === 'cops' ? 'cops' : 'robbers';
