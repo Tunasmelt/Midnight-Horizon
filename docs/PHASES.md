@@ -12,7 +12,7 @@ Phases hold milestones, and each milestone maps to requirements. A phase closes 
 | 1 | Drives and looks like a finished game | FEAT-005, FEAT-006, FEAT-007, FEAT-008, FEAT-009, FEAT-010, FEAT-011, FEAT-012, FEAT-015, FEAT-016, FEAT-017 | in progress |
 | 1a | A city to play in | FEAT-018, FEAT-019, FEAT-021, FEAT-022, FEAT-024, FEAT-025, FEAT-026, FEAT-027, FEAT-029, FEAT-023, FEAT-043, FEAT-045 | built, live except FEAT-023, waits for the owner |
 | 1b | Know how fast it runs | FEAT-001 | built, waits for the owner's numbers |
-| 2 | Finish the look | FEAT-013, FEAT-014, FEAT-002, FEAT-038, FEAT-039, FEAT-040, FEAT-041, FEAT-042, FEAT-044, FEAT-046, FEAT-048 | built, waits for the owner |
+| 2 | Finish the look | FEAT-013, FEAT-014, FEAT-002, FEAT-038, FEAT-039, FEAT-040, FEAT-041, FEAT-042, FEAT-044, FEAT-046, FEAT-048, FEAT-049, FEAT-050, FEAT-051 | built, waits for the owner |
 | 3 | More music and sound | FEAT-003, FEAT-020, FEAT-028, FEAT-047 | built with free tracks |
 | 4 | Let others play | FEAT-004, FEAT-030 to FEAT-037 | live on Vercel; the clean build is `npm run build`; a real phone and a gamepad are still to be tried |
 

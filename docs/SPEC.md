@@ -96,6 +96,10 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | classic car | One of five older cars with invented names (`js/classics.js`) | traffic car |
 | hurricane | The strongest weather: gusts, slanting rain, flying branches | storm |
 | gust | A push of wind that comes and goes | weather |
+| cabin | The inside of a player car: dashboard, dials, seats, doors | interior |
+| dial | A round instrument with a needle | gauge |
+| key | A part of the dashboard that can be clicked | button |
+| slide | The car moving partly sideways, tail out | drift (the preset) |
 | layer | One recording of an engine at one engine speed; several are mixed | track |
 | sound file | A short recording for an effect, an engine or the weather | track |
 | wear | How far the snow in one lane has been driven away, from untouched to bare | tyre mark |
@@ -155,6 +159,9 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-046 Hurricane (see docs/features/FEAT-046.md)
 - FEAT-047 Sounds with body (see docs/features/FEAT-047.md)
 - FEAT-048 My set (see docs/features/FEAT-048.md)
+- FEAT-049 True cabins (see docs/features/FEAT-049.md)
+- FEAT-050 Mirrors, windscreens and wipers (see docs/features/FEAT-050.md)
+- FEAT-051 Raw and Drift under control (see docs/features/FEAT-051.md)
 
 ## Non-goals
 - Losing points or progress for a collision. Damage can be switched off (ADR-018, ADR-021)

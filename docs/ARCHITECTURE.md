@@ -13,7 +13,7 @@ Stack: see SPEC.md Tech stack.
 | COMP-01 | Core: maths, road shape, shared shader code (`js/core.js`) | three |
 | COMP-02 | World: places, route, terrain, scenery (`js/world.js`, `landmarks.js`, `scenery.js`) | COMP-01, three, GLTFLoader |
 | COMP-03 | Sky: skies, weather, sun, rain and snow (`js/sky.js`, `js/skyline.js`) | COMP-01, three |
-| COMP-04 | Car: player car, physics, collisions, interior, glass (`js/car.js`) | COMP-01, COMP-11, COMP-17, COMP-18, three |
+| COMP-04 | Car: player car, physics, collisions, interior, glass (`js/car.js`) | COMP-01, COMP-11, COMP-17, COMP-18, COMP-44, COMP-45, COMP-46, three |
 | COMP-05 | Traffic: traffic cars and their lamps (`js/traffic.js`) | COMP-01, COMP-13, COMP-14, three |
 | COMP-06 | Picture: art styles, bloom, grading (`js/post.js`) | COMP-01, three |
 | COMP-07 | Audio: engine, weather sound, radio (`js/audio.js`) | COMP-01 |
@@ -23,7 +23,7 @@ Stack: see SPEC.md Tech stack.
 | COMP-12 | Controls: actions, keys, gamepad shaping (`js/controls.js`), and the HUD reading (`js/hud.js`) | none |
 | COMP-13 | Motion: turns fixed steps into even movement on screen (`js/motion.js`) | none |
 | COMP-14 | Quality: graphics modes, automatic choice, frame rate (`js/quality.js`) | none |
-| COMP-15 | Showroom: the car-picking screen (`js/showroom.js`, `js/carousel.js`) | COMP-01, COMP-06, three |
+| COMP-15 | Showroom: the car-picking screen (`js/showroom.js`, `js/carousel.js`) | COMP-01, COMP-06, COMP-44, three |
 | COMP-16 | Menu logic: which scene to show, the route line (`js/menu.js`) | none |
 | COMP-17 | Glass: what builds up on the windscreen and what clears it (`js/glass.js`) | none |
 | COMP-18 | Wheels: steering angles, blur, when a tyre leaves a mark (`js/wheels.js`, pure numbers), and the tyre marks (`js/marks.js`) | COMP-01, three |
@@ -49,6 +49,9 @@ Stack: see SPEC.md Tech stack.
 | COMP-41 | Classic cars: their rows in every table (`js/classics.js`, pure numbers) | none |
 | COMP-42 | Gale: gusts and what flies in them (`js/gale.js`, pure numbers) | none |
 | COMP-43 | Sound files: which there are, engine layers, levels, distance (`js/samples.js`, pure numbers; played by `js/audio.js`) | none |
+| COMP-44 | Cabins: colours, dials, keys and where everything goes inside each car (`js/cabins.js`, pure numbers; drawn by `js/cockpit.js` from the shapes in `js/shapes.js`) | COMP-01, COMP-45, three |
+| COMP-45 | Fittings: side mirrors, wipers, the edge of the windscreen (`js/fittings.js`, pure numbers; drawn by `js/cockpit.js`) | none |
+| COMP-46 | Presets: help, slides and setup changes of each named way of driving (`js/presets.js`, pure numbers) | COMP-11 |
 | COMP-37 | Settings: usual values, which page each belongs to, cleaning what was saved (`js/settings.js`, pure numbers) | COMP-11, COMP-12, COMP-14, COMP-19, COMP-20, COMP-28, COMP-34, COMP-36 |
 | COMP-22 | Room server: who is in which room, passes messages on (`server/rooms.js`, `api/ws.js`) | ws |
 | COMP-23 | Rooms in the game: finding friends, links between players, friends in motion, shared traffic and dents (`js/net/`) | COMP-20 |

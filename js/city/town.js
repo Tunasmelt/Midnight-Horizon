@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { G, clamp, lerp, damp, flat } from '../core.js';
 import { follow } from '../motion.js';
+import { slideOf } from '../presets.js';
 import { TYPES } from '../traffic.js';
 import { BLOCK, SIZE, N, half, open, buildCity, near, ground, RIVER } from './map.js';
 import { plan, ink, onRound, INK, EDGE, SPAN, LOW } from './plan.js';
@@ -93,7 +94,7 @@ export class Town {
     const inp = hold ? { ...FREE, brk: menu || Math.abs(p.v) < .2 ? 0 : .8 } : { ...input }, friends = this.near, solid = [...this.streets.cars, ...(this.rivals || []), ...this.cops, ...this.away, ...friends];
     const vx0 = p.v * Math.sin(p.yaw), vs0 = p.v * Math.cos(p.yaw);
     const bad = p.hurt.all > 0 ? ownLimp(p.hurt) : null; if (bad && p.v > 3 && !hold) inp.steer = clamp(inp.steer + bad.pull, -1, 1);
-    const hits = roam(d, at, this.r, inp, { grip, setup: bad ? { ...p.setup, power: p.setup.power * bad.power, top: p.setup.top * bad.top } : p.setup, assists: { steerHelp: p.steerHelp, curveHelp: 1 }, city: this.city, cars: solid, size, wind: p.wind || 0 }, dt);
+    const hits = roam(d, at, this.r, inp, { grip, setup: bad ? { ...p.setup, power: p.setup.power * bad.power, top: p.setup.top * bad.top } : p.setup, assists: { steerHelp: p.steerHelp, curveHelp: 1, ...slideOf(p.preset, p.steerHelp) }, city: this.city, cars: solid, size, wind: p.wind || 0 }, dt);
     p.odo += Math.hypot(at.x - p.lat, at.s - p.s);
     Object.assign(p, { lat: at.x, s: at.s, yaw: at.yaw, v: d.v, set: 0, steer: d.steer, thr: d.thr, brk: d.brk, gear: d.gear, rpm: d.rpm, y: this.r.y, tip: this.r.tip, a: damp(p.a, d.ax, 9, dt), vWorld: d.v });
     p.slip = damp(p.slip, Math.max(0, d.slip - 4) * .12 + (inp.hand && p.v > 6 ? 1 : 0), 8, dt); p.contact = Math.max(0, p.contact - dt * 4); p.scrape = 0;
