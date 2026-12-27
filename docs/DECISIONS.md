@@ -164,3 +164,15 @@ Append-only. Supersede, never edit.
 - Decision: `vercel.json` sends a Content-Security-Policy: scripts only from the game itself, the two small ones inside the page named by their print; frames only from YouTube's player; sound and lists of songs from any https address, because the player chooses it. `sw.js` hands the same rules out with the page it keeps. A seat in a room carries a seal when `ROOM_SECRET` is set, so nobody can make up being first.
 - Alternatives: a list of music sites, which would break internet radio.
 - Consequences: after changing a script inside `index.html`, run `node scripts/make-rules.mjs`; a test says so when it was forgotten.
+
+## ADR-028 — Lit fog is walked through at a quarter of the size
+- Context: lamp beams were cones laid over the picture. They looked flat from below and did not fade behind things.
+- Decision: a pass after the scene walks from the eye through the fog in 10 to 22 steps and adds up what street lamps and the player's headlights throw on it. It works from formulas for where lamps stand, at a quarter of the picture's width and height, and is spread back along edges in depth. It is skipped when the air is clear or nothing shines. Performance and Balanced keep the cones.
+- Alternatives: fog in a 3D texture, which costs more memory and setup; shadows in the fog, which would double the cost.
+- Consequences: a new kind of lamp needs its place told to `lit()` in `js/post.js`.
+
+## ADR-029 — Shore and snow follow one set of formulas
+- Context: the ground is shaped in shaders, while trees, landmarks and tests ask for it in JavaScript.
+- Decision: `js/ground.js` holds the beach, the wash and the wear as plain formulas, once for each side, side by side. Every rhythm fits a whole number of times into 4,096 m and one hour, because the road's numbers and the clock start again there.
+- Alternatives: a wave simulation, which nobody would see from a moving car.
+- Consequences: change both halves together.
