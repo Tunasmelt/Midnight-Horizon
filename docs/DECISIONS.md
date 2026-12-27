@@ -218,3 +218,9 @@ Append-only. Supersede, never edit.
 - Decision: those presets carry `slide`: `catch`, `tail` and `loose`. Inside `tail` the tyres speak for themselves; beyond it the slide is scrubbed off, and letting go of the steering hands the wheel to the same controller that steering help uses. The player's own mix is caught the more, the less help it has.
 - Alternatives: more steering help, which takes the slide away as well.
 - Consequences: Cruise, Balanced and Sport carry no `slide` and drive as before.
+
+## ADR-037 — Pedestrians can be run over, if the player wants that
+- Context: until now pedestrians always got away (ADR-016, FEAT-018, FEAT-021). On 2026-12-27 the owner asked to be able to run them over, with funny gore.
+- Decision: a setting with three choices. Gore is the usual one: red jelly, a pair of shoes and a small ghost. Tumble: they fly, get up and shake a fist. They get away: the old rules, exactly, including that nobody leaves the pavement. The locked lines REQ-062.a, REQ-062.b and REQ-073.a describe that third choice, and their tests stay as they are.
+- Alternatives: reopening the locked tests and dropping the old rules; realistic injuries.
+- Consequences: it costs no points and ends no event. Police who see it give chase. In a room everybody has pedestrians of their own, as before.

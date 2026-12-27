@@ -68,7 +68,11 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | plan | The city as flat shapes, from which both maps are drawn | full map, course |
 | gate | A lit column in a street that an event asks the player to drive through | stop, checkpoint |
 | rival | A car driven by the game that races the player in an event | traffic car |
-| pedestrian | A person walking in Downtown. Nobody can be hit | NPC |
+| pedestrian | A person walking in Downtown. The player chooses whether they can be run over | NPC |
+| temper | How a traffic car's driver feels: neutral, or angry for a while | aggression, health |
+| umbrella | What pedestrians carry in the rain | roof |
+| gore | Red jelly, shoes and a ghost: what is left of a pedestrian who was run over | damage, wreck |
+| flock | Birds that peck, fly up together and settle again | crowd |
 | ramp | A slope to jump from | bridge |
 | damage | Dents, cracked glass, bent steering, smoke and in the end a wreck. It never costs points | score, hit |
 | wreck | A car that has had enough damage and no longer drives. The player gets a fresh car after a moment | dent |
@@ -162,10 +166,13 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-049 True cabins (see docs/features/FEAT-049.md)
 - FEAT-050 Mirrors, windscreens and wipers (see docs/features/FEAT-050.md)
 - FEAT-051 Raw and Drift under control (see docs/features/FEAT-051.md)
+- FEAT-052 A steering wheel that touches nothing (see docs/features/FEAT-052.md)
+- FEAT-053 Downtown without stutter (see docs/features/FEAT-053.md)
+- FEAT-054 A city that lives (see docs/features/FEAT-054.md)
 
 ## Non-goals
 - Losing points or progress for a collision. Damage can be switched off (ADR-018, ADR-021)
-- Hurting anyone: pedestrians always get away
+- Cruelty: who is run over turns into red jelly and a pair of shoes, and it can be switched off (ADR-037)
 - Leaderboards, or races with strangers (ADR-016 allows rivals, and rooms for friends)
 - Accounts, tracking, or a server that stores anything
 - Real car brands or badges

@@ -52,6 +52,8 @@ Stack: see SPEC.md Tech stack.
 | COMP-44 | Cabins: colours, dials, keys and where everything goes inside each car (`js/cabins.js`, pure numbers; drawn by `js/cockpit.js` from the shapes in `js/shapes.js`) | COMP-01, COMP-45, three |
 | COMP-45 | Fittings: side mirrors, wipers, the edge of the windscreen (`js/fittings.js`, pure numbers; drawn by `js/cockpit.js`) | none |
 | COMP-46 | Presets: help, slides and setup changes of each named way of driving (`js/presets.js`, pure numbers) | COMP-11 |
+| COMP-47 | What needs drawing: who is in the picture, when light is worked out again, work in portions (`js/city/view.js`, pure numbers) | none |
+| COMP-48 | City life: temper, what people do with props, poses, birds (`js/city/temper.js`, `life.js`, `poses.js`, `flock.js`, pure numbers; drawn by `js/city/crowd.js` and `bits.js`) | COMP-20 |
 | COMP-37 | Settings: usual values, which page each belongs to, cleaning what was saved (`js/settings.js`, pure numbers) | COMP-11, COMP-12, COMP-14, COMP-19, COMP-20, COMP-28, COMP-34, COMP-36 |
 | COMP-22 | Room server: who is in which room, passes messages on (`server/rooms.js`, `api/ws.js`) | ws |
 | COMP-23 | Rooms in the game: finding friends, links between players, friends in motion, shared traffic and dents (`js/net/`) | COMP-20 |
