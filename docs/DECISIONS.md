@@ -110,3 +110,9 @@ Append-only. Supersede, never edit.
 - Decision: in Downtown every car has damage at its four corners, folds where it was hit, and ends as a wreck. The player gets a fresh car after a moment and keeps the place in the event. Lamps and signals snap. Police chase whoever breaks things near them, and give up. Damage and police each have a switch. Pedestrians still cannot be hit, no points are lost, and the expressway stays as it was.
 - Alternatives: damage everywhere, which would break the calm of Journey; ending the event on a wreck, which punishes.
 - Consequences: this replaces the "damage" part of ADR-016. In a room each player sees their own damage and their own broken things; friends' cars look whole.
+
+## ADR-019 — Movement smears in one pass, from depth
+- Context: the owner sent a reel that switches on twelve graphics techniques one by one and asked what the game was missing. Seven were there. Missing: motion blur, dark in corners, light standing in the air, and snow that glows, flies, takes tracks and sticks.
+- Decision: the finished world is read once more with its depth. Every point is followed back to where it was one frame ago, by the camera's movement and, for the nearest cars, by theirs. The player's own car stays sharp. Corners darken from the same depth at half size. Performance does neither, Balanced only smears.
+- Alternatives: writing a movement picture for every object, which doubles the drawing; blurring from the middle of the screen outwards, which smears cars that keep pace.
+- Consequences: the depth of the main picture is kept, so it costs memory. The coarse pixel styles go without. This does the dark in corners that FEAT-002 planned as REQ-005.

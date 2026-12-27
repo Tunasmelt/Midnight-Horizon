@@ -45,6 +45,8 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | setup | One player car's adjustable driving values: power, brakes, grip and so on | settings, tuning |
 | preset | A named way of driving that sets the assists and shifts the setup: Cruise, Balanced, Sport, Drift or Raw | mode, setup |
 | layout | A ready-made set of keys | preset |
+| smear | How far the picture blurs along its way while the camera moves. Players see it as "motion blur" | wheel blur |
+| cake | Snow and dust that stick to the player car | mark, damage |
 | landmark | A one-off sight in a place, such as a bridge or a lighthouse | scenery, chunk |
 | turn-in | How long a car takes to reach 90 percent of its turn rate after full steering | response |
 | tyre mark | Rubber or a track that a wheel leaves on the road | mark |
@@ -100,6 +102,7 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-019 Rooms for friends (see docs/features/FEAT-019.md)
 - FEAT-020 Tracks by real artists (see docs/features/FEAT-020.md)
 - FEAT-021 Downtown, taken apart (see docs/features/FEAT-021.md)
+- FEAT-022 A camera with a shutter (see docs/features/FEAT-022.md)
 
 ## Non-goals
 - Losing points or progress for a collision. Damage is part of Downtown and can be switched off (ADR-018); the expressway has none
