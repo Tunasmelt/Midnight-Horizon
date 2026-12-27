@@ -1,4 +1,6 @@
 // Rooms in the game: the room screen, starting events together, and the friends' names over their cars.
+import { gateHolds, finishFault } from './judge.js';
+import { BLOCK } from '../city/map.js';
 import * as THREE from 'three';
 import { Room, cleanCode } from './room.js';
 import { peer } from './peer.js';
@@ -46,11 +48,18 @@ export class Party {
     else if (type === 'hit') { if (T.room && T.on) T.struck(d.from, d); return; }
     else if (type === 'broke') { if (T.room && T.on && T.city) T.broke(d.list); return; }
     else if (type === 'gold') { if (T.room && T.on && T.race?.gold) for (const e of T.race.hear({ ...d, by: d.by === this.room.id ? 'me' : d.by })) T.news(e); return; }
-    else if (type === 'gate') T.race?.tell(d.from, d);
-    else if (type === 'finish') { const place = T.room && T.race?.end(d.from, d.at); if (place) T.friendIn(d.from, place); }
+    else if (type === 'gate') { if (gateHolds(T.race, this.judge(d.from), d.from, d, performance.now())) T.race?.tell(d.from, d); else this.foul(d.from, 'left out a gate'); }
+    else if (type === 'finish') {
+      const R = T.race, why = R && finishFault(R, this.judge(d.from), d.from, d.at, performance.now(), R.course && { x: R.course.start[0] * BLOCK, s: R.course.start[1] * BLOCK }); if (why) { this.foul(d.from, why); return; }
+      const place = T.room && R?.end(d.from, d.at); if (place) T.friendIn(d.from, place);
+    }
     this.text();
   }
-  start(event, course) { if (this.room?.host) this.room.start(event, course); }
+  judge(id) { return this.room?.friends.get(id)?.judge; }
+  /** A friend's own game says something that this one did not see happen. It does not count here, and the player is told once per race. */
+  foul(id, why) { const f = this.room?.friends.get(id), run = this.room?.run?.run; if (!f || f.warned === run) return; f.warned = run; this.g.ui.toast(`${f.name} ${why}`, 4, 'That does not count here'); }
+  /** Pressing twice starts one race, not two. */
+  start(event, course) { const t = performance.now(); if (!this.room?.host || t - (this.begun ?? -1e9) < 1200) return; this.begun = t; this.room.start(event, course); }
   async begin({ event, course, order }) {
     const g = this.g, room = this.room; this.note = '';
     const hold = { going: false, now: () => performance.now(), slot: () => room.slot(), place: id => room.run.order.indexOf(id), run: () => room.run?.run || 0, id: room.id, linked: id => room.linked(id), whisper: (id, m) => room.whisper(id, m), send: (m, once) => room.send(m, once), move: o => room.move(o), others: () => room.run ? room.run.order.filter(i => i !== room.id).map(i => room.friends.get(i)).filter(Boolean) : [] };

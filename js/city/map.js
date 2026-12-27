@@ -130,7 +130,7 @@ export function buildCity(seed = 5) {
       part(cx, 0, cs, 2, 4.2, 2, [.5, .48, .46], 0, 1); part(cx, 4.2, cs, 4.6, .4, 4.6, [.5, .48, .46], 0, 1); solid(cx, cs, 15, 15, 1);
       for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; tree(cx + Math.cos(a) * 30, cs + Math.sin(a) * 30, 2, 7 + R() * 2); if (k % 2) prop('bench', cx + Math.cos(a) * 14, cs + Math.sin(a) * 14, -a); } for (let k = 0; k < 14; k++) prop('table', cx + (R() - .5) * 60, cs + (R() < .5 ? -1 : 1) * (22 + R() * 10)); continue;
     }
-    if (kind === 'lot') { for (let k = 0; k < 24; k++) prop('cone', x0 + 6 + R() * (x1 - x0 - 12), s0 + 4 + R() * (s1 - s0 - 8)); for (const [x, s] of [[x0 + 3, s0 + 3], [x1 - 3, s1 - 3], [x0 + 3, s1 - 3]]) { part(x, 0, s, 4, 5, 4, [.5, .3, .12], 0, 1); solid(x, s, 4, 4, 5); } continue; }
+    if (kind === 'lot') { for (let k = 0; k < 24; k++) prop('cone', x0 + 6 + R() * (x1 - x0 - 12), s0 + 4 + R() * (s1 - s0 - 8)); for (const [x, s] of [[x0 + 3, s0 + 3], [x1 - 3, s1 - 3], [x0 + 3, s1 - 3]]) { part(x, 0, s, 4, 5, 4, [.4, .4, .39], 0, 1); solid(x, s, 4, 4, 5); } continue; }
     // An alley cuts each block in two. Good for shortcuts.
     const north = (i + j) % 2 === 0, cut = kind === 'tower' ? 8 : 7, mx = (x0 + x1) / 2, ms = (s0 + s1) / 2;
     if (north) { row(kind, x0, mx - cut / 2, s0, s1, -1); row(kind, mx + cut / 2, x1, s0, s1, 1); } else { row(kind, x0, x1, s0, ms - cut / 2, -1); row(kind, x0, x1, ms + cut / 2, s1, 1); }
