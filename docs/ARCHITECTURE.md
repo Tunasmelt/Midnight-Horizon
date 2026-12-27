@@ -42,6 +42,8 @@ Stack: see SPEC.md Tech stack.
 | COMP-33 | The judge in rooms (`js/net/judge.js`, pure numbers) | none |
 | COMP-34 | Techniques: the list, their names, and which of them a graphics mode allows (`js/tech.js`, pure numbers) | none |
 | COMP-35 | Ground rules: the beach, the wash and the wear of snow, with their shader twins (`js/ground.js`, pure numbers) | none |
+| COMP-36 | Light mix: what the six values do to paint, road, glow, sun, lamps and brightness (`js/light.js`, pure numbers) | none |
+| COMP-37 | Settings: usual values, which page each belongs to, cleaning what was saved (`js/settings.js`, pure numbers) | COMP-11, COMP-12, COMP-14, COMP-19, COMP-20, COMP-28, COMP-34, COMP-36 |
 | COMP-22 | Room server: who is in which room, passes messages on (`server/rooms.js`, `api/ws.js`) | ws |
 | COMP-23 | Rooms in the game: finding friends, links between players, friends in motion, shared traffic and dents (`js/net/`) | COMP-20 |
 | COMP-10 | Tools: local server, browser check, public build (`scripts/`) | Node, puppeteer-core |

@@ -83,6 +83,11 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | link | The direct connection between two players in a room | room, server |
 | touch button | A button on the screen for playing without keys: an arrow, a pedal or one along the top | key |
 | pedal | The touch button for going or braking | arrow |
+| shine | How strongly a surface throws light back: paint, glass, wet road, windows | glow |
+| glow | The soft light round a lamp or the sun in the picture ("bloom" in code) | shine |
+| glare | How big and blinding the sun looks, and its rays | glow |
+| light mix | The six values for shine, glow, glare, lamps and brightness: Matt, Calm, Glossy or your own | art style, graphics mode |
+| page | One of the five groups of settings | tab |
 | wear | How far the snow in one lane has been driven away, from untouched to bare | tyre mark |
 | wash | How far a wave runs up the beach at a moment | tide |
 | caustics | Light patterns that waves throw on the floor of shallow water | reflection |
@@ -130,6 +135,8 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-036 A plain word when it cannot start (see docs/features/FEAT-036.md)
 - FEAT-037 Pedals beside the arrows (see docs/features/FEAT-037.md)
 - FEAT-038 Shore, snow and leaves (see docs/features/FEAT-038.md)
+- FEAT-039 Calm light (see docs/features/FEAT-039.md)
+- FEAT-040 Settings in one place (see docs/features/FEAT-040.md)
 
 ## Non-goals
 - Losing points or progress for a collision. Damage can be switched off (ADR-018, ADR-021)

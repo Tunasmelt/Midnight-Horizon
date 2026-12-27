@@ -56,3 +56,6 @@ Append-only, newest last, with IDs.
 - 2026-12-27: FEAT-038. A beach with waves, snow that is worn lane by lane, 60 % more trees in Amberwood and light on them that shows their shape.
 - 2026-12-27: FEAT-002. Lit fog with depth, light on the sea floor, rock that is not pulled long, and switches that stay as the player left them.
 - 2026-12-27: FEAT-004. `npm run build` makes `dist`, and the page links to the credits.
+- 2026-12-27: FEAT-039. Calm light. Light thrown back by any surface is turned down and capped, wet roads lose their silver streaks, sun and moon lose most of their haze, paint and windows no longer flash, cabins are lighter. Six sliders and three mixes: Matt, Calm (usual), Glossy (REQ-121, REQ-122, ADR-030).
+- 2026-12-27: FEAT-040. Settings on five pages instead of six, plus credits. The menu steps aside while light is changed. Each page can be put back, with an undo. Dials and radio volume are now remembered (REQ-123, REQ-124).
+- 2026-12-27: Fixed: "Back to the road" cut off in the showroom; the chosen page out of view on a phone; `npm run test:screens` never opened the Driving page. It now also finds cut-off button text.

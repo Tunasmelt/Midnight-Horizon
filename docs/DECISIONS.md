@@ -176,3 +176,9 @@ Append-only. Supersede, never edit.
 - Decision: `js/ground.js` holds the beach, the wash and the wear as plain formulas, once for each side, side by side. Every rhythm fits a whole number of times into 4,096 m and one hour, because the road's numbers and the clock start again there.
 - Alternatives: a wave simulation, which nobody would see from a moving car.
 - Consequences: change both halves together.
+
+## ADR-030 — Shine is limited in one place
+- Context: glare had been fixed material by material, and came back with every new one.
+- Decision: `bend()` in `js/core.js` adds one line to every lit material: thrown-back light times a factor from the light mix, then capped below the brightness at which glow begins. `js/light.js` holds the six values and what they mean. Cars, glass and the world each have their own factor.
+- Alternatives: lower values per material, which did not last; a tone curve for the whole picture, which also dulls lamps.
+- Consequences: a new material is calm by itself. `envMapIntensity` has no effect on light from the whole scene in this three.js version, so use `fill` or the factors.

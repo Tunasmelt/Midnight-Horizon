@@ -76,7 +76,7 @@ export class Showroom {
     const floor = this.floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), bend(new THREE.MeshStandardMaterial({ color: 0x1a1c21, roughness: 0.55, metalness: 0.1, envMapIntensity: 0.25 }), 'FLIPY', {
       key: 'floor', noHook: true, uniforms: this.floorU, vpars: 'varying vec3 vF;', vmain: 'vF=(modelMatrix*vec4(position,1.)).xyz;', fpars: 'uniform sampler2D uMir;uniform vec2 uSz;varying vec3 vF;',
       color: '{vec2 q=abs(fract(vF.xz/2.4)-.5)*2.4;float seam=smoothstep(1.186,1.196,max(q.x,q.y));diffuseColor.rgb*=1.-.55*seam;}',
-      post: '{vec2 su=gl_FragCoord.xy/uSz;su.x=1.-su.x;float far=length(vF.xz)*.18;vec3 r=vec3(0.);for(int i=0;i<5;i++){float k=float(i)-2.;r+=textureLod(uMir,su+vec2(0.,k*.004*(1.+far)),1.2+far*1.4+abs(k)*.5).rgb;}r*=.2;vec3 V=normalize(cameraPosition-vF);float fr=.10+.75*pow(1.-clamp(V.y,0.,1.),3.);outgoingLight+=r*fr;}',
+      post: '{vec2 su=gl_FragCoord.xy/uSz;su.x=1.-su.x;float far=length(vF.xz)*.18;vec3 r=vec3(0.);for(int i=0;i<5;i++){float k=float(i)-2.;r+=textureLod(uMir,su+vec2(0.,k*.004*(1.+far)),1.2+far*1.4+abs(k)*.5).rgb;}r*=.2;vec3 V=normalize(cameraPosition-vF);float fr=.10+.75*pow(1.-clamp(V.y,0.,1.),3.);outgoingLight+=capped(r)*fr*uShineK;}',
     }));
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
@@ -123,7 +123,7 @@ export class Showroom {
     m.wsMesh.material = m.wsOut;
     m.wsMesh.renderOrder = 3;
     this.game.player.glassOutside(m, null);
-    for (const g of m.glass) { g.opacity = 0.5; g.envMapIntensity = 1.4; }
+    for (const g of m.glass) g.opacity = 0.5;
     for (const k in m.wheels) { const w = m.wheels[k]; w.g.rotation.y = 0; for (const U of w.look) U.uBlur.value = 0; if (w.disc) w.disc.visible = false; }
     this.game.player.recolor(m, this.paintOf(id));
   }
