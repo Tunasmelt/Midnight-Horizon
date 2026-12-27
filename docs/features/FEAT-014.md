@@ -29,6 +29,9 @@ The owner asked to plan better scenery in every place. The places differ in colo
 ## Paths
 - js/world.js
 - js/landmarks.js (planned)
+- js/scenery.js (planned)
+- js/marks.js
+- js/car.js
 - tests/acceptance/feat-014-places.test.js (planned)
 
 ## Open questions

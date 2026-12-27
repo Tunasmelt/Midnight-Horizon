@@ -1,6 +1,6 @@
 // Where the touch buttons go and what the fingers press. Pure numbers, so every screen size can be tested.
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-export const TOP = ['recover', 'radio', 'hand', 'horn', 'lights', 'console', 'view', 'pause'];
+export const TOP = ['map', 'recover', 'radio', 'hand', 'horn', 'lights', 'console', 'view', 'pause'];
 const EDGE = 8, GAP = 6, REACH = 20;
 
 /**
@@ -28,7 +28,7 @@ export function layout({ w, h, safe = { l: 0, r: 0, t: 0, b: 0 }, swap = false }
     if (room >= 64 && deep <= h * 0.4) { beside = true; break search; }
   }
   // No room beside them on a very narrow screen: the speed goes underneath.
-  if (!beside) { rows = 2; small = 44; }
+  if (!beside) { small = 44; rows = 1; while (Math.ceil(TOP.length / rows) * (small + GAP) - GAP > wide) rows++; }
   const cols = Math.ceil(TOP.length / rows), top = safe.t + EDGE;
   TOP.forEach((k, i) => {
     const row = Math.floor(i / cols), col = i % cols, left = cols - col;
