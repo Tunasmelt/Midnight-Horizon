@@ -6,7 +6,7 @@ export const SOFT = 2.5;
 const CORNERS = [[-1, 1], [1, 1], [-1, -1], [1, -1]];
 export const newHurt = () => ({ at: [0, 0, 0, 0], all: 0, dead: false });
 /** How much a car takes. A traffic car folds sooner than the player's. */
-export const toughness = (mass, player) => (player ? .9 + .3 * mass : .5 + .1 * mass);
+export const toughness = (mass, player) => (player ? Math.min(1.36, .9 + .3 * mass) : .5 + .1 * mass);
 
 /**
  * One blow. into: closing speed in m/s; side and along: where on the car, -1 to 1 (right and front are plus);
@@ -16,7 +16,7 @@ export function blow(h, { into, side = 0, along = 1, share = 1 }, { tough = 1, e
   if (h.dead || !(into > SOFT)) return 0;
   const cost = ((into - SOFT) / 30) ** 1.35 * share / tough;
   CORNERS.forEach(([x, z], i) => { const near = clamp(1.15 - Math.hypot((x - side) * .5, (z - along) * .6)); h.at[i] = clamp(h.at[i] + cost * near * 1.7); });
-  h.all = clamp(h.all + cost); if (!end) h.all = Math.min(h.all, .92); else if (h.all >= 1) h.dead = true;
+  h.all = clamp(h.all + cost); if (!end) { h.all = Math.min(h.all, .92); h.safe = true; } else if (h.all >= 1) h.dead = true;
   return cost;
 }
 /** What a car gives off: nothing, steam, dark smoke, or fire. */
@@ -32,7 +32,8 @@ export function tumble(c, dt) {
   if (c.hop > 0) return true;
   c.hop = 0; if (c.up < -2.6) { c.up *= -.28; c.overV *= .7; return true; }
   // On the ground it falls onto its wheels, its side or its roof, whichever is nearest.
-  const turns = Math.round(c.over / (Math.PI / 2)) * Math.PI / 2, off = turns - c.over; c.overV = 0; c.over += off * Math.min(1, dt * 7);
+  // With dents only it always finds its wheels again.
+  const part = c.hurt?.safe ? Math.PI * 2 : Math.PI / 2, turns = Math.round(c.over / part) * part, off = turns - c.over; c.overV = 0; c.over += off * Math.min(1, dt * 7);
   if (Math.abs(off) < .01) { c.over = turns; c.up = undefined; if (Math.cos(turns) > .9) c.over = 0; else c.hurt && (c.hurt.dead = true, c.hurt.all = 1); return false; }
   return true;
 }

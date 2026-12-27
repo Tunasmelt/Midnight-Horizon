@@ -1,5 +1,5 @@
 // The big map: the whole city on one sheet. Which spot of the screen is which spot of the city, and the names on it.
-import { SIZE, BLOCK, N, half, open, district, BROKEN, RIVER, BANK, RAIL, RAMPS, WATER, ground } from './map.js';
+import { SIZE, BLOCK, N, half, open, district, BROKEN, RIVER, BANK, RAIL, RAMPS, WATER, ground, neighbours } from './map.js';
 const EDGE = 34, SHORE = 60;
 /** Fits the city into a box of w by h. North is up. */
 export function sheet(w, h, pad = 14) {
@@ -7,7 +7,12 @@ export function sheet(w, h, pad = 14) {
   return { k, to: (x, s) => [ox + x * k, oy - s * k], from: (px, py) => ({ x: (px - ox) / k, s: (oy - py) / k }) };
 }
 /** Somewhere a marker may stand: inside the city, on dry land. */
-export function spot({ x, s }) { if (!(x >= -10 && x <= SIZE + 10 && s >= -10 && s <= SIZE + 10)) return null; const wet = ground(x, s) <= WATER; return { x: Math.min(SIZE, Math.max(0, x)), s: wet ? (s < 550 ? 500 : 600) : Math.min(SIZE, Math.max(0, s)) }; }
+export function spot({ x, s }) { if (!(x >= -10 && x <= SIZE + 10 && s >= -10 && s <= SIZE + 10)) return null; x = Math.min(SIZE, Math.max(0, x)); s = Math.min(SIZE, Math.max(0, s));
+  // Onto the nearest street, so the car can get there.
+  const i = Math.round(x / BLOCK), j = Math.round(s / BLOCK), up = Math.min(N - 1, Math.floor(s / BLOCK)), along = Math.min(N - 1, Math.floor(x / BLOCK)), list = [];
+  if (open(i, up, true) && ground(i * BLOCK, s) > WATER) list.push({ x: i * BLOCK, s }); if (open(along, j, false)) list.push({ x, s: j * BLOCK });
+  for (const [a, b] of [[Math.floor(x / BLOCK), Math.floor(s / BLOCK)], [Math.ceil(x / BLOCK), Math.floor(s / BLOCK)], [Math.floor(x / BLOCK), Math.ceil(s / BLOCK)], [Math.ceil(x / BLOCK), Math.ceil(s / BLOCK)]]) if (neighbours([a, b]).length) list.push({ x: a * BLOCK, s: b * BLOCK });
+  return list.sort((a, b) => Math.hypot(a.x - x, a.s - s) - Math.hypot(b.x - x, b.s - s))[0] || null; }
 export const NAMES = [['Orchard Rows', 300, 60], ['The Green', 700, 200], ['Old Market', 350, 270], ['Fairground', 150, 350], ['Mill Yards', 100, 650], ['Lantern Square', 450, 750], ['Glass Heights', 580, 850], ['Lakeside', 930, 400], ['Broken Bridge', 400, 550]];
 
 const INK = { water: '#1d4a66', land: '#141b2d', street: '#8a93ab', park: '#28503a', plaza: '#4a4350', shops: '#2a3047', homes: '#2b3140', tower: '#333c5a', works: '#33303a', lot: '#3a3547', mid: '#2c3550' };

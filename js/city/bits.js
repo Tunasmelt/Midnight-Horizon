@@ -13,7 +13,7 @@ export const PARTS = {
 /** What drifts: start and end size, seconds, how much it rises, how thick, colour, and light of its own. */
 const AIRS = {
   steam: { z: [.3, 1.7], life: 1.5, up: 1.2, a: .2, c: [.85, .87, .9] }, dark: { z: [.35, 2.4], life: 2.3, up: 1.5, a: .42, c: [.07, .07, .075] }, fire: { z: [.55, .2], life: .5, up: 1.7, a: .85, c: [1, .32, .05], glow: 5 },
-  water: { z: [.14, .7], life: 1.35, up: 0, fall: 9.8, a: .5, c: [.75, .85, .92] }, dust: { z: [.3, 2.2], life: 1.1, up: .4, a: .26, c: [.5, .46, .4] }, spark: { z: [.05, .02], life: .5, up: 0, fall: 9, a: 1, c: [1, .62, .2], glow: 9 }, mist: { z: [.6, 3], life: 1.6, up: .2, a: .14, c: [.8, .86, .92] },
+  water: { z: [.2, 1.05], life: 1.45, up: 0, fall: 9.8, a: .8, c: [.75, .85, .92] }, dust: { z: [.3, 2.2], life: 1.1, up: .4, a: .26, c: [.5, .46, .4] }, spark: { z: [.05, .02], life: .5, up: 0, fall: 9, a: 1, c: [1, .62, .2], glow: 9 }, mist: { z: [.6, 3], life: 1.6, up: .2, a: .14, c: [.8, .86, .92] },
 };
 
 export class Bits {

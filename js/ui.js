@@ -48,7 +48,7 @@ export class UI{
   if(on){this.letGo();g.held=!g.town.room;if(g.held)g.pause(true);this.show('atlas');this.sheetText();$('sheet').focus({preventScroll:true})}else{if(g.held)g.pause(false);else this.show(null);document.activeElement?.blur()}
  }
  sheetText(){const T=this.g.town,c=$('sheet'),b=c.getBoundingClientRect(),k=Math.min(devicePixelRatio||1,2),w=Math.round(b.width*k),h=Math.round(b.height*k);if(w<20)return;if(c.width!=w||c.height!=h){c.width=w;c.height=h}const x=c.getContext('2d');x.setTransform(k,0,0,k,0,0);this.sheet=T.atlas(x,b.width,b.height);
-  $('sheetGo').hidden=!T.may;$('sheetClear').hidden=!T.mark;$('sheetNote').textContent=T.mark?'The arrow at the top of the screen now points to your marker.':this.g.fingers?'Tap anywhere to set a marker.':'Click anywhere to set a marker, or move it with the arrow keys.'}
+  $('sheetGo').hidden=!T.may;$('sheetClear').hidden=!T.mark;$('sheetNote').textContent=T.mark&&T.race?.course?'Your marker is on the corner map. The arrow keeps pointing to the next gate.':T.mark?'The arrow at the top of the screen now points to your marker.':this.g.fingers?'Tap anywhere to set a marker.':'Click anywhere to set a marker, or move it with the arrow keys.'}
  sync(){this.sels.forEach(([s,get])=>s.value=get());this.rngs.forEach(f=>f());this.carText();this.presetText();this.setupText();this.keyText();this.cityText();this.placeTouch();const d=this.g.set.drive;$('goOn').hidden=!d;if(d)$('goOnSub').textContent=`${CARS[d.car].name}, ${d.km.toFixed(1)} km in`;$('total').textContent=this.g.set.km>=1?`${Math.round(this.g.set.km).toLocaleString()} km driven so far`:''}
  /** the car being looked at: in the showroom, the one in the middle */
  get car(){return this.g.garage?this.g.room.id:this.g.set.car}

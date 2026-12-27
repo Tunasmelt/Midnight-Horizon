@@ -109,7 +109,7 @@ class Game{
  }
  /** Middle of the nearest free lane, pointing ahead. */
  recover(){
-  if(this.town.on){this.town.recover();this.trauma=0;this.fade=.55;return}
+  if(this.town.on){if(this.town.out>0)return;this.town.recover();this.trauma=0;this.fade=.55;return}
   const p=this.player,spot=clearSpot(p.lat,p.s,p.len,Array.from({length:ROAD.n},(_,i)=>ROAD.laneX(i)),this.traffic.cars.filter(c=>c.dir>0),clamp(p.v,0,28));
   this.traffic.cars=this.traffic.cars.filter(c=>!spot.move.includes(c));
   const v=clamp(p.v,0,28);p.place(p.s,0,v);p.lat=spot.lat;p.marks.lift();p.contact=0;this.trauma=0;this.camInit=true;this.fade=.55;
@@ -124,7 +124,7 @@ class Game{
  async openGarage(){
   this.room=this.room||new Showroom(this,Object.keys(CARS),()=>PAINTS[this.set.paint]?.[1]);
   if(!this.garage){this.beforeStyle=this.post.style;this.styleSet('modern');this.garage=true}
-  this.fade=1;await this.room.open(this.set.car);if(this.garage)this.room.dressAll();
+  this.player.clean=true;this.player.dent();this.fade=1;await this.room.open(this.set.car);if(this.garage)this.room.dressAll();
  }
  /** The chosen car goes back on the road. One that never loaded leaves the player with the old car. */
  async closeGarage(){
@@ -139,7 +139,7 @@ class Game{
  /** Whatever ends the showroom, the player's car gets its body back. */
  leaveRoom(){
   if(!this.garage)return;
-  const p=this.player,m=p.m;this.garage=false;p.body.add(m.grp);p.chassis.add(m.under);
+  const p=this.player,m=p.m;this.garage=false;p.clean=false;p.dent();p.body.add(m.grp);p.chassis.add(m.under);
   this.styleSet(this.beforeStyle);p.setView(this.vw=='cockpit'?'cockpit':'ext');this.camInit=true;
  }
  // ---------- input ----------
@@ -206,7 +206,7 @@ class Game{
   const was=this.padWas||(this.padWas={}),down=i=>!!pad.buttons[i]?.pressed;
   const press=(i,f)=>{const now=down(i);if(now&&!was[i])f();was[i]=now};
   const driving=this.mode!='menu'&&!this.paused&&!this.over;
-  if(driving){
+  if(driving&&!this.ui.atlasOpen()){
    press(3,()=>this.cycleView());press(5,()=>this.radio('next'));press(4,()=>this.radio('prev'));press(2,()=>this.once.lights());
    press(12,()=>this.once.wipers());press(13,()=>this.once.defog());press(14,()=>this.once.blinkLeft());press(15,()=>this.once.blinkRight());press(8,()=>this.mode=='town'?this.ui.atlas():this.nextPreset());press(10,()=>this.recover());
    // right stick looks around, and pressing it looks back
