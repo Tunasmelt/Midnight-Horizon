@@ -32,7 +32,7 @@ describe('REQ-151 things to do', () => {
   const kinds = new Set, clips = new Set, acts = new Set; let twice = 0, broken = 0, wrong = 0, crossed = 0, stuck = 0, walkedOn = 0;
   const p = crowd('tumble'); let time = 0; const sat = new Set, breakOne = city.props.filter(q => q.kind === 'bench'); for (const q of breakOne.slice(0, breakOne.length / 2)) q.fly = { t: 0, still: true };
   for (let i = 0; i < 30 * 240; i++) {
-    const dt = 1 / 30; time += dt; p.time = time; if (i % 12 === 0) p.fill(450, 250, 100, { clear: 0, far: 100 }); if (i === 3000) p.gawk(450 + half(4) + 4, 250); p.step(dt, []); const seats = new Set;
+    const dt = 1 / 30; time += dt; p.time = time; if (i % 12 === 0) p.fill(450, 250, 100, { clear: 0, far: 100 }); if (i === 3000) p.gawk?.(450 + half(4) + 4, 250); p.step(dt, []); const seats = new Set;
     for (const q of p.list) { clips.add(q.clip); if (q.act) acts.add(q.act.type); if (q.act?.phase === 'at' && q.act.prop) { kinds.add(q.act.prop.kind); sat.add(q); const k = `${q.act.prop.no ?? q.act.prop.x + ',' + q.act.prop.s} ${q.act.seat}`; if (seats.has(k)) twice++; seats.add(k); if (q.act.prop.fly) broken++; } else if (sat.has(q) && !q.act) walkedOn++;
       if (q.cross) { crossed++; if (light(q.cross.i, q.cross.j, q.cross.north, time) !== 'red') wrong++; } else if (!q.dodge && !q.back && onRoad(q) && !q.act) stuck++; }
   }
