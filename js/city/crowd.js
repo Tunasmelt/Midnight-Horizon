@@ -34,7 +34,7 @@ export class Crowd {
         const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iA', a);
         const m = new THREE.InstancedMesh(g, mat, max); m.customDepthMaterial = deep; m.castShadow = cast; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.anim = a; this.group.add(m); return m;
       };
-      return { near: build(p.near, true), far: build(p.far, true), low: p.low };
+      return { near: build(p.near, true), far: build(p.far, true), wee: build(p.far, false), low: p.low };
     }));
   }
   /** x0, s0: where the player is. list: from js/city/people.js. */
@@ -42,12 +42,12 @@ export class Crowd {
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(), n = new Map();
     for (const p of list) {
       const who = this.people[p.look % this.people.length]; if (!who) continue;
-      const d = Math.hypot(p.x - eye.x, -(p.s - s0) - eye.z), m = d < NEAR * (this.reach || 1) ? who.near : who.far, i = n.get(m) || 0; if (i >= this.max) continue; n.set(m, i + 1);
+      const d = Math.hypot(p.x - eye.x, -(p.s - s0) - eye.z), m = d < NEAR * (this.reach || 1) ? who.near : d < 34 ? who.far : who.wee, i = n.get(m) || 0; if (i >= this.max) continue; n.set(m, i + 1);
       const [from, count] = this.clips[p.clip], f = (((p.step % 1) + 1) % 1) * count, a = Math.floor(f);
       M.compose(P.set(p.x, .02 + p.y - who.low * p.tall, -(p.s - s0)), Q.setFromAxisAngle(Y, Math.PI - p.yaw), S.setScalar(p.tall)); m.setMatrixAt(i, M);
       m.anim.setXYZW(i, from + a, from + (a + 1) % count, f - a, p.tint);
     }
-    for (const w of this.people) for (const m of [w.near, w.far]) { m.count = n.get(m) || 0; m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.anim.needsUpdate = true; } }
+    for (const w of this.people) for (const m of [w.near, w.far, w.wee]) { m.count = n.get(m) || 0; m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.anim.needsUpdate = true; } }
   }
-  hide() { for (const w of this.people) w.near.visible = w.far.visible = false; }
+  hide() { for (const w of this.people) w.near.visible = w.far.visible = w.wee.visible = false; }
 }

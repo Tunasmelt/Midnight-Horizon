@@ -10,7 +10,8 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "test": "vitest run",
-    "test:game": "node scripts/check-game.mjs"
+    "test:game": "node scripts/check-game.mjs",
+    "test:screens": "node scripts/check-screens.mjs"
   },
   "devDependencies": {
     "meshoptimizer": "^1.3.0",

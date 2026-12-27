@@ -11,6 +11,7 @@ export const ACTIONS = {
   autodrive: ['Drive by itself', 'Driving', 'KeyT'],
   preset: ['Next driving preset', 'Driving', 'KeyY'],
   view: ['Change view', 'Looking', 'KeyV'],
+  map: ['Map of Downtown', 'Looking', 'KeyM'],
   lookLeft: ['Look left', 'Looking', 'KeyQ'],
   lookRight: ['Look right', 'Looking', 'KeyE'],
   lookBack: ['Look back', 'Looking', 'KeyC'],
@@ -25,7 +26,7 @@ export const ACTIONS = {
   nextTrack: ['Next track', 'Radio', 'KeyN'],
   nextStation: ['Next station', 'Radio', 'Period'],
   prevStation: ['Previous station', 'Radio', 'Comma'],
-  radio: ['Radio on or off', 'Radio', 'KeyM'],
+  radio: ['Radio on or off', 'Radio', 'KeyJ'],
   louder: ['Louder', 'Radio', 'Equal'],
   quieter: ['Quieter', 'Radio', 'Minus'],
   modern: ['Modern', 'Art style', 'Digit1'],
@@ -63,6 +64,13 @@ export function loadKeys(saved) {
   return keys;
 }
 
+/** The keys from before there was a map used M for the radio. Whoever never changed that gets M for the map; a key chosen by hand stays. */
+export function mapKey(saved) {
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved) || saved.map !== undefined || saved.radio !== 'KeyM') return saved;
+  const used = new Set(Object.entries(saved).filter(([k]) => k !== 'radio').map(([, code]) => code));
+  return { ...saved, map: 'KeyM', radio: ['KeyJ', 'KeyG', 'KeyI', 'KeyU', 'Digit0'].find(k => !used.has(k)) };
+}
+
 /** Stick position to steering: nothing inside the dead zone, then a smooth rise to full. Higher curves are gentler near the middle. */
 export function shapeStick(x, dead, curve) {
   const size = Math.min(1, Math.abs(x));
@@ -77,7 +85,7 @@ export const keyName = code => NAMES[code] || code.replace(/^Key|^Digit/, '').re
 export const LAYOUTS = {
   modern: { name: 'Modern', note: 'Everything within reach of W A S D', keys: defaultKeys() },
   classic: { name: 'Classic', note: 'The keys from the first version', keys: { ...defaultKeys(), view: 'KeyC', lookBack: 'KeyX', blinkLeft: 'Comma', blinkRight: 'Period', nextStation: 'KeyR', prevStation: 'KeyT', louder: 'BracketRight', quieter: 'BracketLeft', recover: 'KeyG', autodrive: 'KeyY', preset: 'KeyU' } },
-  left: { name: 'Right hand on the arrows', note: 'Drive with the arrow keys, everything else around them', keys: { ...defaultKeys(), go: 'ArrowUp', brake: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', hand: 'ShiftRight', horn: 'Enter', recover: 'Backspace', view: 'Slash', lookLeft: 'Semicolon', lookRight: 'Quote', lookBack: 'KeyL', lights: 'KeyJ', blinkLeft: 'BracketLeft', blinkRight: 'BracketRight', autodrive: 'KeyU', preset: 'KeyI' } },
+  left: { name: 'Right hand on the arrows', note: 'Drive with the arrow keys, everything else around them', keys: { ...defaultKeys(), go: 'ArrowUp', brake: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', hand: 'ShiftRight', horn: 'Enter', recover: 'Backspace', view: 'Slash', lookLeft: 'Semicolon', lookRight: 'Quote', lookBack: 'KeyL', lights: 'KeyJ', blinkLeft: 'BracketLeft', blinkRight: 'BracketRight', autodrive: 'KeyU', preset: 'KeyI', radio: 'KeyG' } },
 };
 /** The layout these keys match, or null when the player has made their own. */
 export const layoutOf = keys => Object.keys(LAYOUTS).find(id => Object.keys(ACTIONS).every(a => LAYOUTS[id].keys[a] === keys[a])) || null;

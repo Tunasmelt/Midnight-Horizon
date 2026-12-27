@@ -1,4 +1,6 @@
 // Rooms in the game: the room screen, starting events together, and the friends' names over their cars.
+import { gateHolds, finishFault } from './judge.js';
+import { BLOCK } from '../city/map.js';
 import * as THREE from 'three';
 import { Room, cleanCode } from './room.js';
 import { peer } from './peer.js';
@@ -39,18 +41,29 @@ export class Party {
     else if (type === 'left') { T.friends.delete(d.id); if (T.room && T.race) { T.race.drop(d.id); if (T.done) T.table(); } ui.toast(`${d.name} left`, 2.5); }
     else if (type === 'start') { this.begin(d); return; }
     else if (type === 'people') { if (T.room && T.on && T.race && g.mode === 'town') T.meet(); }
-    else if (type === 'order') { if (T.room && T.on && T.race) T.meet(); }
+    else if (type === 'order') { if (T.room && T.on && T.race) { T.meet(); if (this.room.host) setTimeout(() => T.room && T.on && T.brief(), 2500); } }
     else if (type === 'waiting') this.note = 'They are racing. You are in the next one.';
     else if (type === 'go') { if (T.room) { T.room.going = true; T.room.since ??= performance.now(); if (T.on && T.race && g.mode === 'town') ui.toast(`${T.race.course ? T.race.course.name + '. ' : ''}${EVENTS[T.event].room}`, 6); } }
-    else if (type === 'gate') T.race?.tell(d.from, d);
-    else if (type === 'finish') { const place = T.room && T.race?.end(d.from, d.at); if (place) T.friendIn(d.from, place); }
+    else if (type === 'wire') { if (T.room && T.on && T.city) T.wire(d.from, d.m); return; }
+    else if (type === 'hit') { if (T.room && T.on) T.struck(d.from, d); return; }
+    else if (type === 'broke') { if (T.room && T.on && T.city) T.broke(d.list); return; }
+    else if (type === 'gold') { if (T.room && T.on && T.race?.gold) for (const e of T.race.hear({ ...d, by: d.by === this.room.id ? 'me' : d.by })) T.news(e); return; }
+    else if (type === 'gate') { if (gateHolds(T.race, this.judge(d.from), d.from, d, performance.now())) T.race?.tell(d.from, d); else this.foul(d.from, 'left out a gate'); }
+    else if (type === 'finish') {
+      const R = T.race, why = R && finishFault(R, this.judge(d.from), d.from, d.at, performance.now(), R.course && { x: R.course.start[0] * BLOCK, s: R.course.start[1] * BLOCK }); if (why) { this.foul(d.from, why); return; }
+      const place = T.room && R?.end(d.from, d.at); if (place) T.friendIn(d.from, place);
+    }
     this.text();
   }
-  start(event, course) { if (this.room?.host) this.room.start(event, course); }
+  judge(id) { return this.room?.friends.get(id)?.judge; }
+  /** A friend's own game says something that this one did not see happen. It does not count here, and the player is told once per race. */
+  foul(id, why) { const f = this.room?.friends.get(id), run = this.room?.run?.run; if (!f || f.warned === run) return; f.warned = run; this.g.ui.toast(`${f.name} ${why}`, 4, 'That does not count here'); }
+  /** Pressing twice starts one race, not two. */
+  start(event, course) { const t = performance.now(); if (!this.room?.host || t - (this.begun ?? -1e9) < 1200) return; this.begun = t; this.room.start(event, course); }
   async begin({ event, course, order }) {
     const g = this.g, room = this.room; this.note = '';
-    const hold = { going: false, now: () => performance.now(), slot: () => room.slot(), place: id => room.run.order.indexOf(id), send: m => room.send(m), move: o => room.move(o), others: () => room.run ? room.run.order.filter(i => i !== room.id).map(i => room.friends.get(i)).filter(Boolean) : [] };
-    Object.defineProperty(hold, 'host', { get: () => room.host }); Object.defineProperty(hold, 'boss', { get: () => room.people[0]?.name || 'the host' });
+    const hold = { going: false, now: () => performance.now(), slot: () => room.slot(), place: id => room.run.order.indexOf(id), run: () => room.run?.run || 0, id: room.id, linked: id => room.linked(id), whisper: (id, m) => room.whisper(id, m), send: (m, once) => room.send(m, once), move: o => room.move(o), others: () => room.run ? room.run.order.filter(i => i !== room.id).map(i => room.friends.get(i)).filter(Boolean) : [] };
+    Object.defineProperty(hold, 'lead', { get: () => room.people[0]?.id }); Object.defineProperty(hold, 'host', { get: () => room.host }); Object.defineProperty(hold, 'boss', { get: () => room.people[0]?.name || 'the host' });
     if (g.garage) { try { await g.closeGarage(); } catch { g.ui.toast('That car did not load, so you keep the old one.', 4); } this.wear(); } if (this.room !== room) return;
     g.town.room = hold; const ok = await g.beginTown(event, course); if (this.room !== room || g.town.room !== hold) return; if (!ok) { this.quit(); return; }
     if (order.length > 1 && event !== 'cruise') g.ui.toast('Waiting for everyone', 12); room.ready();
@@ -75,11 +88,11 @@ export class Party {
   frame() {
     const g = this.g, T = g.town; if (!T.room || !T.on || g.mode !== 'town' || g.set.hud === 'off' || g.over) { if (this.tags.size) this.label([]); return; }
     const p = g.player, c = g.cam; c.updateMatrixWorld(); const W = g.cv.clientWidth, H = g.cv.clientHeight, list = [];
-    for (const f of T.near) { const d = Math.hypot(f.x - p.lat, f.s - p.s); if (d > 260) continue; this.v.set(f.x, f.y + 2.3 + d * .012, -(f.s - p.s)).project(c); if (this.v.z > 1 || Math.abs(this.v.x) > 1.05 || Math.abs(this.v.y) > 1.05) continue; list.push({ id: f.id, name: f.name, x: (this.v.x + 1) / 2 * W, y: (1 - this.v.y) / 2 * H, o: d < 180 ? 1 : (260 - d) / 80 }); }
+    for (const f of T.near) { const d = Math.hypot(f.x - p.lat, f.s - p.s); if (d > 260) continue; this.v.set(f.x, f.y + 2.3 + d * .012, -(f.s - p.s)).project(c); if (this.v.z > 1 || Math.abs(this.v.x) > 1.05 || Math.abs(this.v.y) > 1.05) continue; list.push({ id: f.id, name: f.name, side: T.race.sides?.get(f.id), x: (this.v.x + 1) / 2 * W, y: (1 - this.v.y) / 2 * H, o: d < 180 ? 1 : (260 - d) / 80 }); }
     this.label(list);
   }
   label(list) {
     const keep = new Set(list.map(l => l.id)); for (const [id, e] of this.tags) if (!keep.has(id)) { e.remove(); this.tags.delete(id); }
-    for (const l of list) { let e = this.tags.get(l.id); if (!e) { e = el('span'); $('tags').append(e); this.tags.set(l.id, e); } if (e.textContent !== l.name) e.textContent = l.name; e.style.transform = `translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px) translate(-50%,-100%)`; e.style.opacity = l.o.toFixed(2); }
+    for (const l of list) { let e = this.tags.get(l.id); if (!e) { e = el('span'); $('tags').append(e); this.tags.set(l.id, e); } if (e.textContent !== l.name) e.textContent = l.name; e.dataset.side = l.side || ''; e.style.transform = `translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px) translate(-50%,-100%)`; e.style.opacity = l.o.toFixed(2); }
   }
 }
