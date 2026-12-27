@@ -10,7 +10,7 @@ The owner asked for a mode with a whole city, played like Midtown Madness: drive
 | REQ-060 | Every car drives freely in it, and walls, jumps and water behave | COMP-20 |
 | REQ-061 | Traffic lives in the streets | COMP-20 |
 | REQ-062 | Pedestrians always get away | COMP-20 |
-| REQ-063 | Four events: Cruise, Blitz, Checkpoint and Circuit | COMP-20 |
+| REQ-063 | Events: Cruise, Blitz, Checkpoint and Circuit | COMP-20 |
 | REQ-064 | It looks, plays and reads well on a computer and a phone | COMP-21 |
 
 ## Acceptance
@@ -30,11 +30,11 @@ The owner asked for a mode with a whole city, played like Midtown Madness: drive
 - REQ-064.a: Streets, people, gates and the map are clear in pictures from a computer and a phone. [review]
 
 ## Edge cases
-- EC-1: Asking for a course number that does not exist gives one that does.
+- EC-1: Asking for a course number that does not exist gives one that does, and there are five events with Cops and Robbers (FEAT-023).
 - EC-2: A pedestrian against a wall still gets away.
 
 ## Issues
-- none
+- ISS-001: The list of events is locked at four, so Cops and Robbers, which the owner asked for, cannot be chosen.
 
 ## Paths
 - js/city/map.js

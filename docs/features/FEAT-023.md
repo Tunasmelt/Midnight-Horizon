@@ -1,7 +1,7 @@
 # FEAT-023 — Cops and Robbers
 
 ## Intent
-The fifth way to play Downtown, as in Midtown Madness: two sides fight over one load of gold. The owner asked for it on 2026-12-27. It works alone, with the game driving the other five cars, and in a room. It waits on its own branch: a locked test of FEAT-018 counts exactly four events, and only the owner may unlock it.
+The fifth way to play Downtown, as in Midtown Madness: two sides fight over one load of gold. The owner asked for it on 2026-12-27. It works alone, with the game driving the other five cars, and in a room. On 2026-12-27 the owner said yes to opening the locked test that counted four events.
 
 ## REQs
 | ID | Requirement | COMP |
@@ -16,7 +16,7 @@ The fifth way to play Downtown, as in Midtown Madness: two sides fight over one 
 - REQ-081.c: Robbers score at the hideout and cops at the bank. The first side with three wins, and after seven minutes the side that is ahead.
 - REQ-082.a: Left to the game, matches on every course end, and gold gets home.
 - REQ-083.a: The host decides about the gold, every friend has the same gold and score, and the next host carries on when the first one leaves.
-- REQ-083.b: Sides are even in size and change over with every start.
+- REQ-083.b: Sides are even in size and change over with every start, and friends' games believe the event when the host starts it.
 
 ## Edge cases
 - EC-1: Gold that is lost over water or beside a house lies in the nearest street.

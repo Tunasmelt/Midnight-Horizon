@@ -134,7 +134,7 @@ describe('REQ-063 events', () => {
 describe('edge cases', () => {
   it('EC-1 course numbers wrap round', () => {
     for (const kind of ['blitz', 'checkpoint', 'circuit']) for (const n of [-1, 4, 99]) expect(new Race(kind, n).course?.gates.length ?? 0).toBeGreaterThan(2);
-    expect(new Race('nonsense').kind).toBe('cruise'); expect(Object.keys(EVENTS)).toHaveLength(4);
+    expect(new Race('nonsense').kind).toBe('cruise'); expect(Object.keys(EVENTS)).toHaveLength(5); for (const n of [-1, 4, 99]) expect(new Race('robbers', n).course.gates).toHaveLength(2);
   });
   it('EC-2 against a wall', () => {
     const p = new People(city); for (let k = 0; k < 12; k++) p.fill(450, 250, 40, { clear: 0, far: 90 }); let hits = 0; expect(p.list.length).toBeGreaterThan(10);

@@ -27,7 +27,6 @@ Let other people play from a link, on a computer or a phone.
 
 ## Paths
 - scripts/build.mjs (planned)
-- assets/fonts/ (planned)
 - package.json
 - index.html
 - style.css
@@ -36,4 +35,4 @@ Let other people play from a link, on a computer or a phone.
 - tests/acceptance/feat-004-build.test.js (planned)
 
 ## Open questions
-- GitHub Pages or Vercel? The build works for both, so the choice can wait until the address is needed.
+- none
