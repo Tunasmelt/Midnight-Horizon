@@ -39,7 +39,9 @@ const LADDER = [
 // The big or rare ones a phone does without.
 const SPARED = ['t_bus', 't_hauler', 't_luxe', 't_modern', 't_wagon'];
 /** Which traffic cars to load. */
-export const trafficFor = (ids, phone) => (phone ? ids.filter(id => !SPARED.includes(id)) : [...ids]);
+/** Traffic cars that come after the game has started: on a computer one by one, on a phone only when a friend drives one. */
+export const LATER = ['t_van', 't_trail', 't_drover', 't_bantam', 't_touring', 't_muscle', 't_rally', 't_medic', 't_rod', 't_astral', 't_concept'];
+export const trafficFor = (ids, phone) => (phone ? ids.filter(id => !SPARED.includes(id) && !LATER.includes(id)) : [...ids]);
 
 const LONG = 500;
 const NOTICE = 0.8;

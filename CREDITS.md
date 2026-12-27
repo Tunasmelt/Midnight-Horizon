@@ -17,6 +17,14 @@ Models under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: 
 - Generic Town Bus, by own.guest: https://sketchfab.com/3d-models/14fe03d792914d51b6c6250b393c44fd
 - 80s Generic police car - Low poly model, by DanielZhabotinsky: https://sketchfab.com/3d-models/61766c1e6e1e4b2b803c174f33433a74
 - 80 American Sedan - Low poly model, by DanielZhabotinsky: https://sketchfab.com/3d-models/892b2684fb37442299bfad9222cf331c
+- British Compact '67 - Low poly model, by DanielZhabotinsky: https://sketchfab.com/3d-models/1269720ec7b84c899eac77c1d325141e
+- Old Chevy van - Low poly model, by DanielZhabotinsky: https://sketchfab.com/3d-models/09d718c9cf72401b8534d265a06a803f
+- Lightbody Pickup '85 - Low poly model, by DanielZhabotinsky: https://sketchfab.com/3d-models/67beae18c3d24be68f9c8f0ec382d8e3
+- Old Ambulance van - Low Poly model, by DanielZhabotinsky: https://sketchfab.com/3d-models/2856dd3c61f940909dced9a5c0379484
+- '33 Hot rod - Low poly model, by DanielZhabotinsky: https://sketchfab.com/3d-models/c880d700b7ec445ea9718e1b73f97e3e
+- Prototipo Speciale '95 - Low poly model, by DanielZhabotinsky: https://sketchfab.com/3d-models/3ab977050c334c13b6abb5de078b4957
+- Italian Group A '89 Hot Hatch - Low poly model, by DanielZhabotinsky: https://sketchfab.com/3d-models/97b15b067111443ebe05840137b49c65
+- Jeep CJ6 Extended - Low poly model, by DanielZhabotinsky: https://sketchfab.com/3d-models/22732575b0644cc9b65cf21857288189
 - Date Palm, by evolveduk: https://sketchfab.com/3d-models/11acf710e6c149daa8d6fb8cdc5d087f
 - Cactus 2 (saguaro), by evolveduk: https://sketchfab.com/3d-models/e7ba6d448e2c44ce89c716fa71cbb716
 - Cactus (saguaro), by evolveduk: https://sketchfab.com/3d-models/d98fcb4869c6413f943fb127d60edb6e

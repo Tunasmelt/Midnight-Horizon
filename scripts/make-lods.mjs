@@ -1,8 +1,9 @@
-// Makes the lighter versions of the traffic cars that are drawn further away: assets/lod.json.
+// Makes the lighter versions of the traffic cars that are drawn further away: assets/lod.json, and assets/lod-more.json for the cars that load later.
 // Each version reuses the car's own points and only lists fewer triangles, so it adds little to the download.
 // Run again after changing a traffic model: node scripts/make-lods.mjs
 import fs from 'node:fs';
 import { MeshoptSimplifier } from 'meshoptimizer';
+import { LATER } from '../js/quality.js';
 
 const dir = new URL('../assets/', import.meta.url);
 const SHARE = { middle: 0.3, far: 0.09 };
@@ -21,9 +22,11 @@ function readModel(file) {
 }
 
 await MeshoptSimplifier.ready;
+const later = {};
+for (const [out, want] of [['lod-more.json', id => LATER.includes(id)], ['lod.json', id => !LATER.includes(id)]]) {
 const table = {}, lists = [];
 let at = 0;
-for (const file of fs.readdirSync(dir).filter(f => /^t_\w+\.glb$/.test(f)).sort()) {
+for (const file of fs.readdirSync(dir).filter(f => /^t_\w+\.glb$/.test(f) && want(f.slice(0, -4))).sort()) {
   const model = readModel(file), body = model.find(p => !p.glass), glass = model.filter(p => p.glass).reduce((n, p) => n + p.index.length / 3, 0);
   const points = Float32Array.from(body.at.out), n = body.at.count;
   // Paint, lamps and picture position matter too, or a door ends up painted like a tyre.
@@ -47,10 +50,13 @@ for (const file of fs.readdirSync(dir).filter(f => /^t_\w+\.glb$/.test(f)).sort(
   }
   table[file.slice(0, -4)] = row;
 }
+// The first list also counts the later cars, so one file tells how light every car gets.
+if (out === 'lod.json') Object.assign(table, later); else for (const [id, { full, middle, far }] of Object.entries(table)) later[id] = { full, middle, far };
 const all = new Uint16Array(at);
 let k = 0;
 for (const list of lists) for (const i of list) { if (i > 65535) throw new Error('too many points for a 16-bit list'); all[k++] = i; }
 // Kept as text inside the table: some hosts won't serve a .bin file.
 table.lists = Buffer.from(all.buffer).toString('base64');
-fs.writeFileSync(new URL('lod.json', dir), `${JSON.stringify(table, null, 1)}\n`);
-console.log(`triangle lists ${(table.lists.length / 1024).toFixed(0)} KB`);
+fs.writeFileSync(new URL(out, dir), `${JSON.stringify(table, null, 1)}\n`);
+console.log(`${out}: triangle lists ${(table.lists.length / 1024).toFixed(0)} KB`);
+}

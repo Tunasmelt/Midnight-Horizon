@@ -1,7 +1,7 @@
 // Midnight Express: the game loop, modes, cameras and input. Test hooks live on window.game.
 import * as THREE from 'three';import {G,ROAD,clamp,lerp,damp,sstep,mod,rng,setOrigin,pathX,pathY,slopeX,slopeY,curvature,prog} from './core.js';
-import {cleanSetup,clearSpot} from './drive.js';import {PRESETS,cleanPreset} from './presets.js';import {Showroom} from './showroom.js';import {Stepper,EvenClock,follow} from './motion.js';import {GRAPHICS,Governor,Pacer,cleanMode} from './quality.js';import {startAt} from './menu.js';import {smear,effects,cake,movers} from './optics.js';import {touchChoice} from './touch.js';import {actionFor,loadKeys,mapKey,shapeStick,layoutOf,loadDrive,LAYOUTS,ACTIONS} from './controls.js';
-import {World,Route,BIOMES,biomeIndex,TUN} from './world.js';import {Sky,WEATHER,HOURS,SKIES} from './sky.js';import {Traffic,TYPES} from './traffic.js';import {Player,CARS,PAINTS} from './car.js';import {Post,STYLES} from './post.js';import {Audio,STATIONS,loadStations} from './audio.js';import {UI} from './ui.js';import {Harm} from './harm.js';import {Debug} from './debug.js';import {Town,DOWNTOWN,EVENTS,CHOICES} from './city/town.js';import {Party} from './net/party.js';
+import {cleanSetup,clearSpot} from './drive.js';import {PRESETS,cleanPreset} from './presets.js';import {Showroom} from './showroom.js';import {Stepper,EvenClock,follow} from './motion.js';import {GRAPHICS,Governor,Pacer,cleanMode,LATER} from './quality.js';import {startAt} from './menu.js';import {smear,effects,cake,movers} from './optics.js';import {touchChoice} from './touch.js';import {actionFor,loadKeys,mapKey,shapeStick,layoutOf,loadDrive,LAYOUTS,ACTIONS} from './controls.js';
+import {World,Route,BIOMES,biomeIndex,TUN} from './world.js';import {Sky,WEATHER,HOURS,SKIES} from './sky.js';import {Traffic,TYPES} from './traffic.js';import {Player,CARS,PAINTS} from './car.js';import {Post,STYLES} from './post.js';import {Audio,STATIONS,loadStations} from './audio.js';import {UI} from './ui.js';import {Harm} from './harm.js';import {cleanDeeds,count,isOpen} from './deeds.js';import {Debug} from './debug.js';import {Town,DOWNTOWN,EVENTS,CHOICES} from './city/town.js';import {Party} from './net/party.js';
 const $=id=>document.getElementById(id);
 export const MODES={
  journey:{name:'Journey',line:'Cross six places from behind the wheel. No clock, no score.',view:'cockpit',style:'soft',seq:[0,1,3,5,4,2],len:5200},
@@ -22,14 +22,16 @@ class Game{
   prog.cb=p=>this.ui.progress(p);await loadStations();this.audio.find(this.set.station);await this.world.load();await this.sky.load();await Promise.all([this.traffic.load(this.phone),this.player.use(CARS[this.set.car]?this.set.car:'sedan',PAINTS[this.set.paint]?.[1])]);
   this.useLevel();this.world.build();this.sky.onEnv=(t,m)=>{this.player.scene.environment=t;this.player.scene.environmentIntensity=m};
   this.mrt=new THREE.WebGLRenderTarget(512,150,{type:THREE.HalfFloatType});this.player.mirM.map=this.mrt.texture;this.player.mirM.needsUpdate=true;this.player.t0=1;
-  this.party=new Party(this);this.bind();addEventListener('resize',()=>{this.resize();this.ui.placeTouch()});addEventListener('pointerdown',e=>{if(e.pointerType=='touch'&&!this.fingers){this.fingers=true;this.ui.placeTouch()}});this.toMenu();this.resize();if(!this.manual)await this.warmUp();this.last=performance.now();prog.cb=null;this.ui.ready();if(this.party.asked)this.party.show();if(!this.manual)requestAnimationFrame(t=>this.loop(t))}
+  this.party=new Party(this);this.bind();addEventListener('resize',()=>{this.resize();this.ui.placeTouch()});addEventListener('pointerdown',e=>{if(e.pointerType=='touch'&&!this.fingers){this.fingers=true;this.ui.placeTouch()}});this.toMenu();this.resize();if(!this.manual)await this.warmUp();this.last=performance.now();prog.cb=null;this.ui.ready();if(!this.manual&&!this.phone)this.moreCars();if(this.party.asked)this.party.show();if(!this.manual)requestAnimationFrame(t=>this.loop(t))}
+ /** The rest of the traffic comes in one by one while the player is already driving. */
+ async moreCars(){for(const id of LATER){await new Promise(r=>setTimeout(r,1500));await this.traffic.more(id)}}
  /** Saved settings can be old or damaged, so everything the driving depends on is checked. */
  checkSettings(){
   const S=this.set,number=(k,lo,hi,own)=>{S[k]=Number.isFinite(S[k])?clamp(S[k],lo,hi):own};
   number('steerHelp',0,1,1);number('curveHelp',0,1,.85);number('dead',0,.4,.12);number('stick',1,3,1.6);number('rumble',0,1,.6);number('hudSize',.7,1.5,1);
   if(!['full','minimal','off'].includes(S.hud))S.hud='full';
   if(S.unit!='mph')S.unit='kmh';
-  if(!CARS[S.car])S.car='sedan';
+  S.deeds=cleanDeeds(S.deeds);if(!CARS[S.car]||!isOpen(S.car,S.deeds,S.cars=='all'))S.car='sedan';
   if(!PAINTS[S.paint])S.paint=0;
   S.quality=cleanMode(S.quality);
   if(![0,30,60].includes(S.fps))S.fps=0;
@@ -94,9 +96,11 @@ class Game{
  }
  /** Round the presets, and the player's own mix if there is one. */
  nextPreset(){const S=this.set,ids=[...Object.keys(PRESETS),...(S.mine||S.preset=='own'?['own']:[])],id=ids[(ids.indexOf(S.preset)+1)%ids.length];this.usePreset(id);this.ui.toast(PRESETS[id]?.name||'Your own mix',2.4,PRESETS[id]?.note||'')}
+ /** Something worth a car was done. */
+ earn(what,n){const S=this.set;for(const id of count(S.deeds,what,n)){if(S.cars!='all')this.ui.toast(`${CARS[id].name} is yours`,4,'It waits in the showroom')}clearTimeout(this.saveT);this.saveT=setTimeout(()=>this.save(),2000)}
  keepDrive(){
   const p=this.player;if(this.mode!='journey'&&this.mode!='trance'||!p.m||this.manual&&!this.keepTest)return;
-  this.set.km+=Math.max(0,(p.odo-(this.counted||0))/1000);this.counted=p.odo;
+  const far=Math.max(0,(p.odo-(this.counted||0))/1000);this.set.km+=far;this.counted=p.odo;this.earn('km',far);
   this.set.drive={mode:this.mode,car:this.set.car,s:Math.max(0,p.s),lane:clamp(Math.round((p.lat-ROAD.laneX(0))/ROAD.lane),0,ROAD.n-1),km:p.odo/1000};this.save();
  }
  async resumeDrive(){
@@ -129,7 +133,7 @@ class Game{
  /** The chosen car goes back on the road. One that never loaded leaves the player with the old car. */
  async closeGarage(){
   if(!this.garage)return;
-  const id=this.room.cars.has(this.room.id)?this.room.id:this.player.id;
+  const id=this.room.cars.has(this.room.id)&&isOpen(this.room.id,this.set.deeds,this.set.cars=='all')?this.room.id:this.player.id;
   this.carAsked=(this.carAsked||0)+1;
   try{await this.player.use(id,PAINTS[this.set.paint]?.[1]);this.set.car=id}finally{this.leaveRoom()}
   this.fade=.8;this.save();

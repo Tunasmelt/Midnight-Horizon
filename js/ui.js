@@ -1,5 +1,5 @@
 // Menus, HUD, the pull-up console and settings. Plain DOM over the canvas.
-import {GRAPHICS} from './quality.js';import {ROAD,clamp} from './core.js';import {BIOMES} from './world.js';import {HOURS,WEATHER} from './sky.js';import {CARS,PAINTS} from './car.js';import {STYLES} from './post.js';import {MODES} from './main.js';import {presetSetup} from './presets.js';import {setupFor,SETUP,DRIVE,newDrive,stepDrive} from './drive.js';import {ACTIONS,LAYOUTS,layoutOf,bindKey,defaultKeys,keyName,dragSteer} from './controls.js';import {PRESETS} from './presets.js';import {LOOKS} from './showroom.js';import {hudReading,distanceText} from './hud.js';import {stops,Rest} from './menu.js';import {layout,pressed} from './touch.js';import {EVENTS,CHOICES} from './city/race.js';
+import {GRAPHICS} from './quality.js';import {ROAD,clamp} from './core.js';import {BIOMES} from './world.js';import {HOURS,WEATHER} from './sky.js';import {CARS,PAINTS} from './car.js';import {toDo,isOpen} from './deeds.js';import {STYLES} from './post.js';import {MODES} from './main.js';import {presetSetup} from './presets.js';import {setupFor,SETUP,DRIVE,newDrive,stepDrive} from './drive.js';import {ACTIONS,LAYOUTS,layoutOf,bindKey,defaultKeys,keyName,dragSteer} from './controls.js';import {PRESETS} from './presets.js';import {LOOKS} from './showroom.js';import {hudReading,distanceText} from './hud.js';import {stops,Rest} from './menu.js';import {layout,pressed} from './touch.js';import {EVENTS,CHOICES} from './city/race.js';
 const $=id=>document.getElementById(id),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.textContent=h;return e};
 export class UI{
  constructor(g){this.g=g;this.tw=0;this.pl=0;this.build()}
@@ -40,7 +40,7 @@ export class UI{
   s.addEventListener('pointerdown',e=>{e.preventDefault();const p=at(e);if(p){g.town.aim(p);this.sheetText()}});
   $('sheetClose').onclick=()=>this.atlas(false);$('sheetClear').onclick=()=>{g.town.aim(null);this.sheetText()};$('sheetGo').onclick=()=>{if(g.town.jump()){this.atlas(false);g.fade=.8}};$('pMap').onclick=()=>{g.pause(false);this.atlas(true)};
  }
- cityText(){for(const b of document.querySelectorAll('[data-turn]')){const C=CHOICES[b.dataset.turn];b.textContent=`${C.name}: ${C.list[this.g.set[b.dataset.turn]]}`}for(const b of document.querySelectorAll('[data-pick]')){const [k,v]=b.dataset.pick.split(' ');b.setAttribute('aria-pressed',this.g.set[k]==v)}}
+ cityText(){if(this.g.set.deeds)this.carText();for(const b of document.querySelectorAll('[data-turn]')){const C=CHOICES[b.dataset.turn];b.textContent=`${C.name}: ${C.list[this.g.set[b.dataset.turn]]}`}for(const b of document.querySelectorAll('[data-pick]')){const [k,v]=b.dataset.pick.split(' ');b.setAttribute('aria-pressed',this.g.set[k]==v)}}
  atlasOpen(){return !$('atlas').hidden}
  /** Alone, the city waits while you read the map. In a room it does not. */
  atlas(on=!this.atlasOpen()){
@@ -52,7 +52,7 @@ export class UI{
  sync(){this.sels.forEach(([s,get])=>s.value=get());this.rngs.forEach(f=>f());this.carText();this.presetText();this.setupText();this.keyText();this.cityText();this.placeTouch();const d=this.g.set.drive;$('goOn').hidden=!d;if(d)$('goOnSub').textContent=`${CARS[d.car].name}, ${d.km.toFixed(1)} km in`;$('total').textContent=this.g.set.km>=1?`${Math.round(this.g.set.km).toLocaleString()} km driven so far`:''}
  /** the car being looked at: in the showroom, the one in the middle */
  get car(){return this.g.garage?this.g.room.id:this.g.set.car}
- carText(){const g=this.g,C=CARS[this.car]||CARS.sedan;$('cName').textContent=C.name;$('cKind').textContent=C.kind;$('ride').textContent=CARS[g.set.car].name;for(const b of $('cars').children)b.setAttribute('aria-pressed',b.dataset.car==this.car);$('cFacts').textContent=this.facts(this.car);const b=(id,v)=>$(id).style.width=clamp(v*100,6,100)+'%';const S=presetSetup(setupFor(this.car,g.set.setups),g.set.preset);b('b1',S.top/80);b('b2',Math.sqrt(S.power/250));b('b3',(S.grip-.6)/.7);b('b4',(S.brakes-5)/8);[...$('paints').children].forEach((x,i)=>x.setAttribute('aria-pressed',i==g.set.paint))}
+ carText(){const g=this.g,C=CARS[this.car]||CARS.sedan;$('cName').textContent=C.name;const need=toDo(this.car,g.set.deeds,g.set.cars=='all');$('cKind').textContent=need||C.kind;$('garage').classList.toggle('shut',!!need);$('gGo').disabled=!!need;for(const b of $('cars').children)b.classList.toggle('shut',!isOpen(b.dataset.car,g.set.deeds,g.set.cars=='all'));$('ride').textContent=CARS[g.set.car].name;for(const b of $('cars').children)b.setAttribute('aria-pressed',b.dataset.car==this.car);$('cFacts').textContent=this.facts(this.car);const b=(id,v)=>$(id).style.width=clamp(v*100,6,100)+'%';const S=presetSetup(setupFor(this.car,g.set.setups),g.set.preset);b('b1',S.top/80);b('b2',Math.sqrt(S.power/250));b('b3',(S.grip-.6)/.7);b('b4',(S.brakes-5)/8);[...$('paints').children].forEach((x,i)=>x.setAttribute('aria-pressed',i==g.set.paint))}
  // ---------- touch ----------
  /** Fingers on the arrows and pedals are followed as they slide; the buttons along the top are pressed one by one. */
  buildTouch(){
@@ -204,7 +204,7 @@ export class UI{
  }
  /** Walks to the next car in the showroom, or swaps the car from the setup tab. */
  async stepCar(d){
-  const g=this.g,ids=Object.keys(CARS);
+  const g=this.g,ids=Object.keys(CARS).filter(id=>g.garage||isOpen(id,g.set.deeds,g.set.cars=='all'));
   if(g.garage){g.room.step(d);this.newCar();return}
   if(this.busy)return;this.busy=true;
   try{await g.car(ids[(ids.indexOf(g.set.car)+d+ids.length)%ids.length])}catch{this.toast('That car did not load. Try again.')}finally{this.busy=false}
