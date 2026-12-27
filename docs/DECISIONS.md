@@ -152,3 +152,15 @@ Append-only. Supersede, never edit.
 - Decision: a blow bends the player's car as before but takes only part of it from its life: 30 % for another car, a quarter for a blast, a fifth for a lamp. Walls count in full from 70 km/h, which REQ-071.a fixes. No blow takes more than 34.5 %. After six seconds of quiet, life comes back. Traffic cars take 60 % more from the player.
 - Alternatives: a tougher car on every count, which would hardly dent; no wrecks for the player, which the owner asked for earlier.
 - Consequences: `ownBlow` is the only way the player's car takes damage.
+
+## ADR-026 — Players judge each other, and only on strong evidence
+- Context: on 2026-12-27 the owner asked for anti-cheat. Rooms have no server that drives the race (ADR-017), so each player's game reports its own gates and finish.
+- Decision: every game keeps nine seconds of where it saw each friend. A gate or a finish that this rules out does not count there, and the player is told once. When the connection was too poor to say, it counts. The debug menu stays shut in a room.
+- Alternatives: a server that runs the race, which costs money for as long as anyone drives; locking down the page, which a browser does not allow.
+- Consequences: someone who changes their own game can still fool themselves, and a clever one can drive a bit better than their car. Earned cars stay on the device and are taken on trust, because they give nobody else anything.
+
+## ADR-027 — The page says what it may run
+- Context: SEC-06 was open, and the game now plays music from other sites.
+- Decision: `vercel.json` sends a Content-Security-Policy: scripts only from the game itself, the two small ones inside the page named by their print; frames only from YouTube's player; sound and lists of songs from any https address, because the player chooses it. `sw.js` hands the same rules out with the page it keeps. A seat in a room carries a seal when `ROOM_SECRET` is set, so nobody can make up being first.
+- Alternatives: a list of music sites, which would break internet radio.
+- Consequences: after changing a script inside `index.html`, run `node scripts/make-rules.mjs`; a test says so when it was forgotten.
