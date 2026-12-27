@@ -1,431 +1,47 @@
-{
- "stations": [
-  {
-   "id": "lowlight",
-   "freq": "88.1",
-   "name": "Lowlight",
-   "tag": "Dusty beats",
-   "tracks": [
-    {
-     "file": "lowlight",
-     "title": "Rain on the Bonnet"
-    },
-    {
-     "file": "lowlight-2",
-     "title": "lostTrack",
-     "by": "airtone",
-     "page": "https://ccmixter.org/files/airtone/64772",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "lowlight-3",
-     "title": "Silence Await",
-     "by": "cdk",
-     "page": "https://ccmixter.org/files/cdk/17432",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "lowlight-4",
-     "title": "peaceOut",
-     "by": "airtone",
-     "page": "https://ccmixter.org/files/airtone/43014",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "lowlight-5",
-     "title": "Reflections in the Rain",
-     "by": "Mana Junkie",
-     "page": "https://ccmixter.org/files/mana_junkie/34419",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    }
-   ]
-  },
-  {
-   "id": "velvet",
-   "freq": "90.7",
-   "name": "Velvet",
-   "tag": "R&B after hours",
-   "tracks": [
-    {
-     "file": "velvet-1",
-     "title": "The Long Way Home"
-    },
-    {
-     "file": "velvet-2",
-     "title": "Tell Somebody",
-     "by": "Zep Hurme ft. Admiral Bob",
-     "page": "https://ccmixter.org/files/zep_hurme/39918",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "velvet-3",
-     "title": "Soul Searching",
-     "by": "Jeris ft. Radioontheshelf",
-     "page": "https://ccmixter.org/files/VJ_Memes/62203",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "velvet-4",
-     "title": "Rooted In Peace",
-     "by": "Admiral Bob ft. Snowflake",
-     "page": "https://ccmixter.org/files/admiralbob77/33646",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "velvet-5",
-     "title": "Won't You Stop",
-     "by": "ScOmBer",
-     "page": "https://ccmixter.org/files/scomber/19320",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    }
-   ]
-  },
-  {
-   "id": "ridge",
-   "freq": "92.1",
-   "name": "Ridge",
-   "tag": "Guitars, up loud",
-   "tracks": [
-    {
-     "file": "ridge-1",
-     "title": "Two Guitars",
-     "by": "Admiral Bob",
-     "page": "https://ccmixter.org/files/admiralbob77/35879",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "ridge-2",
-     "title": "Dollheads",
-     "by": "Ivan Chew",
-     "page": "https://ccmixter.org/files/ramblinglibrarian/25202",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "ridge-3",
-     "title": "I Have Often Told You Stories",
-     "by": "Ivan Chew",
-     "page": "https://ccmixter.org/files/ramblinglibrarian/41284",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "ridge-4",
-     "title": "Drive",
-     "by": "Alex Beroza",
-     "page": "https://ccmixter.org/files/AlexBeroza/43098",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "ridge-5",
-     "title": "Hanging Eleven",
-     "by": "Kara Square",
-     "page": "https://ccmixter.org/files/mindmapthat/54335",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "ridge-6",
-     "title": "Down in Your Heart",
-     "by": "Alex Beroza",
-     "page": "https://ccmixter.org/files/AlexBeroza/28088",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    }
-   ]
-  },
-  {
-   "id": "chrome",
-   "freq": "93.5",
-   "name": "Chrome FM",
-   "tag": "Synth after dark",
-   "tracks": [
-    {
-     "file": "chrome",
-     "title": "Neon Mile"
-    },
-    {
-     "file": "chrome-2",
-     "title": "The Night Is Calling",
-     "by": "Kraftamt",
-     "page": "https://ccmixter.org/files/Karstenholymoly/62739",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "chrome-3",
-     "title": "Emerge",
-     "by": "Alex Beroza",
-     "page": "https://ccmixter.org/files/AlexBeroza/30132",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "chrome-4",
-     "title": "Saturdays Basement",
-     "by": "cdk",
-     "page": "https://ccmixter.org/files/cdk/45072",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "chrome-5",
-     "title": "Where Are You Now?",
-     "by": "dotjot",
-     "page": "https://ccmixter.org/files/dotjot/32341",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    }
-   ]
-  },
-  {
-   "id": "block",
-   "freq": "95.9",
-   "name": "Block 96",
-   "tag": "Hip-hop",
-   "tracks": [
-    {
-     "file": "block-1",
-     "title": "On My Way",
-     "by": "magmavander ft. Donnie Ozone",
-     "page": "https://ccmixter.org/files/magmavander/43060",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "block-2",
-     "title": "The Weekend",
-     "by": "Alex Beroza ft. Donnie Ozone",
-     "page": "https://ccmixter.org/files/AlexBeroza/37551",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "block-3",
-     "title": "This Beat",
-     "by": "Alex Beroza ft. Donnie Ozone",
-     "page": "https://ccmixter.org/files/AlexBeroza/41314",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "block-4",
-     "title": "Brass Beat",
-     "by": "Blake",
-     "page": "https://ccmixter.org/files/blakeht/31638",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "block-5",
-     "title": "Spheres",
-     "by": "Robbero",
-     "page": "https://ccmixter.org/files/Robbero/43483",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    }
-   ]
-  },
-  {
-   "id": "salt",
-   "freq": "97.7",
-   "name": "Salt & Sand",
-   "tag": "Slow desert guitar",
-   "tracks": [
-    {
-     "file": "salt",
-     "title": "Mesa Waltz"
-    },
-    {
-     "file": "salt-2",
-     "title": "Reunification",
-     "by": "go1dfish",
-     "page": "https://ccmixter.org/files/go1dfish/33700",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "salt-3",
-     "title": "Hidden Blues",
-     "by": "Pitx",
-     "page": "https://ccmixter.org/files/Pitx/27007",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "salt-4",
-     "title": "The Broken",
-     "by": "Admiral Bob",
-     "page": "https://ccmixter.org/files/admiralbob77/33304",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "salt-5",
-     "title": "Etherial Swamp Blues",
-     "by": "spinmeister",
-     "page": "https://ccmixter.org/files/spinmeister/28436",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    }
-   ]
-  },
-  {
-   "id": "warehouse",
-   "freq": "99.5",
-   "name": "Warehouse",
-   "tag": "House",
-   "tracks": [
-    {
-     "file": "warehouse-1",
-     "title": "Straight To The Light",
-     "by": "Alex Beroza ft. Snowflake",
-     "page": "https://ccmixter.org/files/AlexBeroza/29630",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "warehouse-2",
-     "title": "I Miss You",
-     "by": "Vidian ft. Snowflake",
-     "page": "https://ccmixter.org/files/Vidian/29716",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "warehouse-3",
-     "title": "Come Inside",
-     "by": "musikpirat ft. Snowflake",
-     "page": "https://ccmixter.org/files/musikpirat/70247",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "warehouse-4",
-     "title": "Rescue Me",
-     "by": "l4m ft. Kaer Trouz",
-     "page": "https://ccmixter.org/files/L4M/19218",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    }
-   ]
-  },
-  {
-   "id": "meridian",
-   "freq": "101.3",
-   "name": "Meridian",
-   "tag": "Weather for the ears",
-   "tracks": [
-    {
-     "file": "meridian",
-     "title": "Above the Cloud"
-    },
-    {
-     "file": "meridian-2",
-     "title": "The Long Goodbye",
-     "by": "John Pazdan",
-     "page": "https://ccmixter.org/files/flatwound/14476",
-     "licence": "https://creativecommons.org/licenses/by/2.5/"
-    },
-    {
-     "file": "meridian-3",
-     "title": "nightWalk",
-     "by": "airtone",
-     "page": "https://ccmixter.org/files/airtone/56520",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "meridian-4",
-     "title": "reNovation",
-     "by": "airtone",
-     "page": "https://ccmixter.org/files/airtone/60674",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    }
-   ]
-  },
-  {
-   "id": "parade",
-   "freq": "103.1",
-   "name": "Parade",
-   "tag": "Pop",
-   "tracks": [
-    {
-     "file": "parade-1",
-     "title": "Where You Are Now",
-     "by": "Benjamin Orth ft. Ascension",
-     "page": "https://ccmixter.org/files/Benjamin_Orth/33036",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "parade-2",
-     "title": "Flyer",
-     "by": "Snowflake ft. Alex Beroza",
-     "page": "https://ccmixter.org/files/snowflake/35396",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "parade-3",
-     "title": "Too Late",
-     "by": "Stefan Kartenberg ft. Azoora",
-     "page": "https://ccmixter.org/files/JeffSpeed68/51988",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    }
-   ]
-  },
-  {
-   "id": "blue",
-   "freq": "104.9",
-   "name": "Blue Hour",
-   "tag": "Late trio",
-   "tracks": [
-    {
-     "file": "blue",
-     "title": "Closing Time"
-    },
-    {
-     "file": "blue-2",
-     "title": "3 Pound Universe",
-     "by": "Jeris",
-     "page": "https://ccmixter.org/files/VJ_Memes/41544",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "blue-3",
-     "title": "Monuments",
-     "by": "Admiral Bob",
-     "page": "https://ccmixter.org/files/admiralbob77/59313",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "blue-4",
-     "title": "bluenotes",
-     "by": "airtone",
-     "page": "https://ccmixter.org/files/airtone/64427",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "blue-5",
-     "title": "Jazzy Eve of Heavy Seas",
-     "by": "Wired Ant",
-     "page": "https://ccmixter.org/files/Wired_Ant/38009",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "blue-6",
-     "title": "Blue Like Venus",
-     "by": "spinningmerkaba",
-     "page": "https://ccmixter.org/files/jlbrock44/35724",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    }
-   ]
-  },
-  {
-   "id": "gold",
-   "freq": "107.3",
-   "name": "Gold Mile",
-   "tag": "Funk, soul and grooves",
-   "tracks": [
-    {
-     "file": "gold-1",
-     "title": "Urbana-Metronica",
-     "by": "spinningmerkaba",
-     "page": "https://ccmixter.org/files/jlbrock44/33345",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "gold-2",
-     "title": "Light Me On Fire",
-     "by": "Zep Hurme ft. Admiral Bob",
-     "page": "https://ccmixter.org/files/zep_hurme/39887",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    },
-    {
-     "file": "gold-3",
-     "title": "My Kinda Girl",
-     "by": "Zep Hurme ft. spinningmerkaba",
-     "page": "https://ccmixter.org/files/zep_hurme/38971",
-     "licence": "https://creativecommons.org/licenses/by/3.0/"
-    }
-   ]
-  }
- ]
-}
+{ "stations": [
+  { "id": "lowlight", "freq": "88.1", "name": "Lowlight", "tag": "Dusty beats", "tracks": [
+    {"file": "lowlight", "title": "Rain on the Bonnet"}
+  ] },
+  { "id": "velvet", "freq": "90.7", "name": "Velvet", "tag": "R&B after hours", "tracks": [
+    {"file": "velvet-1", "title": "The Long Way Home"},
+    {"file": "velvet-2", "title": "Tell Somebody", "by": "Zep Hurme ft. Admiral Bob", "page": "https://ccmixter.org/files/zep_hurme/39918", "licence": "https://creativecommons.org/licenses/by/3.0/"},
+    {"file": "velvet-3", "title": "Soul Searching", "by": "Jeris ft. Radioontheshelf", "page": "https://ccmixter.org/files/VJ_Memes/62203", "licence": "https://creativecommons.org/licenses/by/3.0/"},
+    {"file": "velvet-4", "title": "Rooted In Peace", "by": "Admiral Bob ft. Snowflake", "page": "https://ccmixter.org/files/admiralbob77/33646", "licence": "https://creativecommons.org/licenses/by/3.0/"},
+    {"file": "velvet-5", "title": "Won't You Stop", "by": "ScOmBer", "page": "https://ccmixter.org/files/scomber/19320", "licence": "https://creativecommons.org/licenses/by/3.0/"}
+  ] },
+  { "id": "chrome", "freq": "93.5", "name": "Chrome FM", "tag": "Synth after dark", "tracks": [
+    {"file": "chrome", "title": "Neon Mile"}
+  ] },
+  { "id": "block", "freq": "95.9", "name": "Block 96", "tag": "Hip-hop", "tracks": [
+    {"file": "block-1", "title": "On My Way", "by": "magmavander ft. Donnie Ozone", "page": "https://ccmixter.org/files/magmavander/43060", "licence": "https://creativecommons.org/licenses/by/3.0/"},
+    {"file": "block-2", "title": "The Weekend", "by": "Alex Beroza ft. Donnie Ozone", "page": "https://ccmixter.org/files/AlexBeroza/37551", "licence": "https://creativecommons.org/licenses/by/3.0/"},
+    {"file": "block-3", "title": "This Beat", "by": "Alex Beroza ft. Donnie Ozone", "page": "https://ccmixter.org/files/AlexBeroza/41314", "licence": "https://creativecommons.org/licenses/by/3.0/"},
+    {"file": "block-4", "title": "Brass Beat", "by": "Blake", "page": "https://ccmixter.org/files/blakeht/31638", "licence": "https://creativecommons.org/licenses/by/3.0/"},
+    {"file": "block-5", "title": "Spheres", "by": "Robbero", "page": "https://ccmixter.org/files/Robbero/43483", "licence": "https://creativecommons.org/licenses/by/3.0/"}
+  ] },
+  { "id": "salt", "freq": "97.7", "name": "Salt & Sand", "tag": "Slow desert guitar", "tracks": [
+    {"file": "salt", "title": "Mesa Waltz"}
+  ] },
+  { "id": "warehouse", "freq": "99.5", "name": "Warehouse", "tag": "House", "tracks": [
+    {"file": "warehouse-1", "title": "Straight To The Light", "by": "Alex Beroza ft. Snowflake", "page": "https://ccmixter.org/files/AlexBeroza/29630", "licence": "https://creativecommons.org/licenses/by/3.0/"},
+    {"file": "warehouse-2", "title": "I Miss You", "by": "Vidian ft. Snowflake", "page": "https://ccmixter.org/files/Vidian/29716", "licence": "https://creativecommons.org/licenses/by/3.0/"},
+    {"file": "warehouse-3", "title": "Come Inside", "by": "musikpirat ft. Snowflake", "page": "https://ccmixter.org/files/musikpirat/70247", "licence": "https://creativecommons.org/licenses/by/3.0/"},
+    {"file": "warehouse-4", "title": "Rescue Me", "by": "l4m ft. Kaer Trouz", "page": "https://ccmixter.org/files/L4M/19218", "licence": "https://creativecommons.org/licenses/by/3.0/"}
+  ] },
+  { "id": "meridian", "freq": "101.3", "name": "Meridian", "tag": "Weather for the ears", "tracks": [
+    {"file": "meridian", "title": "Above the Cloud"}
+  ] },
+  { "id": "parade", "freq": "103.1", "name": "Parade", "tag": "Pop", "tracks": [
+    {"file": "parade-1", "title": "Where You Are Now", "by": "Benjamin Orth ft. Ascension", "page": "https://ccmixter.org/files/Benjamin_Orth/33036", "licence": "https://creativecommons.org/licenses/by/3.0/"},
+    {"file": "parade-2", "title": "Flyer", "by": "Snowflake ft. Alex Beroza", "page": "https://ccmixter.org/files/snowflake/35396", "licence": "https://creativecommons.org/licenses/by/3.0/"},
+    {"file": "parade-3", "title": "Too Late", "by": "Stefan Kartenberg ft. Azoora", "page": "https://ccmixter.org/files/JeffSpeed68/51988", "licence": "https://creativecommons.org/licenses/by/3.0/"}
+  ] },
+  { "id": "blue", "freq": "104.9", "name": "Blue Hour", "tag": "Late trio", "tracks": [
+    {"file": "blue", "title": "Closing Time"}
+  ] },
+  { "id": "gold", "freq": "107.3", "name": "Gold Mile", "tag": "Funk, soul and grooves", "tracks": [
+    {"file": "gold-1", "title": "Urbana-Metronica", "by": "spinningmerkaba", "page": "https://ccmixter.org/files/jlbrock44/33345", "licence": "https://creativecommons.org/licenses/by/3.0/"},
+    {"file": "gold-2", "title": "Light Me On Fire", "by": "Zep Hurme ft. Admiral Bob", "page": "https://ccmixter.org/files/zep_hurme/39887", "licence": "https://creativecommons.org/licenses/by/3.0/"},
+    {"file": "gold-3", "title": "My Kinda Girl", "by": "Zep Hurme ft. spinningmerkaba", "page": "https://ccmixter.org/files/zep_hurme/38971", "licence": "https://creativecommons.org/licenses/by/3.0/"}
+  ] }
+] }

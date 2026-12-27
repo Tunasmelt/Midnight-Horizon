@@ -42,7 +42,7 @@ People in Downtown come from the owner's NOIR Horror Hotel: bodies and clothes m
 
 Walking and running come from motion data in DeepMimic (https://github.com/xbpeng/DeepMimic), MIT License. The full notice is in assets/LICENSE-deepmimic.txt.
 
-Radio tracks by artists on ccMixter (https://ccmixter.org), used under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Changes: silence at the ends cut, volume matched, files made smaller. The owner chose the first nineteen; the rest were picked to fill the stations. Each licence is the one the artist gave on the page.
+Radio tracks by artists on ccMixter (https://ccmixter.org), used under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Changes: silence at the ends cut, volume matched, files made smaller. The owner chose them; each licence is the one the artist gave on the page.
 
 | File | Track | Maker | Uses | Page |
 | --- | --- | --- | --- | --- |
@@ -65,29 +65,3 @@ Radio tracks by artists on ccMixter (https://ccmixter.org), used under CC BY 3.0
 | gold-1.mp3 | Urbana-Metronica (wooh-yeah mix) | spinningmerkaba | Organometronic by Alex; Metronomix by CSoul; Clavinometron by Jeris; 140811 organ 03 by Morusque | https://ccmixter.org/files/jlbrock44/33345 |
 | gold-2.mp3 | Light Me On Fire | Zep Hurme ft. Admiral Bob | Light Me On Fire (pella) by Admiral Bob | https://ccmixter.org/files/zep_hurme/39887 |
 | gold-3.mp3 | My Kinda Girl | Zep Hurme ft. spinningmerkaba | Kind of Girl by spinningmerkaba | https://ccmixter.org/files/zep_hurme/38971 |
-| lowlight-2.mp3 | lostTrack | airtone | Rome Song by mwic | https://ccmixter.org/files/airtone/64772 |
-| lowlight-3.mp3 | Silence Await | cdk | too quiet (piano) by oldDog | https://ccmixter.org/files/cdk/17432 |
-| lowlight-4.mp3 | peaceOut | airtone | Xaphoon (Pocket Sax) by Joel Frijters; Sitting Back - Guitars by Joel Frijters; PeaceLoveSoul-Vocals by Joel Frijters; Sad Poetry in Your Notebook - Simple Hello by Joel Frijters | https://ccmixter.org/files/airtone/43014 |
-| lowlight-5.mp3 | Reflections in the Rain | Mana Junkie | Quiet Rain by onlymeith; Piano Soundtrack 1 by gurdonark | https://ccmixter.org/files/mana_junkie/34419 |
-| chrome-2.mp3 | The Night Is Calling | Kraftamt | Rome Song by mwic | https://ccmixter.org/files/Karstenholymoly/62739 |
-| chrome-3.mp3 | Emerge | Alex Beroza | — | https://ccmixter.org/files/AlexBeroza/30132 |
-| chrome-4.mp3 | Saturdays Basement | cdk | — | https://ccmixter.org/files/cdk/45072 |
-| chrome-5.mp3 | Where Are You Now? | dotjot | [Rhiannon] Where You Are Now Acapella by Ascension | https://ccmixter.org/files/dotjot/32341 |
-| salt-2.mp3 | Reunification | go1dfish | — | https://ccmixter.org/files/go1dfish/33700 |
-| salt-3.mp3 | Hidden Blues | Pitx | Oryk Taiko Rhap by rocavaco | https://ccmixter.org/files/Pitx/27007 |
-| salt-4.mp3 | The Broken | Admiral Bob | Cherish the Broken Ones by Jeris | https://ccmixter.org/files/admiralbob77/33304 |
-| salt-5.mp3 | Etherial Swamp Blues | spinmeister | — | https://ccmixter.org/files/spinmeister/28436 |
-| meridian-2.mp3 | The Long Goodbye (CC BY 2.5) | John Pazdan | — | https://ccmixter.org/files/flatwound/14476 |
-| meridian-3.mp3 | nightWalk | airtone | "Short fiction" double piano by mwic | https://ccmixter.org/files/airtone/56520 |
-| meridian-4.mp3 | reNovation | airtone | Making Friends by mwic | https://ccmixter.org/files/airtone/60674 |
-| blue-2.mp3 | 3 Pound Universe | Jeris | 1973 by Doxent Zsigmond | https://ccmixter.org/files/VJ_Memes/41544 |
-| blue-3.mp3 | Monuments | Admiral Bob | Monuments by Mr_Yesterday | https://ccmixter.org/files/admiralbob77/59313 |
-| blue-4.mp3 | bluenotes | airtone | 3 Funky Kings by Admiral Bob | https://ccmixter.org/files/airtone/64427 |
-| blue-5.mp3 | Jazzy Eve of Heavy Seas | Wired Ant | two track piano piece by smilingcynic; trumpet_improv_96 by subdes2 | https://ccmixter.org/files/Wired_Ant/38009 |
-| blue-6.mp3 | Blue Like Venus | spinningmerkaba | Slow Blues Backing Track in Cm by Admiral Bob | https://ccmixter.org/files/jlbrock44/35724 |
-| ridge-1.mp3 | Two Guitars | Admiral Bob | — | https://ccmixter.org/files/admiralbob77/35879 |
-| ridge-2.mp3 | Dollheads | Ivan Chew | Floating Dollheads by Admiral Bob; R&R&R by Pitx | https://ccmixter.org/files/ramblinglibrarian/25202 |
-| ridge-3.mp3 | I Have Often Told You Stories | Ivan Chew | Again and Again by TheDICE | https://ccmixter.org/files/ramblinglibrarian/41284 |
-| ridge-4.mp3 | Drive | Alex Beroza | Drive (Original RumbleStep Mix) by cdk | https://ccmixter.org/files/AlexBeroza/43098 |
-| ridge-5.mp3 | Hanging Eleven | Kara Square | Attack of the Aguaviva by Blue_Wave_Theory | https://ccmixter.org/files/mindmapthat/54335 |
-| ridge-6.mp3 | Down in Your Heart | Alex Beroza | Hope Is (Like A River) by spinningmerkaba | https://ccmixter.org/files/AlexBeroza/28088 |

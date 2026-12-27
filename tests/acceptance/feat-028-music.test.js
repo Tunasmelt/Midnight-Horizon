@@ -7,7 +7,7 @@ const { stations } = JSON.parse(fs.readFileSync('assets/radio/tracks.json', 'utf
 
 describe('REQ-096 more to listen to', () => {
   it('REQ-096.a eleven stations, none with fewer than three tracks', () => { expect(stations.length).toBeGreaterThanOrEqual(11); for (const s of stations) expect(s.tracks.length, s.name).toBeGreaterThanOrEqual(3); expect(all.length).toBeGreaterThanOrEqual(45); expect(new Set(all.map(t => t.file)).size).toBe(all.length); for (const t of all) expect(fs.statSync(`assets/radio/${t.file}.mp3`).size, t.file).toBeLessThan(2.6e6); });
-  it('REQ-096.b who made it is named, on the radio and in the credits', () => { const book = fs.readFileSync('CREDITS.md', 'utf8'), page = fs.readFileSync('index.html', 'utf8'); for (const t of all.filter(t => t.by)) { expect(t.licence, t.file).toMatch(/creativecommons\.org\/licenses\/by\//); expect(book, t.file).toContain(t.page); expect(page, t.file).toContain(t.page); } });
+  it('REQ-096.b who made it is named, on the radio and in the credits', () => { const book = fs.readFileSync('CREDITS.md', 'utf8'), page = fs.readFileSync('index.html', 'utf8'); const theirs = all.filter(t => t.by); expect(theirs.length).toBeGreaterThanOrEqual(45); for (const t of theirs) { expect(t.licence, t.file).toMatch(/creativecommons\.org\/licenses\/by\//); expect(book, t.file).toContain(t.page); expect(page, t.file).toContain(t.page); } });
 });
 
 describe('REQ-097 a link is understood', () => {
