@@ -1,12 +1,12 @@
 // Midnight Express: the game loop, modes, cameras and input. Test hooks live on window.game.
 import * as THREE from 'three';import {G,ROAD,clamp,lerp,damp,sstep,mod,rng,setOrigin,pathX,pathY,slopeX,slopeY,curvature,prog} from './core.js';
-import {cleanSetup,clearSpot} from './drive.js';import {PRESETS,cleanPreset} from './presets.js';import {Showroom} from './showroom.js';import {Stepper,EvenClock,follow} from './motion.js';import {GRAPHICS,Governor,Pacer,cleanMode} from './quality.js';import {startAt} from './menu.js';import {touchChoice} from './touch.js';import {actionFor,loadKeys,shapeStick,layoutOf,loadDrive,LAYOUTS,ACTIONS} from './controls.js';
-import {World,Route,BIOMES,biomeIndex,TUN} from './world.js';import {Sky,WEATHER,HOURS,SKIES} from './sky.js';import {Traffic,TYPES} from './traffic.js';import {Player,CARS,PAINTS} from './car.js';import {Post,STYLES} from './post.js';import {Audio,STATIONS,loadStations} from './audio.js';import {UI} from './ui.js';import {Debug} from './debug.js';import {Town,DOWNTOWN,EVENTS} from './city/town.js';import {Party} from './net/party.js';
+import {cleanSetup,clearSpot} from './drive.js';import {PRESETS,cleanPreset} from './presets.js';import {Showroom} from './showroom.js';import {Stepper,EvenClock,follow} from './motion.js';import {GRAPHICS,Governor,Pacer,cleanMode} from './quality.js';import {startAt} from './menu.js';import {touchChoice} from './touch.js';import {actionFor,loadKeys,mapKey,shapeStick,layoutOf,loadDrive,LAYOUTS,ACTIONS} from './controls.js';
+import {World,Route,BIOMES,biomeIndex,TUN} from './world.js';import {Sky,WEATHER,HOURS,SKIES} from './sky.js';import {Traffic,TYPES} from './traffic.js';import {Player,CARS,PAINTS} from './car.js';import {Post,STYLES} from './post.js';import {Audio,STATIONS,loadStations} from './audio.js';import {UI} from './ui.js';import {Debug} from './debug.js';import {Town,DOWNTOWN,EVENTS,CHOICES} from './city/town.js';import {Party} from './net/party.js';
 const $=id=>document.getElementById(id);
 export const MODES={
  journey:{name:'Journey',line:'Cross six places from behind the wheel. No clock, no score.',view:'cockpit',style:'soft',seq:[0,1,3,5,4,2],len:5200},
  arcade:{name:'Sunset Run',line:'Five stages, a generous clock, and points you can only gain.',view:'arcade',style:'sixteen',seq:[2,3,1,5,0],len:2900},
- town:{name:'Downtown',line:'A whole city to tear around in. Race the gates, jump the bridge, or just look around.',view:'chase',style:'modern',seq:[0],len:1e9},
+ town:{name:'Downtown',line:'A whole city to race through, or to take apart.',view:'chase',style:'modern',seq:[0],len:1e9},
  trance:{name:'Drift Off',line:'The car drives itself. Pick a station and watch.',view:'cine',style:'modern',seq:[3,2,1,0,4,5],len:4200}};
 const VIEWS=['cockpit','hood','chase','arcade','cine'];
 const TECH={reflections:1,bloom:1,grading:1,tonemap:1,beams:1,shadows:1,shafts:1,glassRain:1,glassMarks:1,wheelBlur:1,tyreMarks:1,particles:1,fog:1};
@@ -42,10 +42,11 @@ class Game{
   if(!Number.isFinite(S.km)||S.km<0)S.km=0;
   // Courses and best times in Downtown.
   const kept=(o,ok)=>Object.fromEntries(Object.entries(o&&typeof o=='object'&&!Array.isArray(o)?o:{}).filter(([,v])=>ok(v)));S.courses=kept(S.courses,v=>Number.isInteger(v)&&Math.abs(v)<1e6);S.best=kept(S.best,v=>Number.isFinite(v)&&v>0);
+  for(const k in CHOICES)if(!Object.hasOwn(CHOICES[k].list,S[k]))S[k]=Object.keys(CHOICES[k].list)[0];
   S.touch=touchChoice(S);
   number('look',.3,2,1);
   // A player who never changed the first version's keys moves to the modern layout.
-  const old=S.keys,first=LAYOUTS.classic.keys,asked=!S.layoutSeen;S.layoutSeen=true;
+  S.keys=mapKey(S.keys);const old=S.keys,first=LAYOUTS.classic.keys,asked=!S.layoutSeen;S.layoutSeen=true;
   S.keys=asked&&old&&typeof old=='object'&&Object.keys(old).length&&Object.keys(ACTIONS).every(a=>old[a]===undefined||old[a]===first[a])?loadKeys(null):loadKeys(old);
   this.useDriving();
  }
@@ -81,7 +82,7 @@ class Game{
  cycleView(){const i=VIEWS.indexOf(this.vw);this.view(VIEWS[(i+1)%VIEWS.length]);this.ui.toast({cockpit:'Driver’s seat',hood:'Bonnet',chase:'Chase',arcade:'Low chase',cine:'Film camera'}[this.vw])}
  /** The place we are in. Downtown is not on the route. */
  placeId(){return this.town.on?-2:this.route.id(this.player.s)}
- applyPlace(now){const id=this.placeId(),B=id==-2?DOWNTOWN:BIOMES[id];const changed=id!==this.biomeId;this.biomeId=id;const w=this.force?.weather||(this.set.weather=='auto'?B.weather:this.set.weather),h=this.force?.hour||(id==-2&&this.set.hour=='auto'?this.town.hour:this.set.hour);this.sky.setWeather(w);this.player.glass.go(id==-2?'neon':B.id,w);const k=this.sky.pick(B,h,w);this.sky.set(k,now?.001:this.route.inTunnel(this.player.s)?3:14);if(now){this.sky.snap();this.player.glass.snap();this.player.dryT=this.sky.w.wet>.5?8:99}G.uLampCol.value.fromArray(B.lamp);if(changed&&!now){this.ui.place(B);if(this.mode=='arcade'){this.stage++;this.clock+=100;this.score+=1000;this.audio.chime();this.ui.toast('Stage '+this.stage+'  +100 s')}}else if(changed)this.ui.place(B)}
+ applyPlace(now){const id=this.placeId(),B=id==-2?DOWNTOWN:BIOMES[id];const changed=id!==this.biomeId;this.biomeId=id;const own=k=>id==-2&&this.set[k]!='auto'?this.set[k]:null;const w=this.force?.weather||own('cityWeather')||(this.set.weather=='auto'?B.weather:this.set.weather),h=this.force?.hour||own('cityHour')||(id==-2&&this.set.hour=='auto'?this.town.hour:this.set.hour);this.sky.setWeather(w);this.player.glass.go(id==-2?'neon':B.id,w);const k=this.sky.pick(B,h,w);this.sky.set(k,now?.001:this.route.inTunnel(this.player.s)?3:14);if(now){this.sky.snap();this.player.glass.snap();this.player.dryT=this.sky.w.wet>.5?8:99}G.uLampCol.value.fromArray(B.lamp);if(changed&&!now){this.ui.place(B);if(this.mode=='arcade'){this.stage++;this.clock+=100;this.score+=1000;this.audio.chime();this.ui.toast('Stage '+this.stage+'  +100 s')}}else if(changed)this.ui.place(B)}
  async car(id){const n=this.carAsked=(this.carAsked||0)+1;await this.player.load(id);if(n!=this.carAsked)return;this.set.car=id;const p=PAINTS[this.set.paint]?.[1];await this.player.use(id,p);this.camInit=true;this.save()}
  paint(i){this.set.paint=i;this.player.recolor(this.player.m,PAINTS[i][1]);this.save()}
  lanes(n){n=clamp(Math.round(n),2,9);if(n==ROAD.n)return;ROAD.n=n;this.set.lanes=n;this.world.build();if(this.town.on){this.town.scene.at=null;this.save();return}this.world.setRoute(this.route);this.player.lat=clamp(this.player.lat,ROAD.laneX(0),ROAD.laneX(n-1));if(this.auto)this.auto.lane=Math.min(this.auto.lane,n-1);this.traffic.clear();this.traffic.populate(this.player.s);this.save()}
@@ -146,7 +147,7 @@ class Game{
   const K=this.keys,p=this.player,say=t=>this.ui.toast(t);
   const wipers=['Wipers off','Wipers intermittent','Wipers slow','Wipers fast','Wipers automatic'];
   this.once={
-   view:()=>this.cycleView(),
+   view:()=>this.cycleView(),map:()=>this.mode=='town'?this.ui.atlas():this.ui.toast('The map is for Downtown',2,'Out here the road goes one way'),
    nextStation:()=>this.radio('next'),prevStation:()=>this.radio('prev'),radio:()=>this.radio('power'),louder:()=>this.radio('vol+'),quieter:()=>this.radio('vol-'),
    wipers:()=>{p.wip.mode=(p.wip.mode+1)%5;p.uDirty=true;say(wipers[p.wip.mode])},
    defog:()=>{p.control('defog');say(p.cab.defog?'Defog on':'Defog off')},
@@ -165,7 +166,8 @@ class Game{
    const act=actionFor(this.set.keys,e.code),driving=this.mode!='menu'&&!this.paused&&!this.over;
    if(act=='pause'){if(!e.repeat){e.preventDefault();this.ui.back()}return}
    if((act=='debug'||!act&&e.code=='Backquote')&&!e.repeat){e.preventDefault();this.dbg.toggle();return}
-   if(!driving){this.ui.steerFocus(e);return}
+   if(act=='map'&&!e.repeat&&this.ui.atlasOpen()){e.preventDefault();this.ui.atlas(false);return}
+   if(!driving||this.ui.atlasOpen()&&/^Arrow/.test(e.code)){this.ui.steerFocus(e);return}
    if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!/range|checkbox/.test(e.target.type))return;
    if(!act)return;
    e.preventDefault();
@@ -193,6 +195,8 @@ class Game{
  radio(id){this.audio.start();this.audio.radio(id);if((id=='next'||id=='prev')&&this.audio.info.freq!='MINE'){this.set.station=STATIONS[this.audio.st].id;this.save()}this.player.uDirty=true;const i=this.audio.info;this.ui.toast(!i.on?'Radio off':id.startsWith('vol')?'Radio volume '+Math.round(this.audio.rv*100):`${i.freq}  ${i.name}`,2,i.on&&!id.startsWith('vol')?id=='track'&&i.freq!='MINE'&&this.audio.coming||i.now:'')}
  control(id){if(['power','next','prev','vol+','vol-'].includes(id))this.radio(id);else this.player.control(id);if(id=='unit'){this.set.unit=this.player.unit;this.save()}this.ui.syncConsole()}
  pickStyle(s){this.styleSet(s);this.ui.toast(STYLES[s].name,2,STYLES[s].note)}
+ /** Something chosen for Downtown: takes hold at once. */
+ choose(k,v){this.set[k]=v;this.save();if(!this.town.on)return;if(k=='cityHour'||k=='cityWeather'){this.force=null;this.applyPlace(this.mode=='menu');if(this.mode=='menu')this.fade=.6;else this.sky.time=Math.min(this.sky.time,3)}else if(k=='damage'&&v=='off'&&!this.town.out)this.player.mend()}
  pause(on){if(this.mode=='menu')return;this.paused=on===undefined?!this.paused:on;this.ui.pause(this.paused);this.audio.horn(false);for(const k in this.keys)this.keys[k]=false}
  /** Buttons act once per press. Returns the pad's driving input. */
  pad(){
@@ -204,7 +208,7 @@ class Game{
   const driving=this.mode!='menu'&&!this.paused&&!this.over;
   if(driving){
    press(3,()=>this.cycleView());press(5,()=>this.radio('next'));press(4,()=>this.radio('prev'));press(2,()=>this.once.lights());
-   press(12,()=>this.once.wipers());press(13,()=>this.once.defog());press(14,()=>this.once.blinkLeft());press(15,()=>this.once.blinkRight());press(8,()=>this.nextPreset());press(10,()=>this.recover());
+   press(12,()=>this.once.wipers());press(13,()=>this.once.defog());press(14,()=>this.once.blinkLeft());press(15,()=>this.once.blinkRight());press(8,()=>this.mode=='town'?this.ui.atlas():this.nextPreset());press(10,()=>this.recover());
    // right stick looks around, and pressing it looks back
    const q=v=>Math.abs(v)<.18?0:Math.sign(v)*((Math.abs(v)-.18)/.82)**1.4,rx=q(pad.axes[2]||0),ry=q(pad.axes[3]||0);this.stick=down(11)?{yaw:2.75,pitch:0}:rx||ry?{yaw:-rx*1.9*this.set.look,pitch:-ry*.5*this.set.look}:null;
    blow(down(1));
@@ -218,7 +222,7 @@ class Game{
    const t=performance.now();
    if(dir&&(dir!=was.dir||t>was.next)){this.ui.steerFocus({code:dir});was.next=t+(dir==was.dir?120:380)}
    was.dir=dir;
-   press(0,()=>this.ui.press());press(1,()=>this.ui.back(true));if(!this.garage||this.ui.settingsOpen()){press(4,()=>this.ui.nextTab(-1));press(5,()=>this.ui.nextTab(1))}
+   press(0,()=>this.ui.press());press(8,()=>this.ui.atlasOpen()&&this.ui.atlas(false));press(1,()=>this.ui.back(true));if(!this.garage||this.ui.settingsOpen()){press(4,()=>this.ui.nextTab(-1));press(5,()=>this.ui.nextTab(1))}
   }
   press(9,()=>this.ui.back());
   this.padNow=pad;

@@ -6,7 +6,11 @@ export const EVENTS = {
   checkpoint: { name: 'Checkpoint', line: 'Reach every gate in any order, then the finish. Five rivals want to be first.', room: 'Reach every gate in any order, then the finish.' },
   circuit: { name: 'Circuit', line: 'Three laps round the same gates against five rivals.', room: 'Three laps round the same gates.' },
 };
-export const CHOICES = { cityHour: { name: "", list: {} }, cityWeather: { name: "", list: {} } };
+/** What the player can choose for Downtown, apart from the event. */
+export const CHOICES = {
+  cityHour: { name: 'Time', list: { auto: 'Usual', day: 'Day', golden: 'Sunset', night: 'Night' } }, cityWeather: { name: 'Weather', list: { auto: 'Usual', rain: 'Rain', fog: 'Fog', snow: 'Snow' } },
+  damage: { name: 'Damage', list: { full: 'Until it’s wrecked', looks: 'Dents only', off: 'Off' } }, police: { name: 'Police', list: { on: 'On patrol', off: 'Off' } },
+};
 /** Where the game is hosted. Rooms need its server. */
 export const LIVE = 'midnight-express-one.vercel.app';
 export const COURSES = {

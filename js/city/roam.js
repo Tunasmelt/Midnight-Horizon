@@ -26,6 +26,8 @@ export function roam(d, at, r, input, { grip, setup, assists, city, cars = [], s
   // Velocity in the world, so a wall takes only what drives into it.
   const g = [Math.sin(at.yaw), Math.cos(at.yaw)]; let vx = d.v * g[0] + d.vy * g[1], vs = d.v * g[1] - d.vy * g[0], struck = false;
   const me = { x: at.x, s: at.s, yaw: at.yaw, len: size.len, wid: size.wid }, off = (c, share) => { me.x += c.nx * c.deep * share; me.s += c.ns * c.deep * share; };
+  // Where a blow lands on a car that faces `yaw`: right and front are plus.
+  const where = (yaw, nx, ns) => ({ side: clamp((nx * Math.cos(yaw) - ns * Math.sin(yaw)) * 1.3, -1, 1), along: clamp((nx * Math.sin(yaw) + ns * Math.cos(yaw)) * 1.3, -1, 1) });
   for (const q of cars) {
     const b = { x: q.x, s: q.s, yaw: q.yaw, len: q.T?.ln ?? q.len, wid: q.T?.wd ?? q.wid }; if (Math.abs((q.y || 0) - r.y) > 1.8) continue;
     const c = touch(me, b); if (!c) continue;
@@ -34,19 +36,22 @@ export function roam(d, at, r, input, { grip, setup, assists, city, cars = [], s
     if (into > 0) {
       const push = into * 1.2; vx += c.nx * push * part; vs += c.ns * push * part; struck = true;
       if (!q.solid) { q.vx = qx - c.nx * push * (1 - part); q.vs = qs - c.ns * push * (1 - part); q.hit = .7; const lever = (me.x - q.x) * -c.ns + (me.s - q.s) * c.nx; q.turning = clamp(lever * into * .06, -2.4, 2.4); q.hazard = into > 5 || q.hazard; q.blink = 0; }
-      if (into > .8) hits.push({ type: 'car', f: clamp(into / 12 + .1), q });
+      if (into > .8) hits.push({ type: 'car', f: clamp(into / 12 + .1), q, into, part, on: where(at.yaw, -c.nx, -c.ns), theirs: where(q.yaw, c.nx, c.ns), nx: c.nx, ns: c.ns });
     }
   }
   for (let pass = 0; pass < 2; pass++) for (const o of near(city, me.x, me.s, size.len / 2 + 1)) {
-    if (r.y > (o.h ?? 6) - .3) continue;
+    if (o.down || r.y > (o.h ?? 6) - .3) continue;
     const c = o.w ? touch(me, { x: o.x, s: o.s, yaw: 0, len: o.d, wid: o.w }) : touchPost(me, o); if (!c) continue;
-    off(c, 1); const into = -(vx * c.nx + vs * c.ns);
+    const into = -(vx * c.nx + vs * c.ns);
+    // Lamps and signals stand in a socket: hit hard enough they snap off and cost a little speed.
+    if (o.snap && into > o.snap) { o.down = true; const keep = 1 - .13 / Math.max(.8, size.mass); vx *= keep; vs *= keep; struck = true; hits.push({ type: 'post', f: clamp(into / 30 + .1), o, into: into * .55, on: where(at.yaw, -c.nx, -c.ns), vx, vs }); continue; }
+    off(c, 1);
     if (into > 0) {
       vx += c.nx * into * 1.18; vs += c.ns * into * 1.18; struck = true;
       // A glancing blow turns the nose along the wall instead of stopping the car dead.
       const side = Math.sin(at.yaw) * c.ns - Math.cos(at.yaw) * c.nx, along = Math.abs(side), turn = Math.sign(side) * Math.sign(Math.sin(at.yaw) * c.nx + Math.cos(at.yaw) * c.ns) * clamp(into * .012, 0, .06);
       if (along > .5 && o.w && d.v > 0) at.yaw += turn;
-      if (into > .8) hits.push({ type: 'wall', f: clamp(into / 14 + .05), side: 0 });
+      if (into > .8) hits.push({ type: 'wall', f: clamp(into / 14 + .05), side: 0, into, on: where(at.yaw, -c.nx, -c.ns), nx: c.nx, ns: c.ns });
     }
   }
   at.x = me.x; at.s = me.s;
@@ -64,7 +69,7 @@ function height(d, at, r, before, dt, hits) {
     else { r.up = clamp((now - before) / dt, -12, 12); r.y = now; if (Math.abs(front - back) < 1.4) r.tip += (Math.atan2(front - back, 2.6) - r.tip) * Math.min(1, dt * 14); }
   } else {
     r.up -= GRAVITY * dt; r.y += r.up * dt; r.time = (r.time || 0) + dt; r.tip += (clamp(r.up * .02, -.16, .16) - r.tip) * Math.min(1, dt * 2.5);
-    if (now > WATER && r.y <= now && now - r.y < .9) { r.landed = r.time; if (r.up < -3) hits.push({ type: 'land', f: clamp(-r.up / 14) }); r.air = false; r.time = 0; r.y = now; r.up = 0; d.pitching -= .3; }
+    if (now > WATER && r.y <= now && now - r.y < .9) { r.landed = r.time; if (r.up < -3) hits.push({ type: 'land', f: clamp(-r.up / 14), into: Math.max(0, -r.up - 7), on: { side: 0, along: .4 } }); r.air = false; r.time = 0; r.y = now; r.up = 0; d.pitching -= .3; }
     else if (now > WATER && r.y < now - .9) { at.x -= f[0] * d.v * dt; at.s -= f[1] * d.v * dt; d.v *= -.2; }
   }
   if (r.y < WATER + 1) { r.fell = true; r.y = WATER + 1; r.up = 0; }

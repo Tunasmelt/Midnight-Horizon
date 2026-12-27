@@ -39,8 +39,8 @@ The owner wants Downtown to be like Midtown Madness as a whole: cars that can be
 - js/city/wreck.js
 - js/city/police.js
 - js/city/atlas.js
-- js/city/bits.js (planned)
-- js/crush.js (planned)
+- js/city/bits.js
+- js/crush.js
 - js/city/map.js
 - js/city/roam.js
 - js/city/people.js
@@ -61,7 +61,7 @@ The owner wants Downtown to be like Midtown Madness as a whole: cars that can be
 - index.html
 - style.css
 - scripts/check-game.mjs
-- tests/unit/wreck.test.js (planned)
+- tests/unit/wreck.test.js
 - tests/acceptance/feat-021-wreck.test.js
 
 ## Open questions

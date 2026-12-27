@@ -1,4 +1,5 @@
 // A rival: finds its way along the streets to its next gate and drives there, a little better or worse than the others.
+import { tumble } from './wreck.js';
 import { BLOCK, half, junction, way, ground, neighbours } from './map.js';
 const EDGE = 2.4, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Rival {
@@ -9,6 +10,9 @@ export class Rival {
     const start = neighbours(from).length ? from : junction(this.x, this.s); this.path = (way(start, to) || [to]).map(([i, j]) => ({ x: i * BLOCK, s: j * BLOCK, i, j }));
   }
   step(dt, goal, cars, going) {
+    // Wrecked: it lies there for a moment, then goes on in a fresh car.
+    if (this.hurt?.dead) { tumble(this, dt); this.v = 0; this.out = (this.out ?? 3) - dt; const k = Math.exp(-dt * 2); this.x += this.vx * dt; this.s += this.vs * dt; this.vx *= k; this.vs *= k; this.hit = 0; this.move(dt); if (this.out <= 0 && !this.police) { this.out = undefined; this.hurt = null; this.up = undefined; this.hop = this.over = 0; this.yaw = this.path[0] ? Math.atan2(this.path[0].x - this.x, this.path[0].s - this.s) : this.yaw; this.goal = null; } return; }
+    if (this.up !== undefined) tumble(this, dt);
     // Held up for three seconds, by a wall or by a car that keeps touching it: carry on from the next junction.
     if (going && goal) { this.stuck = this.v < 1.2 || this.hit > 0 ? this.stuck + dt : 0; if (this.stuck > 3) { if (this.goal !== goal || !this.path.length) this.plan(goal); const [p, q] = this.path; this.stuck = this.hit = 0; this.x = p.x; this.s = p.s; if (q) { this.yaw = Math.atan2(q.x - p.x, q.s - p.s); this.path.shift(); } else this.goal = null; } }
     if (this.hit > 0) { this.hit -= dt; this.x += this.vx * dt; this.s += this.vs * dt; const k = Math.exp(-dt * 2.2); this.vx *= k; this.vs *= k; this.yaw += (this.turning || 0) * dt; this.v = Math.max(0, this.vx * Math.sin(this.yaw) + this.vs * Math.cos(this.yaw)); this.y = Math.max(0, ground(this.x, this.s)); return; }

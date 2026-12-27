@@ -156,6 +156,16 @@ try {
     await game.town('circuit', 0, {}); run(150); ok('a race has six cars and has begun', g.town.race && g.town.race.gates.length > 0);
     g.pause(true); run(2); ok('the race can be paused', document.body.dataset.ui === 'pause'); g.pause(false); run(2);
     g.recover(); run(2); ok('put back on a street', Number.isFinite(p.lat) && Number.isFinite(p.s) && Number.isFinite(p.yaw));
+    // Things break, the car is replaced, and nothing is lost by it.
+    await game.town('cruise', 0, { x: 503, s: 240 }); const ram = v => { const T = g.town, c = T.streets.make([5, 2], [5, 3], 0); Object.assign(c, { parked: true, x: p.lat, s: p.s + 14, yaw: 0, v: 0 }); T.streets.cars.push(c); p.v = v; game.advance(.7, { thr: 1 }); run(2); return c; };
+    const hit = ram(33); ok('ramming a car breaks both', hit.hurt?.all > .3 && p.hurt.all > .2); p.hurt.all = .99; ram(33); ok('enough of it makes a wreck', p.hurt.dead && g.town.out > 0); game.advance(3.2, {}); run(2); ok('then there is a fresh car', !p.hurt.dead && p.hurt.all < .3 && g.town.out === 0);
+    g.choose('damage', 'off'); p.v = 33; ram(33); ok('damage can be off', p.hurt.all === 0); g.choose('damage', 'full');
+    const lamp = g.town.city.lamps.find(l => l.post && l.north && l.side > 0 && Math.abs(l.x - 503) < 9 && l.s === 250); g.town.put(lamp.x, lamp.s - 9, 0, 20); game.advance(.8, { thr: 1 }); run(2); ok('a lamp falls', lamp.down === true); g.beginTown && await game.town('cruise', 0, {}); ok('and stands again in a new event', !lamp.down && !lamp.post.down);
+    for (let k = 0; k < 60 && g.town.cops.length < 2; k++) { g.town.nextCop = -1; game.advance(.05, {}); } ok('police are about', g.town.cops.length >= 1); if (g.town.cops[0]) { Object.assign(g.town.cops[0], { x: p.lat, s: p.s + 40, rest: 0 }); g.town.bad = true; game.advance(.05, {}); run(4); ok('they give chase', g.town.chased && document.getElementById('tCops').classList.contains('on')); g.choose('police', 'off'); game.advance(.1, {}); ok('and can be switched off', !g.town.cops.length && !g.town.chased); g.choose('police', 'on'); }
+    const key = code => dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true }));
+    key('KeyM'); run(1); ok('M opens the map and the city waits', document.body.dataset.ui === 'atlas' && g.paused); g.town.aim({ x: 200, s: 800 }); g.ui.sheetText(); document.getElementById('sheetGo').click(); run(2); ok('the marker takes you there', document.body.dataset.ui === 'game' && !g.paused && Math.hypot(p.lat - 200, p.s - 800) < 60);
+    key('KeyM'); key('Escape'); ok('Esc closes the map', document.body.dataset.ui === 'game' && !g.paused);
+    g.choose('cityHour', 'night'); g.sky.snap(); run(3); ok('it can be night', __g.sky.cur === 'neon'); g.choose('cityHour', 'auto');
     for (const id of ['hauler', 'compact', 'sedan']) { await g.car(id); run(3); ok(`${id} drives in the city`, Number.isFinite(p.v)); }
     g.toMenu(); g.begin('journey'); run(5);
     ok('leaving brings the expressway back', !g.town.on && g.mode === 'journey' && Math.abs(p.yaw) < 0.2);
@@ -163,7 +173,7 @@ try {
     const wait = async (f, ms = 8000) => { for (let t = 0; t < ms; t += 50) { g.party.step(.05); if (f()) return true; await new Promise(r => setTimeout(r, 50)); } return false; };
     g.toMenu(); document.getElementById('partyBtn').click(); document.getElementById('rmMake').click();
     ok('a room opens and has a code', await wait(() => /^[A-Z]{4}$/.test(g.party.room?.code)) && document.getElementById('rmCodeNow').textContent === g.party.room.code);
-    g.party.start('circuit', 1); ok('its event starts', await wait(() => g.town.room?.going)); run(3); ok('nobody else is on the grid', g.town.race.racers.size === 1 && g.town.streets.cars.length === 0);
+    g.party.start('circuit', 1); ok('its event starts', await wait(() => g.town.room?.going)); run(3); key('KeyM'); ok('a room does not wait for the map', document.body.dataset.ui === 'atlas' && !g.paused); key('KeyM'); ok('nobody else is on the grid', g.town.race.racers.size === 1 && g.town.streets.cars.length === 0);
     g.toMenu(); ok('the menu leads back to the room', document.body.dataset.ui === 'party' && g.party.on); document.getElementById('rmLeave').click(); ok('the room can be left', !g.party.on && !g.town.room);
     document.getElementById('rmCode').value = 'qq qq'; document.querySelector('#rmJoin button').click(); ok('an unknown code says so', await wait(() => !g.party.on, 15000) && /No room/.test(document.getElementById('rmNote').textContent));
     g.toMenu(); g.graphics('auto');

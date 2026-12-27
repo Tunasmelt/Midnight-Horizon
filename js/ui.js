@@ -1,5 +1,5 @@
 // Menus, HUD, the pull-up console and settings. Plain DOM over the canvas.
-import {GRAPHICS} from './quality.js';import {ROAD,clamp} from './core.js';import {BIOMES} from './world.js';import {HOURS,WEATHER} from './sky.js';import {CARS,PAINTS} from './car.js';import {STYLES} from './post.js';import {MODES} from './main.js';import {presetSetup} from './presets.js';import {setupFor,SETUP,DRIVE,newDrive,stepDrive} from './drive.js';import {ACTIONS,LAYOUTS,layoutOf,bindKey,defaultKeys,keyName,dragSteer} from './controls.js';import {PRESETS} from './presets.js';import {LOOKS} from './showroom.js';import {hudReading,distanceText} from './hud.js';import {stops,Rest} from './menu.js';import {layout,pressed} from './touch.js';import {EVENTS} from './city/race.js';
+import {GRAPHICS} from './quality.js';import {ROAD,clamp} from './core.js';import {BIOMES} from './world.js';import {HOURS,WEATHER} from './sky.js';import {CARS,PAINTS} from './car.js';import {STYLES} from './post.js';import {MODES} from './main.js';import {presetSetup} from './presets.js';import {setupFor,SETUP,DRIVE,newDrive,stepDrive} from './drive.js';import {ACTIONS,LAYOUTS,layoutOf,bindKey,defaultKeys,keyName,dragSteer} from './controls.js';import {PRESETS} from './presets.js';import {LOOKS} from './showroom.js';import {hudReading,distanceText} from './hud.js';import {stops,Rest} from './menu.js';import {layout,pressed} from './touch.js';import {EVENTS,CHOICES} from './city/race.js';
 const $=id=>document.getElementById(id),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.textContent=h;return e};
 export class UI{
  constructor(g){this.g=g;this.tw=0;this.pl=0;this.build()}
@@ -29,8 +29,27 @@ export class UI{
   // console drawer
   const C=$('ctl');const grp=(n,items)=>{const d=el('fieldset');d.append(el('legend',0,n));for(const [id,t] of items){const b=el('button',0,t);b.dataset.c=id;b.onclick=()=>g.control(id);d.append(b)}C.append(d);return d};const rd=grp('Radio',[['power','Power'],['prev','Previous station'],['next','Next station'],['track','Next track'],['vol-','Quieter'],['vol+','Louder']]);const now=el('output');now.id='now';rd.append(now);const f=el('label','file','Play your own music');const fi=el('input');fi.type='file';fi.accept='audio/*';fi.multiple=true;fi.id='ownTrack';fi.onchange=()=>{g.audio.files(fi.files);this.syncConsole()};f.append(fi);rd.append(f);
   const cl=grp('Climate',[['temp-','Cooler'],['temp+','Warmer'],['fan-','Fan down'],['fan+','Fan up'],['ac','A/C'],['mode','Airflow'],['defog','Defog']]);const ct=el('output');ct.id='cab';cl.append(ct);grp('Wipers',[['wip0','Off'],['wip1','Intermittent'],['wip2','Slow'],['wip3','Fast'],['wip4','Automatic']]);grp('Lights and dials',[['lights','Headlights'],['hazard','Hazards'],['dome','Cabin light'],['unit','km/h or mph']]);
-  this.buildTouch()}
- sync(){this.sels.forEach(([s,get])=>s.value=get());this.rngs.forEach(f=>f());this.carText();this.presetText();this.setupText();this.keyText();this.placeTouch();const d=this.g.set.drive;$('goOn').hidden=!d;if(d)$('goOnSub').textContent=`${CARS[d.car].name}, ${d.km.toFixed(1)} km in`;$('total').textContent=this.g.set.km>=1?`${Math.round(this.g.set.km).toLocaleString()} km driven so far`:''}
+  this.buildTouch();this.buildCity()}
+ // ---------- Downtown: its choices and its big map ----------
+ /** Rows of chips in the menu, the pause menu and the settings. All of them show the same choice. */
+ buildCity(){
+  const g=this.g;
+  for(const box of document.querySelectorAll('[data-city]'))for(const k of box.dataset.city.split(' ')){const C=CHOICES[k],row=el('div','chips');row.setAttribute('role','group');row.setAttribute('aria-label',C.name);row.append(el('span',0,C.name));for(const [v,n] of Object.entries(C.list)){const b=el('button',0,n);b.dataset.pick=k+' '+v;b.onclick=()=>{g.choose(k,v);this.cityText()};row.append(b)}box.append(row)}
+  for(const b of document.querySelectorAll('[data-turn]')){const k=b.dataset.turn,ids=Object.keys(CHOICES[k].list);b.onclick=()=>{g.choose(k,ids[(ids.indexOf(g.set[k])+1)%ids.length]);this.cityText()}}
+  const s=$('sheet'),at=e=>{const b=s.getBoundingClientRect();return this.sheet?.from(e.clientX-b.left,e.clientY-b.top)};
+  s.addEventListener('pointerdown',e=>{e.preventDefault();const p=at(e);if(p){g.town.aim(p);this.sheetText()}});
+  $('sheetClose').onclick=()=>this.atlas(false);$('sheetClear').onclick=()=>{g.town.aim(null);this.sheetText()};$('sheetGo').onclick=()=>{if(g.town.jump()){this.atlas(false);g.fade=.8}};$('pMap').onclick=()=>{g.pause(false);this.atlas(true)};
+ }
+ cityText(){for(const b of document.querySelectorAll('[data-turn]')){const C=CHOICES[b.dataset.turn];b.textContent=`${C.name}: ${C.list[this.g.set[b.dataset.turn]]}`}for(const b of document.querySelectorAll('[data-pick]')){const [k,v]=b.dataset.pick.split(' ');b.setAttribute('aria-pressed',this.g.set[k]==v)}}
+ atlasOpen(){return !$('atlas').hidden}
+ /** Alone, the city waits while you read the map. In a room it does not. */
+ atlas(on=!this.atlasOpen()){
+  const g=this.g;if(on==this.atlasOpen()||on&&(g.mode!='town'||g.over||g.paused))return;
+  if(on){this.letGo();g.held=!g.town.room;if(g.held)g.pause(true);this.show('atlas');this.sheetText();$('sheet').focus({preventScroll:true})}else{if(g.held)g.pause(false);else this.show(null);document.activeElement?.blur()}
+ }
+ sheetText(){const T=this.g.town,c=$('sheet'),b=c.getBoundingClientRect(),k=Math.min(devicePixelRatio||1,2),w=Math.round(b.width*k),h=Math.round(b.height*k);if(w<20)return;if(c.width!=w||c.height!=h){c.width=w;c.height=h}const x=c.getContext('2d');x.setTransform(k,0,0,k,0,0);this.sheet=T.atlas(x,b.width,b.height);
+  $('sheetGo').hidden=!T.may;$('sheetClear').hidden=!T.mark;$('sheetNote').textContent=T.mark?'The arrow at the top of the screen now points to your marker.':this.g.fingers?'Tap anywhere to set a marker.':'Click anywhere to set a marker, or move it with the arrow keys.'}
+ sync(){this.sels.forEach(([s,get])=>s.value=get());this.rngs.forEach(f=>f());this.carText();this.presetText();this.setupText();this.keyText();this.cityText();this.placeTouch();const d=this.g.set.drive;$('goOn').hidden=!d;if(d)$('goOnSub').textContent=`${CARS[d.car].name}, ${d.km.toFixed(1)} km in`;$('total').textContent=this.g.set.km>=1?`${Math.round(this.g.set.km).toLocaleString()} km driven so far`:''}
  /** the car being looked at: in the showroom, the one in the middle */
  get car(){return this.g.garage?this.g.room.id:this.g.set.car}
  carText(){const g=this.g,C=CARS[this.car]||CARS.sedan;$('cName').textContent=C.name;$('cKind').textContent=C.kind;$('ride').textContent=CARS[g.set.car].name;for(const b of $('cars').children)b.setAttribute('aria-pressed',b.dataset.car==this.car);$('cFacts').textContent=this.facts(this.car);const b=(id,v)=>$(id).style.width=clamp(v*100,6,100)+'%';const S=presetSetup(setupFor(this.car,g.set.setups),g.set.preset);b('b1',S.top/80);b('b2',Math.sqrt(S.power/250));b('b3',(S.grip-.6)/.7);b('b4',(S.brakes-5)/8);[...$('paints').children].forEach((x,i)=>x.setAttribute('aria-pressed',i==g.set.paint))}
@@ -47,7 +66,7 @@ export class UI{
    for(const q of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(q,e=>{if(this.fingers.delete(e.pointerId))read()})}
   const hold=(k,f)=>{const b=this.keysT[k];b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);b.toggleAttribute('data-on',true);f(true)});for(const q of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(q,()=>{b.toggleAttribute('data-on',false);f(false)})};
   hold('hand',v=>{g.touch.hand=v});hold('horn',v=>{g.audio.start();g.audio.horn(v)});
-  const tap={recover:()=>g.recover(),radio:()=>g.radio('next'),lights:()=>g.once.lights(),console:()=>this.console(),view:()=>g.cycleView(),pause:()=>g.pause()};
+  const tap={recover:()=>g.recover(),radio:()=>g.radio('next'),lights:()=>g.once.lights(),map:()=>g.once.map(),console:()=>this.console(),view:()=>g.cycleView(),pause:()=>g.pause()};
   for(const [k,f] of Object.entries(tap))this.keysT[k].onclick=f;
   box.addEventListener('contextmenu',e=>e.preventDefault());
   const pad=$('tPad'),knob=$('tKnob');let from=null;
@@ -120,7 +139,7 @@ export class UI{
   if(!this.keyBtns||!this.g.set)return;const keys=this.g.set.keys,lay=layoutOf(keys);for(const b of $('layouts').children)b.setAttribute('aria-pressed',b.dataset.layout==lay);
   for(const [id,{b,k}] of Object.entries(this.keyBtns)){k.textContent=this.waiting==id?'Press a key':keyName(keys[id]||'');b.classList.toggle('wait',this.waiting==id)}
   $('keyHelp').textContent=this.waiting?`Press the new key for “${ACTIONS[this.waiting][0]}”, or Esc to leave it.`:note||'Choose an action, then press its new key. Arrow keys also drive.';
-  const show=[['go','left','brake','right'],'hand','view',['lookLeft','lookRight','lookBack'],'recover','autodrive','preset','console',['nextStation','prevStation'],'nextTrack','lights','horn','photo'];
+  const show=[['go','left','brake','right'],'hand','view','map',['lookLeft','lookRight','lookBack'],'recover','autodrive','preset','console',['nextStation','prevStation'],'nextTrack','lights','horn','photo'];
   $('keyList').replaceChildren(...show.flatMap(a=>{const ids=[].concat(a),dt=el('dt'),name={go:'Drive and steer',lookLeft:'Look around',nextStation:'Change station'}[ids[0]]||ACTIONS[ids[0]][0];ids.forEach(i=>dt.append(el('kbd',0,keyName(keys[i]||'')),' '));return[dt,el('dd',0,name)]}));
  }
  /** While a new key is awaited, the next key press belongs to it. */
@@ -136,9 +155,10 @@ export class UI{
   return true;
  }
  // ---------- moving through menus without a mouse ----------
- panel(){return['settings','garage','pause','finish','party','menu'].map($).find(p=>!p.hidden)}
+ panel(){return['settings','garage','atlas','pause','finish','party','menu'].map($).find(p=>!p.hidden)}
  steerFocus(e){
   const dir={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.code],p=this.panel();if(!dir||!p||document.activeElement?.type=='text'&&dir[0])return;
+  if(document.activeElement===$('sheet')){e.preventDefault?.();this.g.town.nudge(dir);this.sheetText();return}
   const now=document.activeElement,slider=now&&now.type=='range',select=now&&now.tagName=='SELECT';
   if(dir[0]&&(slider||select)){
    e.preventDefault?.();
@@ -155,10 +175,10 @@ export class UI{
  }
  /** Where the keys start: the choice already marked, or the main button. */
  first(p,all){return all.find(q=>q.matches('#modes [data-on]'))||all.find(q=>q.matches('.main,.first'))||all[0]}
- press(){const p=this.panel(),q=document.activeElement;if(!p)return;if(!p.contains(q)){this.first(p,[...p.querySelectorAll('button:not(:disabled)')].filter(b=>b.getClientRects().length))?.focus();return}q.click()}
+ press(){const p=this.panel(),q=document.activeElement;if(!p)return;if(!p.contains(q)){this.first(p,[...p.querySelectorAll('button:not(:disabled)')].filter(b=>b.getClientRects().length))?.focus();return}if(q===$('sheet')){[$('sheetGo'),$('sheetClose')].find(b=>!b.hidden).focus();return}q.click()}
  /** Escape, Start or B: one step back, or pause while driving. */
- back(onlyBack){const g=this.g;if(!$('party').hidden){if(!g.party.on)this.show('menu')}else if(!$('settings').hidden)this.settings(false);else if(!$('garage').hidden){if(g.room?.inside){g.room.show('front');this.lookText('front')}else this.garage(false)}else if(g.mode!='menu'&&!g.over&&!(onlyBack&&!g.paused))g.pause()}
- show(id){for(const k of['menu','garage','settings','pause','finish','party'])$(k).hidden=k!==id;document.body.dataset.ui=id||'game'}
+ back(onlyBack){const g=this.g;if(this.atlasOpen()){this.atlas(false);return}if(!$('party').hidden){if(!g.party.on)this.show('menu')}else if(!$('settings').hidden)this.settings(false);else if(!$('garage').hidden){if(g.room?.inside){g.room.show('front');this.lookText('front')}else this.garage(false)}else if(g.mode!='menu'&&!g.over&&!(onlyBack&&!g.paused))g.pause()}
+ show(id){for(const k of['menu','garage','settings','pause','finish','party','atlas'])$(k).hidden=k!==id;document.body.dataset.ui=id||'game'}
  /** Back from a drive, the choice is to keep going. */
  menu(drove){this.sync();const d=this.g.set.drive,last=d&&(drove||!this.item||this.item=='resume')?'resume':this.item||'journey';this.item=null;this.pick(last);this.showScene();this.show('menu');$('hud').dataset.mode='menu';$('drawer').classList.remove('open')}
  // ---------- the menu: what is looked at, its scene, and the route line ----------
@@ -172,7 +192,7 @@ export class UI{
   const free=mode!='arcade'&&item!='resume'&&seq.length>1,B=spot(seq[stop]);
   $('lineNote').textContent=item=='resume'?`You are in ${B.name}`:mode=='arcade'?'Always from the first stage':city?B.sub:free?`Start in ${B.name}. ${B.sub}`:`Only ${B.name}, as chosen in Settings`;
   if(fresh)$('stops').replaceChildren(...seq.map((k,i)=>{const li=el('li'),b=el('button',0,spot(k).name);b.disabled=!free;b.onclick=()=>g.begin(mode,i);b.onfocus=()=>this.pick(item,i);b.onpointerenter=e=>{if(free&&e.pointerType=='mouse')this.pick(item,i)};li.append(b);return li}));
-  [...$('stops').children].forEach((li,i)=>li.toggleAttribute('data-on',i==stop));
+  [...$('stops').children].forEach((li,i)=>li.toggleAttribute('data-on',i==stop));$('cityOpts').hidden=!city;
  }
  sceneId(){return this.look=='town'?'town':`${this.look} ${this.seq[this.stop]}`}
  showScene(){this.rest.shown=this.sceneId();this.g.menuScene(this.look,this.seq[this.stop])}
@@ -193,13 +213,13 @@ export class UI{
  newCar(){if($('looks').querySelector('[data-look=inside]').getAttribute('aria-pressed')=='true')this.lookText('front');this.carText();this.setupText();document.querySelector(`#cars [data-car=${this.car}]`).scrollIntoView({block:'nearest',inline:'center'})}
  lookText(id){for(const b of $('looks').children)b.setAttribute('aria-pressed',b.dataset.look==id)}
  settings(on,tab){if(on){this.from=this.g.garage?'garage':this.g.mode=='menu'?'menu':'pause';this.sync();this.tab(tab||this.at)}this.waiting=null;this.show(on?'settings':this.from||'menu');if(!on)this.carText()}
- enter(m){const g=this.g;this.show(null);$('hud').dataset.mode=m;const tc=this.g.fingers;this.tips={journey:tc?'Arrows steer, the other thumb goes and brakes. Drag the view to look around.':(k=>`${k('go')} and ${k('brake')} to drive, ${k('left')} and ${k('right')} to steer. ${k('recover')} puts you back on the road, ${k('autodrive')} lets the car drive.`)(a=>keyName(this.g.set.keys[a])),arcade:'Reach each tunnel before the clock runs out. Nothing here takes points away.',town:g.town.event=='cruise'||!g.town.race?tc?'Go anywhere. The bridge with the hole wants about 80 km/h.':`Go anywhere. ${keyName(g.set.keys.hand)} is the handbrake, ${keyName(g.set.keys.recover)} puts you back on a street.`:`${g.town.race.course.name}. ${EVENTS[g.town.event].line}`,trance:'Sit back. Touch the wheel at any time to take over.'}[m];this.toast(this.tips,6);document.activeElement&&document.activeElement.blur()}
- pause(on){this.letGo();this.show(on?'pause':null)}
+ enter(m){const g=this.g;this.show(null);$('hud').dataset.mode=m;const tc=this.g.fingers;this.tips={journey:tc?'Arrows steer, the other thumb goes and brakes. Drag the view to look around.':(k=>`${k('go')} and ${k('brake')} to drive, ${k('left')} and ${k('right')} to steer. ${k('recover')} puts you back on the road, ${k('autodrive')} lets the car drive.`)(a=>keyName(this.g.set.keys[a])),arcade:'Reach each tunnel before the clock runs out. Nothing here takes points away.',town:g.town.event=='cruise'||!g.town.race?tc?'Go anywhere. The bridge with the hole wants about 80 km/h.':`Go anywhere. ${keyName(g.set.keys.map)} opens the map, ${keyName(g.set.keys.hand)} is the handbrake, ${keyName(g.set.keys.recover)} puts you back on a street.`:`${g.town.race.course.name}. ${EVENTS[g.town.event].line}`,trance:'Sit back. Touch the wheel at any time to take over.'}[m];this.toast(this.tips,6);document.activeElement&&document.activeElement.blur()}
+ pause(on){this.letGo();const town=this.g.mode=='town';$('pCity').hidden=$('pMap').hidden=!town;this.cityText();this.show(on?'pause':null)}
  /** The result of an event in Downtown. */
  finishTown(o){this.townText=true;const q=s=>$('finish').querySelector(s);q('h2').textContent=o.title;q('.lead').textContent=o.lead;$('fScore').textContent=o.big;$('fRun').hidden=true;$('fNote').textContent=o.note||'';$('nextCourse').hidden=$('look').hidden=$('again').hidden=!!o.wait;$('home').textContent=this.g.town.room?'Back to the room':'Main menu';$('again').textContent='Again';$('fList').replaceChildren(...o.list.map(([a,b,c,me])=>{const li=el('li');li.append(el('span',0,a),el('span',0,b),el('span',0,c));li.toggleAttribute('data-me',me);return li}));this.g.over=true;this.letGo();this.show('finish')}
  big(t){const e=$('big');if(t=='Go')$('toast').classList.remove('on');e.textContent=t;e.classList.add('on');clearTimeout(this.bigT);this.bigT=setTimeout(()=>e.classList.remove('on'),t=='Go'?700:800)}
  /** What the city's HUD says, a few times a second. */
- town(o){if(!o)return;$('tPos').textContent=o.head;$('tPos').classList.toggle('late',!!o.late);$('tOf').textContent=o.of?`of ${o.of}`:'';$('tSub').textContent=o.sub;const a=$('tGoal');a.classList.toggle('on',o.turn!=null&&this.g.set.hud!='off');if(o.turn!=null){$('tArrow').style.transform=`rotate(${(o.turn*57.3).toFixed(0)}deg)`;$('tFar').textContent=distanceText(o.far,this.g.player.unit)}o.map.paint(this.mapX||(this.mapX=$('map').getContext('2d')),300)}
+ town(o){if(!o)return;$('tPos').textContent=o.head;$('tPos').classList.toggle('late',!!o.late);$('tOf').textContent=o.of?`of ${o.of}`:'';$('tSub').textContent=o.sub;const a=$('tGoal');a.classList.toggle('on',o.turn!=null&&this.g.set.hud!='off');if(o.turn!=null){$('tArrow').style.transform=`rotate(${(o.turn*57.3).toFixed(0)}deg)`;$('tFar').textContent=distanceText(o.far,this.g.player.unit)}const h=$('tHurt');h.classList.toggle('on',o.hurt>.02);h.firstChild.style.transform=`scaleX(${(1-o.hurt).toFixed(3)})`;h.classList.toggle('worn',o.hurt>.66);$('tCops').classList.toggle('on',!!o.chased);o.map.paint(this.mapX||(this.mapX=$('map').getContext('2d')),300)}
  finish(){const q=s=>$('finish').querySelector(s);q('h2').textContent='That’s the sunset';q('.lead').textContent='The clock ran out, the road did not.';$('fRun').hidden=false;$('fNote').textContent='';$('fList').replaceChildren();$('nextCourse').hidden=$('look').hidden=true;$('home').textContent='Main menu';$('again').hidden=false;$('again').textContent='Drive it again';$('fScore').textContent=Math.round(this.g.score).toLocaleString();$('fStage').textContent=this.g.stage;$('fDist').textContent=(this.g.player.odo/1000).toFixed(1)+' km';this.show('finish')}
  view(v){document.body.dataset.view=v}
  place(B){if(this.g.mode=='menu'||this.g.mode=='town'&&this.g.town.event!='cruise')return;$('pName').textContent=B.name;$('pSub').textContent=B.sub;$('place').classList.add('on');this.pl=5}
@@ -207,7 +227,7 @@ export class UI{
  console(){const d=$('drawer');d.classList.toggle('open');this.syncConsole()}
  photo(){document.body.classList.toggle('photo');if(!document.body.classList.contains('photo'))this.toast('Photo mode off')}
  syncConsole(){const g=this.g,p=g.player,i=g.audio.info;$('now').textContent=i.on?`${i.freq} ${i.name}: ${i.by||i.now}`:'Off';$('cab').textContent=`${p.cab.temp}° set, ${Math.round(p.cab.inT)}° inside, fan ${p.cab.fan}, ${p.cab.mode}`;const on={power:i.on,ac:p.cab.ac,defog:p.cab.defog,hazard:p.hazard,dome:p.dome,lights:p.lit};for(const b of $('ctl').querySelectorAll('button')){const c=b.dataset.c;b.setAttribute('aria-pressed',/^wip/.test(c)?p.wip.mode==+c[3]:!!on[c])}}
- update(dt){const g=this.g,p=g.player;if(g.mode=='menu'&&!$('menu').hidden&&this.rest.look(this.sceneId(),dt))this.showScene();if((this.tw-=dt)<0)$('toast').classList.remove('on');if((this.pl-=dt)<0)$('place').classList.remove('on');this.k=(this.k||0)+dt;if(this.k<.1)return;this.k=0;if($('drawer').classList.contains('open'))this.syncConsole();
+ update(dt){const g=this.g,p=g.player;if(g.mode=='menu'&&!$('menu').hidden&&this.rest.look(this.sceneId(),dt))this.showScene();if((this.tw-=dt)<0)$('toast').classList.remove('on');if((this.pl-=dt)<0)$('place').classList.remove('on');this.k=(this.k||0)+dt;if(this.k<.1)return;this.k=0;if(this.atlasOpen())this.sheetText();if($('drawer').classList.contains('open'))this.syncConsole();
   if(g.mode=='arcade'){$('aScore').textContent=String(Math.round(g.score)).padStart(6,'0');$('aTime').textContent=Math.ceil(g.clock);$('aTime').classList.toggle('low',g.clock<15);$('aStage').textContent=g.stage}
   this.drawHud()}
  drawHud(){

@@ -124,7 +124,7 @@ export function buildCity(seed = 5) {
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
     const kind = district(i, j), x0 = i * BLOCK + half(i) + WALK, x1 = (i + 1) * BLOCK - half(i + 1) - WALK, s0 = j * BLOCK + half(j) + WALK, s1 = (j + 1) * BLOCK - half(j + 1) - WALK;
     if (kind === 'river') continue;
-    if (kind === 'park') { for (let k = 0; k < 26; k++) { const x = i * BLOCK + 14 + R() * 72, s = j * BLOCK + 14 + R() * 72; if (Math.abs(x - 700) > 7 && Math.abs(s - 200) > 7 && !RAMPS.some(r => Math.hypot(r.x - x, r.s - s) < 26)) tree(x, s, pick([2, 2, 2, 1, 9]), 7 + R() * 8); } for (let k = 0; k < 5; k++) prop('bench', i * BLOCK + 20 + R() * 60, j * BLOCK + (i % 2 ? 91 : 9.5) + 3, 0); continue; }
+    if (kind === 'park') { for (let k = 0; k < 26; k++) { const x = i * BLOCK + 14 + R() * 72, s = j * BLOCK + 14 + R() * 72; if (Math.abs(x - 700) > 7 && Math.abs(s - 200) > 7 && !RAMPS.some(r => Math.hypot(r.x - x, r.s - s) < 26)) tree(x, s, pick([2, 2, 2, 1, 9]), 7 + R() * 8); } for (let k = 0; k < 5; k++) prop('bench', i * BLOCK + 20 + R() * 60, j * BLOCK + (i % 2 ? 82 : 9.5) + 3, 0); continue; }
     if (kind === 'plaza') { // a fountain and benches
       const cx = (x0 + x1) / 2, cs = (s0 + s1) / 2; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; part(cx + Math.cos(a) * 6.5, 0, cs + Math.sin(a) * 6.5, 5, 0.8, 5, [.55, .53, .5], 0, 1); }
       part(cx, 0, cs, 2, 4.2, 2, [.5, .48, .46], 0, 1); part(cx, 4.2, cs, 4.6, .4, 4.6, [.5, .48, .46], 0, 1); solid(cx, cs, 15, 15, 1);
@@ -166,25 +166,40 @@ export function buildCity(seed = 5) {
   }
   for (let s = -40; s < SIZE + 40; s += 40) { for (const q of [-1, 1]) { part(rx + q * 4.4, 7.2, s + 20, .5, .8, 40, rust); part(rx + q * 5.6, 8, s + 20, .12, 1, 40, iron); } part(rx, 7.6, s + 20, 9.4, .25, 40, [.23, .2, .17]); }
   // Street lamps, trees, small things and traffic lights along every open piece of street.
+  const Q = rng(seed + 100), facing = (side, north) => (north ? (side > 0 ? -Math.PI / 2 : Math.PI / 2) : (side > 0 ? Math.PI : 0)), taken = (x, s, r = 1.1) => { for (let k = props.length - 1; k >= 0 && k > props.length - 90; k--) if (Math.abs(props[k].x - x) < r && Math.abs(props[k].s - s) < r) return true; return trees.some(t => Math.abs(t.x - x) < r && Math.abs(t.s - s) < r); };
   const along = (k, j, north) => {
     const hw = half(k), a0 = j * BLOCK + half(j) + WALK + 1, a1 = (j + 1) * BLOCK - half(j + 1) - WALK - 1, put = (side, a, off) => (north ? [k * BLOCK + side * (hw + off), a] : [a, k * BLOCK + side * (hw + off)]);
     const river = north && j === RIVER;
     for (const side of [-1, 1]) {
-      for (const f of [0.14, 0.5, 0.86]) { const [x, s] = put(side, j * BLOCK + f * BLOCK, 0.7), y = ground(x, s); if (y <= WATER || north && k === BROKEN && j === RIVER) continue; lamps.push({ x, s, y: Math.max(0, y), side, north }); if (!river) posts.push({ x, s, r: 0.2 }); }
+      for (const f of [0.14, 0.5, 0.86]) { const [x, s] = put(side, j * BLOCK + f * BLOCK, 0.7), y = ground(x, s); if (y <= WATER || north && k === BROKEN && j === RIVER) continue; const l = { x, s, y: Math.max(0, y), side, north, post: null }; lamps.push(l); if (!river) { l.post = { x, s, r: 0.2, snap: 6 }; posts.push(l.post); } props.push({ kind: 'lamp', x, s, y: l.y, yaw: facing(side, north), post: l.post, of: l }); }
       if (river) continue;
       const b = north ? district(side > 0 ? k : k - 1, j) : district(j, side > 0 ? k : k - 1), leafy = b === 'homes' || b === 'park' || b === 'mid' || (k === N && side > 0);
       for (let a = a0 + 6; a < a1 - 4; a += 9 + R() * 9) {
         const f = (a - j * BLOCK) / BLOCK; if ([0.14, 0.5, 0.86].some(q => Math.abs(q - f) < 0.03)) continue;
         const [x, s] = put(side, a, 0.9 + R() * 0.3); if (k === RAIL && north && R() < .7) continue;
         if (leafy && R() < 0.5) tree(x, s, pick(k === N ? [5, 6] : [2]), 6 + R() * 3.5);
-        else if (R() < 0.62) prop(pick(['meter', 'meter', 'bin', 'mail', 'hydrant', 'papers', 'cone', 'booth']), x, s, north ? (side > 0 ? -Math.PI / 2 : Math.PI / 2) : (side > 0 ? Math.PI : 0));
+        else if (R() < 0.62) prop(pick(['meter', 'meter', 'bin', 'mail', 'hydrant', 'papers', 'cone', 'booth']), x, s, facing(side, north));
       }
+      // More to knock over, from its own dice, so the rest of the city stays as it was. At the kerb and along the house fronts.
+      const busy = b === 'shops' || b === 'mid' || b === 'tower' || b === 'plaza', kerb = busy ? ['bollard', 'bollard', 'planter', 'bike', 'bag', 'meter', 'sign', 'cart', 'barrel'] : b === 'homes' ? ['bag', 'bag', 'mail', 'planter', 'bike', 'sign', 'hydrant'] : b === 'park' ? ['bench', 'planter', 'bin', 'sign', 'bike'] : ['barrel', 'barrel', 'pallet', 'crate', 'sign', 'bag', 'cone'];
+      const front = busy ? ['board', 'planter', 'stall', 'table', 'bag', 'board', 'kiosk', 'boxes'] : b === 'works' ? ['pallet', 'barrel', 'boxes', 'crate'] : b === 'homes' ? ['bag', 'planter', 'bin'] : [];
+      for (let a = a0 + 3 + Q() * 3; a < a1 - 2; a += 3.6 + Q() * 4.4) {
+        const f = (a - j * BLOCK) / BLOCK; if ([0.14, 0.5, 0.86].some(q => Math.abs(q - f) < 0.022) || k === RAIL && north) continue;
+        const wall = Q() < 0.42, list = wall ? front : kerb, kind = list[Math.floor(Q() * list.length)]; if (!kind || taken(...put(side, a, wall ? 3.35 : 1))) continue;
+        const [x, s] = put(side, a, wall ? 3.35 : 0.95 + Q() * 0.25); prop(kind, x, s, facing(side, north) + (kind === 'bag' || kind === 'boxes' || kind === 'pallet' ? Q() * 3 : 0));
+        if (kind === 'bollard') for (let q = 1; q < 4; q++) { const [bx, bs] = put(side, a + q * 1.3, 1); if (!taken(bx, bs, 0.7)) prop('bollard', bx, bs, 0); }
+      }
+      if (half(k) > 7 && !(k === RAIL && north) && Q() < 0.34) { const [x, s] = put(side, a0 + 22 + Q() * 8, 1.25); if (!taken(x, s, 2)) prop('shelter', x, s, facing(side, north)); }
+      // Road works in the parking lane of a wide street.
+      if (half(k) > 7 && !(k === RAIL && north) && Q() < 0.2) { const from = a0 + 12 + Q() * 20; for (let q = 0; q < 9; q++) { const [x, s] = put(side, from + q * 2.6, -1.5 - (q % 2) * 0.5); prop(q % 4 === 0 ? 'barrier' : q % 3 ? 'cone' : 'barrel', x, s, north ? (q % 4 ? 0 : Math.PI / 2) : 0); } }
+      // Garden fences.
+      if (b === 'homes' && Q() < 0.75) for (let a = a0 + 3; a < a1 - 3; a += 2.3) if (Q() < 0.86) { const [x, s] = put(side, a, 4.15); prop('fence', x, s, facing(side, north)); }
     }
   };
   for (let k = 0; k <= N; k++) for (let j = 0; j < N; j++) { if (open(k, j, true) || k === BROKEN) along(k, j, true); if (open(j, k, false)) along(k, j, false); }
   for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) for (const [dx, ds, yaw] of [[1, 1, 0], [-1, -1, Math.PI], [1, -1, Math.PI / 2], [-1, 1, -Math.PI / 2]]) {
     const x = i * BLOCK + dx * (half(i) + 0.8), s = j * BLOCK + ds * (half(j) + 0.8);
-    signals.push({ i, j, x, s, yaw, north: Math.abs(Math.cos(yaw)) > 0.5 }); part(x, 0, s, .16, 4.3, .16, [.12, .13, .13]); part(x, 3.1, s, .34, 1.15, .34, [.05, .05, .05]); posts.push({ x, s, r: .16 });
+    const post = { x, s, r: .16, snap: 5 }, q = { i, j, x, s, yaw, north: Math.abs(Math.cos(yaw)) > 0.5, post }; signals.push(q); posts.push(post); props.push({ kind: 'signal', x, s, yaw, post, of: q });
   }
   return { houses, parts, trees, signs, lamps, posts, solids, props, signals, index: index(solids, posts) };
 }

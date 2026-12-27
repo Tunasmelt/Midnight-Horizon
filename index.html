@@ -26,7 +26,7 @@
   <nav id="modes" class="list" aria-label="Drive"><button id="goOn" data-item="resume" hidden><b>Keep going</b><span id="goOnSub"></span></button></nav>
   <p id="about"></p>
   <nav class="list small" aria-label="Car and settings"><button id="garageBtn"><b>Showroom</b><em id="ride"></em></button><button id="partyBtn"><b>Race friends</b></button><button id="setBtn"><b>Settings</b></button></nav>
-  <div id="line"><p id="lineNote"></p><ol id="stops"></ol></div>
+  <div id="line"><p id="lineNote"></p><div id="cityOpts" hidden><button data-turn="cityHour"></button><button data-turn="cityWeather"></button></div><ol id="stops"></ol></div>
   <p id="total"></p>
 </main>
 
@@ -72,7 +72,7 @@
       <label>Steer by touch<select id="sTouch"></select></label>
       <label class="ck"><input type="checkbox" id="sSwap">Pedals on the left, steering on the right</label><label class="ck"><input type="checkbox" id="sWide">Full screen while driving on a phone</label>
     </div>
-    <p>Left stick steers, right stick looks around, triggers drive. Press the left stick to get back on the road, the right one to look back. A handbrake, B horn, X lights, Y view, bumpers change station, Select changes the driving preset, Start pauses. D-pad: up wipers, down defog, left and right indicators.</p>
+    <p>Left stick steers, right stick looks around, triggers drive. Press the left stick to get back on the road, the right one to look back. In Downtown, Select opens the map. A handbrake, B horn, X lights, Y view, bumpers change station, Select changes the driving preset, Start pauses. D-pad: up wipers, down defog, left and right indicators.</p>
     <nav><button id="keyReset">Reset controls</button></nav>
   </div>
   <div id="tab-trip" role="tabpanel" hidden>
@@ -81,6 +81,7 @@
       <label>Road width <output id="sLanesV"></output><input type="range" id="sLanes" min="2" max="9" step="1"></label>
       <label>Traffic <output id="sTrafficV"></output><input type="range" id="sTraffic" min="0" max="1.8" step="0.1"></label>
     </div>
+    <h3>Downtown</h3><div class="rows" data-city="cityHour cityWeather damage police"></div>
   </div>
   <div id="tab-screen" role="tabpanel" hidden>
     <div class="grid">
@@ -95,9 +96,16 @@
 
 <section id="pause" class="panel" hidden>
   <h2>Pulled over</h2>
-  <nav class="list small"><button id="resume" class="first">Keep driving</button><button id="pRoad">Back on the road</button><button id="pCar">Change car</button><button id="setBtn2">Settings</button><button id="setupBtn">Car setup</button><button id="keysBtn">Controls</button><button id="dbgBtn">Debug menu</button><button id="quit">Main menu</button></nav>
+  <nav class="list small"><button id="resume" class="first">Keep driving</button><button id="pMap" hidden>Map</button><button id="pRoad">Back on the road</button><button id="pCar">Change car</button><button id="setBtn2">Settings</button><button id="setupBtn">Car setup</button><button id="keysBtn">Controls</button><button id="dbgBtn">Debug menu</button><button id="quit">Main menu</button></nav>
   <div class="chips" data-presets="short" role="group" aria-label="Driving preset"></div>
+  <div id="pCity" data-city="cityHour cityWeather" hidden></div>
   <dl id="keyList"></dl>
+</section>
+
+<section id="atlas" class="panel" hidden aria-label="Map of Downtown">
+  <canvas id="sheet" tabindex="0" aria-label="The city from above. Arrow keys move the marker."></canvas>
+  <aside><h2>Downtown</h2><p id="sheetNote" role="status"></p><nav class="list small"><button id="sheetClose" class="first">Back to the car</button><button id="sheetGo" hidden>Take me there</button><button id="sheetClear" hidden>Clear the marker</button></nav>
+  <ul><li><i style="background:#ffb54a"></i>Gate, marker or ramp</li><li><i style="background:#5aa2ff"></i>Police</li><li><i style="background:#ff4a3a"></i>Police after you</li></ul></aside>
 </section>
 
 <section id="party" class="panel" hidden>
@@ -133,11 +141,11 @@
   </div>
   <div id="radioNow"><b id="rName"></b><span id="rSong"></span></div>
   <div id="place"><b id="pName"></b><span id="pSub"></span></div>
-  <div id="town"><canvas id="map" width="300" height="300" aria-label="Map"></canvas><div id="tGoal"><i id="tArrow"></i><span id="tFar"></span></div><div id="tHead"><b id="tPos"></b><span id="tOf"></span><em id="tSub"></em></div></div><div id="tags" aria-hidden="true"></div><div id="big" aria-live="assertive"></div>
+  <div id="town"><canvas id="map" width="300" height="300" aria-label="Map"></canvas><div id="tGoal"><i id="tArrow"></i><span id="tFar"></span></div><div id="tHead"><b id="tPos"></b><span id="tOf"></span><em id="tSub"></em></div><div id="tHurt" aria-label="Condition of the car"><i></i></div><div id="tCops">Police</div></div><div id="tags" aria-hidden="true"></div><div id="big" aria-live="assertive"></div>
   <div id="toast" role="status"></div>
 </div>
 <div id="drawer" aria-label="Car console"><div id="ctl"></div></div>
-<div id="touch"><div id="tPad" aria-label="Slide to steer"><i id="tKnob"></i></div><button data-touch-key="left" aria-label="Steer left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-8 7 8 7z" fill="currentColor"/></svg></button><button data-touch-key="right" aria-label="Steer right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l8 7-8 7z" fill="currentColor"/></svg></button><button data-touch-key="brake" aria-label="Brake, then reverse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h10v14H7z M7 9.5h10M7 14.5h10"/></svg></button><button data-touch-key="gas" aria-label="Go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4v7H9v-7H5z" fill="currentColor"/></svg></button><button data-touch-key="recover" aria-label="Back on the road"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12a6 6 0 106-6H7"/><path d="M10 3L7 6l3 3"/></svg></button><button data-touch-key="radio" aria-label="Next station"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l9-2v11"/><circle cx="7" cy="17" r="2" fill="currentColor"/><circle cx="16" cy="15" r="2" fill="currentColor"/></svg></button><button data-touch-key="hand" aria-label="Handbrake"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M10 16V8h2.5a2.3 2.3 0 010 4.6H10"/></svg></button><button data-touch-key="horn" aria-label="Horn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l8 4V6l-8 4z"/><path d="M18 9.5c1 1.5 1 3.5 0 5"/></svg></button><button data-touch-key="lights" aria-label="Headlights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c5 0 8 2.5 8 6s-3 6-8 6z"/><path d="M8 8l-4 1M8 12H4M8 16l-4 1"/></svg></button><button data-touch-key="console" aria-label="Radio, climate and lights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 16h14"/><circle cx="9" cy="8" r="2" fill="currentColor"/><circle cx="15" cy="16" r="2" fill="currentColor"/></svg></button><button data-touch-key="view" aria-label="Change view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l1.5-2h5L16 8h4v10H4z"/><circle cx="12" cy="13" r="3"/></svg></button><button data-touch-key="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button></div>
+<div id="touch"><div id="tPad" aria-label="Slide to steer"><i id="tKnob"></i></div><button data-touch-key="left" aria-label="Steer left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-8 7 8 7z" fill="currentColor"/></svg></button><button data-touch-key="right" aria-label="Steer right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l8 7-8 7z" fill="currentColor"/></svg></button><button data-touch-key="brake" aria-label="Brake, then reverse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h10v14H7z M7 9.5h10M7 14.5h10"/></svg></button><button data-touch-key="gas" aria-label="Go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4v7H9v-7H5z" fill="currentColor"/></svg></button><button data-touch-key="map" aria-label="Map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l5-2 6 2 5-2v12l-5 2-6-2-5 2zM9 5v12M15 7v12"/></svg></button><button data-touch-key="recover" aria-label="Back on the road"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12a6 6 0 106-6H7"/><path d="M10 3L7 6l3 3"/></svg></button><button data-touch-key="radio" aria-label="Next station"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l9-2v11"/><circle cx="7" cy="17" r="2" fill="currentColor"/><circle cx="16" cy="15" r="2" fill="currentColor"/></svg></button><button data-touch-key="hand" aria-label="Handbrake"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M10 16V8h2.5a2.3 2.3 0 010 4.6H10"/></svg></button><button data-touch-key="horn" aria-label="Horn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l8 4V6l-8 4z"/><path d="M18 9.5c1 1.5 1 3.5 0 5"/></svg></button><button data-touch-key="lights" aria-label="Headlights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c5 0 8 2.5 8 6s-3 6-8 6z"/><path d="M8 8l-4 1M8 12H4M8 16l-4 1"/></svg></button><button data-touch-key="console" aria-label="Radio, climate and lights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 16h14"/><circle cx="9" cy="8" r="2" fill="currentColor"/><circle cx="15" cy="16" r="2" fill="currentColor"/></svg></button><button data-touch-key="view" aria-label="Change view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l1.5-2h5L16 8h4v10H4z"/><circle cx="12" cy="13" r="3"/></svg></button><button data-touch-key="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button></div>
 <aside id="dbg" hidden aria-label="Debug menu"></aside>
 <script type="module" src="js/main.js"></script>
 </body>
