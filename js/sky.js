@@ -21,7 +21,8 @@ export const WEATHER={
  storm:{name:'Thunderstorm',rain:1,snow:0,fog:.0013,mist:.03,cloud:1,wet:1,cover:0,grip:.74,wind:.9,storm:1},
  snow:{name:'Snow',rain:0,snow:.65,fog:.0009,mist:.02,cloud:.6,wet:.15,cover:.7,grip:.68,wind:.2},
  blizzard:{name:'Blizzard',rain:0,snow:1,fog:.003,mist:.07,cloud:1,wet:.1,cover:1,grip:.58,wind:1},
- dust:{name:'Dust',rain:0,snow:0,fog:.0021,mist:.05,cloud:.2,wet:0,cover:0,grip:.9,wind:.8,dust:1}};
+ dust:{name:'Dust',rain:0,snow:0,fog:.0021,mist:.05,cloud:.2,wet:0,cover:0,grip:.9,wind:.8,dust:1},
+ hurricane:{name:'Hurricane',rain:1,snow:0,fog:.0019,mist:.045,cloud:1,wet:1,cover:0,grip:.7,wind:1.8,storm:1,gale:1}};
 export const HOURS={auto:'As the place prefers',pass:'Passes by itself',dawn:'Morning',day:'Midday',golden:'Golden hour',dusk:'Dusk',night:'Night'};
 const V3=a=>new THREE.Vector3(...a);
 /** Clouds that move, a moon with its phase, stars, and what only some places have. Laid over the picture of the sky. */

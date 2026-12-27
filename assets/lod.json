@@ -175,6 +175,21 @@
   "middle": 2751,
   "far": 861
  },
+ "t_elster": {
+  "full": 9512,
+  "middle": 2847,
+  "far": 956
+ },
+ "t_hoshi": {
+  "full": 9103,
+  "middle": 2801,
+  "far": 935
+ },
+ "t_marquise": {
+  "full": 9035,
+  "middle": 2706,
+  "far": 837
+ },
  "t_medic": {
   "full": 8989,
   "middle": 2732,
@@ -184,6 +199,16 @@
   "full": 9002,
   "middle": 2796,
   "far": 933
+ },
+ "t_pony": {
+  "full": 7936,
+  "middle": 2405,
+  "far": 744
+ },
+ "t_raijin": {
+  "full": 6103,
+  "middle": 1851,
+  "far": 577
  },
  "t_rally": {
   "full": 9379,

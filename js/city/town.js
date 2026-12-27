@@ -15,6 +15,7 @@ import { Bits } from './bits.js';
 import { Cop, Raider } from './police.js';
 import { Heist, sideOf, other } from './heist.js';
 import { Told, packCars, packHurt, readHurt, portion, okBroken, BEAT } from '../net/share.js';
+import { CLASSIC_SHAPE } from '../classics.js';
 import { blow, newHurt, throwUp, toughness, fuse, shock, SOFT, FRAIL, ownBlow, ownLimp, gather } from './wreck.js';
 import { FRESH, tough as holds, shed, fume } from '../harm.js';
 import { draw as drawAtlas, spot } from './atlas.js';
@@ -25,8 +26,9 @@ export const DOWNTOWN = { id: 'downtown', name: 'Downtown', sub: 'Lake on one si
 const HOURS = { cruise: 'day', blitz: 'golden', checkpoint: 'day', circuit: 'dusk', robbers: 'golden' };
 /** Which traffic model stands in for each player car when it is seen from outside. */
 export const STANDIN = { sedan: 't_sedan', wagon: 't_wagon', muscle: 't_muscle', touring: 't_touring', compact: 't_compact', cab: 't_cab', hauler: 't_hauler', concept: 't_concept', bantam: 't_bantam', rally: 't_rally', drover: 't_drover', trail: 't_trail', van: 't_van', rod: 't_rod', medic: 't_medic', patrol: 't_police', astral: 't_astral' };
+const WEARS = { ...STANDIN, ...CLASSIC_SHAPE };
 /** What stands in for a car that has not arrived yet. */
-const MEANWHILE = { t_muscle: 't_sedan', t_touring: 't_sedan', t_concept: 't_luxe', t_bantam: 't_compact', t_rally: 't_hatch', t_drover: 't_pickup', t_trail: 't_suv', t_van: 't_suv', t_medic: 't_suv', t_rod: 't_compact', t_astral: 't_luxe' };
+const MEANWHILE = { t_muscle: 't_sedan', t_touring: 't_sedan', t_concept: 't_luxe', t_bantam: 't_compact', t_rally: 't_hatch', t_drover: 't_pickup', t_trail: 't_suv', t_van: 't_suv', t_medic: 't_suv', t_rod: 't_compact', t_astral: 't_luxe', t_pony: 't_sedan', t_raijin: 't_sedan', t_hoshi: 't_hatch', t_elster: 't_hatch', t_marquise: 't_luxe' };
 const angle = a => Math.atan2(Math.sin(a), Math.cos(a)), ord = n => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
 export const HERE = 18;
 export const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -82,7 +84,7 @@ export class Town {
   key() { return `${this.event}-${(this.race?.course?.name || '').toLowerCase().replace(/\W+/g, '-')}`; }
   type(id) { const list = this.g.traffic.types; return list.find(t => t.id === id) || list.find(t => t.id === MEANWHILE[id]) || list.find(t => t.id === 't_sedan') || list[0]; }
   /** Gives a friend the shape of the car they drive, as soon as it is here. */
-  wears(f) { const id = STANDIN[f.car]; f.T = this.type(id); if (f.T.id !== id) this.g.traffic.more?.(id).then(T => { if (T && STANDIN[f.car] === id) f.T = T; }); }
+  wears(f) { const id = WEARS[f.car]; f.T = this.type(id); if (f.T.id !== id) this.g.traffic.more?.(id).then(T => { if (T && WEARS[f.car] === id) f.T = T; }); }
 
   // ---------- one step of 1/120 s ----------
   step(dt, input, grip) {
@@ -91,7 +93,7 @@ export class Town {
     const inp = hold ? { ...FREE, brk: menu || Math.abs(p.v) < .2 ? 0 : .8 } : { ...input }, friends = this.near, solid = [...this.streets.cars, ...(this.rivals || []), ...this.cops, ...this.away, ...friends];
     const vx0 = p.v * Math.sin(p.yaw), vs0 = p.v * Math.cos(p.yaw);
     const bad = p.hurt.all > 0 ? ownLimp(p.hurt) : null; if (bad && p.v > 3 && !hold) inp.steer = clamp(inp.steer + bad.pull, -1, 1);
-    const hits = roam(d, at, this.r, inp, { grip, setup: bad ? { ...p.setup, power: p.setup.power * bad.power, top: p.setup.top * bad.top } : p.setup, assists: { steerHelp: p.steerHelp, curveHelp: 1 }, city: this.city, cars: solid, size }, dt);
+    const hits = roam(d, at, this.r, inp, { grip, setup: bad ? { ...p.setup, power: p.setup.power * bad.power, top: p.setup.top * bad.top } : p.setup, assists: { steerHelp: p.steerHelp, curveHelp: 1 }, city: this.city, cars: solid, size, wind: p.wind || 0 }, dt);
     p.odo += Math.hypot(at.x - p.lat, at.s - p.s);
     Object.assign(p, { lat: at.x, s: at.s, yaw: at.yaw, v: d.v, set: 0, steer: d.steer, thr: d.thr, brk: d.brk, gear: d.gear, rpm: d.rpm, y: this.r.y, tip: this.r.tip, a: damp(p.a, d.ax, 9, dt), vWorld: d.v });
     p.slip = damp(p.slip, Math.max(0, d.slip - 4) * .12 + (inp.hand && p.v > 6 ? 1 : 0), 8, dt); p.contact = Math.max(0, p.contact - dt * 4); p.scrape = 0;
@@ -310,11 +312,11 @@ export class Town {
     else if (v === 'menu') { const a = .75 + Math.sin(t * .05) * .1, D = m.M.len * (innerWidth < innerHeight ? 2.2 : 1.45), side = innerWidth > 820 ? .19 : 0; look(p.lat - Math.sin(a) * D, 1.05, -Math.cos(a) * D * .8, p.lat, .7, 0); c.rotateY(side); fov = 42; }
     else if (v === 'cine') { const a = t * .16, D = 8.5 + Math.sin(t * .11) * 2.5; look(p.lat + Math.sin(a) * D, y + 1.3 + (1 + Math.sin(t * .09)) * 1.7, Math.cos(a) * D, p.lat, y + .8, 0); fov = 46; }
     else {
-      const ar = v === 'arcade', tall = m.M.dim[1]; let D = (ar ? m.M.len * .5 + 3.5 : m.M.len * .5 + 4.9) + sp * .02 + near2('pull', clamp(p.a * .075, -.5, .7), .5); const H = ar ? tall * 1.02 + .35 : tall + 1.15, back = turned - L.yaw, f = [Math.sin(back), Math.cos(back)];
+      const ar = v === 'arcade', tall = m.M.dim[1]; let D = (ar ? m.M.len * .5 + 3.5 : m.M.len * .5 + 4.9) + sp * .02 + near2('pull', clamp(p.a * .075, -.5, .7) + g.tank.on * .9, .5); const H = ar ? tall * 1.02 + .35 : tall + 1.15, back = turned - L.yaw, f = [Math.sin(back), Math.cos(back)];
       // Stay out of the houses: come closer when one is in the way.
       for (let r = 1.6; r < D; r += .5) { let hit = false; for (const o of near(this.city, p.lat - f[0] * r, p.s - f[1] * r, 1)) if (o.w && o.h > H && Math.abs(p.lat - f[0] * r - o.x) < o.w / 2 + .35 && Math.abs(p.s - f[1] * r - o.s) < o.d / 2 + .35) { hit = true; break; } if (hit) { D = Math.max(1.6, r - .5); break; } }
       if (F.D === undefined || first) F.D = D; F.D = D < F.D ? damp(F.D, D, 14, dt) : damp(F.D, D, 2.5, dt); D = F.D;
-      const ahead = Math.abs(L.yaw) > .3 ? 0 : ar ? 16 : 9, e = near2('look', p.yaw, .2); look(p.lat - f[0] * D, up + H, f[1] * D, p.lat + Math.sin(e) * ahead, up + (ar ? H * .72 : 1.25), -Math.cos(e) * ahead); c.rotation.x += L.pitch * .6; c.rotation.z = near2('tilt', p.roll * .3, .3); fov = (ar ? 54 : 57) + sp * .3;
+      const ahead = Math.abs(L.yaw) > .3 ? 0 : ar ? 16 : 9, e = near2('look', p.yaw, .2); look(p.lat - f[0] * D, up + H, f[1] * D, p.lat + Math.sin(e) * ahead, up + (ar ? H * .72 : 1.25), -Math.cos(e) * ahead); c.rotation.x += L.pitch * .6; c.rotation.z = near2('tilt', p.roll * .3, .3); fov = (ar ? 54 : 57) + sp * .3 + near2('rush', g.tank.on * 11, .5);
     }
     const asp = g.cv.clientWidth / Math.max(1, g.cv.clientHeight); if (asp < 1) fov = Math.min(88, fov * 1.3); c.fov = first ? fov : damp(c.fov, fov, 4, dt); c.aspect = asp || 1; g.camInit = false;
   }

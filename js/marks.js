@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { G, ROAD, BEND_GLSL } from './core.js';
 
-const QUADS = 1500, STEP = 0.3, LIFE = 45;
+const QUADS = 9000, STEP = 0.3, LONG = 3, BENT = 0.006, LIFE = 45;
 
 /** How fast snow fills a track, against the clock: hardly at all under a clear sky, twice as fast in a heavy fall. fall: 0 to 1. */
 export const filling = fall => 0.2 + 1.9 * Math.min(1, Math.max(0, fall));
@@ -61,18 +61,24 @@ export class Marks {
       if (!was || Math.hypot(to.s - was.s, to.x - was.x) > 5) { this.last[k] = { ...to }; continue; }
       const ds = to.s - was.s, dx = to.x - was.x, far = Math.hypot(ds, dx);
       if (far < STEP) continue;
-      if (to.a > 0.03 || was.a > 0.03) this.lay(was, to, ds / far, dx / far, now, snow > 0.05 ? -1 : 1);
-      this.last[k] = { ...to, nx: ds / far, ns: -dx / far };
+      const kind = snow > 0.05 ? -1 : 1, nx = ds / far, ns = -dx / far;
+      if (!(to.a > 0.03 || was.a > 0.03)) { this.last[k] = { ...to, nx, ns }; continue; }
+      // On a straight line the last piece grows instead of a new one being laid, so the store lasts much longer.
+      const o = was.open, same = o && o.kind === kind && Math.hypot(to.s - o.from.s, to.x - o.from.x) < LONG && Math.abs(nx * o.ns - ns * o.nx) < BENT && Math.abs(to.a - o.from.a) < 0.1;
+      const open = same ? o : { from: was, nx, ns, kind, at: this.next };
+      if (!same) this.next = (this.next + 1) % QUADS;
+      this.lay(open.at, open.from, to, nx, -ns, now, kind, same);
+      this.last[k] = { ...to, nx, ns, open };
     }
     this.mesh.visible = this.until > now;
   }
 
-  lay(was, to, along, side, now, kind) {
-    const i = this.next, P = this.pos.array, I = this.info.array, w = to.w / 2, y = ROAD.top + 0.012 + (to.y || 0);
-    this.next = (i + 1) % QUADS;
+  lay(i, was, to, along, side, now, kind, grown) {
+    const P = this.pos.array, I = this.info.array, w = to.w / 2, y = ROAD.top + 0.012 + (to.y || 0);
     // Each piece starts across the end of the one before, so a curved mark has no gaps.
     const across = [[was, was.nx ?? along, was.ns ?? -side], [to, along, -side]];
     across.forEach(([p, nx, ns], e) => [-1, 1].forEach((q, c) => {
+      if (grown && !e) return;
       const o = (i * 4 + e * 2 + c) * 3;
       P[o] = p.x + nx * w * q; P[o + 1] = y; P[o + 2] = -(p.s + ns * w * q - this.from);
       I[o] = q; I[o + 1] = p.a * kind; I[o + 2] = kind < 0 ? this.own.uFill.value : now;

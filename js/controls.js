@@ -6,6 +6,7 @@ export const ACTIONS = {
   left: ['Steer left', 'Driving', 'KeyA'],
   right: ['Steer right', 'Driving', 'KeyD'],
   hand: ['Handbrake', 'Driving', 'Space'],
+  nos: ['NOS', 'Driving', 'ShiftLeft'],
   horn: ['Horn', 'Driving', 'KeyH'],
   recover: ['Back on the road', 'Driving', 'KeyR'],
   autodrive: ['Drive by itself', 'Driving', 'KeyT'],

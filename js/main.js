@@ -1,7 +1,7 @@
 // Midnight Express: the game loop, modes, cameras and input. Test hooks live on window.game.
 import * as THREE from 'three';import {G,ROAD,clamp,lerp,damp,sstep,mod,rng,setOrigin,pathX,pathY,slopeX,slopeY,curvature,prog,start} from './core.js';import {kept,keep} from './keep.js';import {STRAIT,bridgeNear,openAt} from './strait.js';
-import {clearSpot} from './drive.js';import {PRESETS,cleanPreset} from './presets.js';import {Showroom} from './showroom.js';import {Stepper,EvenClock,follow} from './motion.js';import {GRAPHICS,Governor,Pacer,cleanMode,LATER} from './quality.js';import {startAt} from './menu.js';import {smear,effects,cake,movers,litFog} from './optics.js';import {techFor} from './tech.js';import {cleanSettings,resetPage,PAGES} from './settings.js';import {LIGHT,lightNow,cleanLight} from './light.js';import {Bench,table} from './bench.js';import {showStopped} from './stopped.js';import {actionFor,shapeStick,LAYOUTS,ACTIONS} from './controls.js';
-import {World,Route,BIOMES,biomeIndex,TUN} from './world.js';import {Sky,WEATHER,HOURS,SKIES} from './sky.js';import {Traffic,TYPES} from './traffic.js';import {Player,CARS,PAINTS} from './car.js';import {Post,STYLES} from './post.js';import {Audio,STATIONS,loadStations} from './audio.js';import {UI} from './ui.js';import {Harm} from './harm.js';import {Jukebox} from './jukebox.js';import {passing,DAY} from './skyline.js';import {count,isOpen,richer} from './deeds.js';import {Debug} from './debug.js';import {Town,DOWNTOWN,EVENTS,CHOICES} from './city/town.js';import {Party} from './net/party.js';
+import {clearSpot} from './drive.js';import {PRESETS,cleanPreset} from './presets.js';import {Showroom} from './showroom.js';import {Stepper,follow} from './motion.js';import {Cadence} from './cadence.js';import {newTank,burn} from './nitro.js';import {gust,shove} from './gale.js';import {DRIVE} from './drive.js';import {SHAPES} from './classics.js';import {GRAPHICS,Governor,cleanMode,LATER} from './quality.js';import {startAt} from './menu.js';import {smear,effects,cake,movers,litFog} from './optics.js';import {techFor} from './tech.js';import {cleanSettings,resetPage,PAGES} from './settings.js';import {LIGHT,lightNow,cleanLight} from './light.js';import {Bench,table} from './bench.js';import {showStopped} from './stopped.js';import {actionFor,shapeStick,LAYOUTS,ACTIONS} from './controls.js';
+import {World,Route,BIOMES,biomeIndex,TUN} from './world.js';import {Sky,WEATHER,HOURS,SKIES} from './sky.js';import {Traffic,TYPES} from './traffic.js';import {Player,GARAGE,PAINTS} from './car.js';import {Post,STYLES} from './post.js';import {Audio,STATIONS,loadStations} from './audio.js';import {UI} from './ui.js';import {Harm} from './harm.js';import {Jukebox} from './jukebox.js';import {passing,DAY} from './skyline.js';import {count,isOpen,richer} from './deeds.js';import {Debug} from './debug.js';import {Town,DOWNTOWN,EVENTS,CHOICES} from './city/town.js';import {Party} from './net/party.js';
 const $=id=>document.getElementById(id);
 export const MODES={
  journey:{name:'Journey',line:'Cross six places from behind the wheel. No clock, no score.',view:'cockpit',style:'soft',seq:[0,1,3,5,4,2],len:5200},
@@ -16,9 +16,9 @@ class Game{
   // A screen worked by fingers, and a small one: a phone.
   const ask=new URLSearchParams(location.search);this.touch={};this.fingers=matchMedia('(pointer:coarse)').matches||ask.has('fingers');this.phone=this.fingers&&Math.min(screen.width,screen.height)<=600;
   let saved=null;try{saved=JSON.parse(localStorage.getItem('mx-settings')||'null')}catch{/* damaged: start with the usual */}this.checkSettings(saved);
-  ROAD.n=clamp(this.set.lanes|0||9,2,9);this.audio.vol=this.set.vol;this.audio.rv=this.set.radio;this.tech={};this.keys={};this.time=0;this.steps=new Stepper;this.beat=new EvenClock;this.mode='menu';this.paused=false;this.gov=new Governor({mode:this.set.quality,target:this.set.fps,phone:this.phone});this.pacer=new Pacer(this.set.fps);this.timeScreen();this.look={yaw:0,pitch:0,ty:0,tp:0};this.auto=null;this.frame=0;this.shot={i:0,t:0};this.score=0;this.fade=1;this.R=rng(99);this.unlocked=new Set;this.errors=[];this.fol={};
+  ROAD.n=clamp(this.set.lanes|0||9,2,9);this.audio.vol=this.set.vol;this.audio.rv=this.set.radio;this.tech={};this.keys={};this.time=0;this.steps=new Stepper;this.mode='menu';this.paused=false;this.gov=new Governor({mode:this.set.quality,target:this.set.fps,phone:this.phone});this.cadence=new Cadence({want:this.set.fps});this.tank=newTank();this.timeScreen();this.look={yaw:0,pitch:0,ty:0,tp:0};this.auto=null;this.frame=0;this.shot={i:0,t:0};this.score=0;this.fade=1;this.R=rng(99);this.unlocked=new Set;this.errors=[];this.fol={};
   prog.cb=p=>this.ui.progress(p);// Everything at once. Someone new gets the small pictures first; on a later visit the full ones are on the device.
-  start.quick=!this.manual&&!await kept('assets/ground_n.webp');this.world.reader();await Promise.all([loadStations().then(()=>this.audio.find(this.set.station)),this.world.load(),this.sky.load(),this.traffic.load(this.phone,!this.manual),this.player.use(CARS[this.set.car]?this.set.car:'sedan',PAINTS[this.set.paint]?.[1])]);
+  start.quick=!this.manual&&!await kept('assets/ground_n.webp');this.world.reader();await Promise.all([loadStations().then(()=>this.audio.find(this.set.station)),this.world.load(),this.sky.load(),this.traffic.load(this.phone,!this.manual),this.player.use(GARAGE[this.set.car]?this.set.car:'sedan',PAINTS[this.set.paint]?.[1])]);
   this.useLevel();this.world.build();this.sky.onEnv=(t,m)=>{this.player.scene.environment=t;this.player.scene.environmentIntensity=m};
   this.mrt=new THREE.WebGLRenderTarget(512,150,{type:THREE.HalfFloatType});this.player.mirM.map=this.mrt.texture;this.player.mirM.needsUpdate=true;this.player.t0=1;
   this.party=new Party(this);this.jukebox=new Jukebox(this);this.audio.onLost=()=>this.jukebox.say('That music stopped answering. Back to the radio');this.bind();addEventListener('resize',()=>{this.resize();this.ui.placeTouch()});addEventListener('pointerdown',e=>{if(e.pointerType=='touch'&&!this.fingers){this.fingers=true;this.ui.placeTouch()}});this.toMenu();this.resize();if(!this.manual)await this.firstPicture();this.last=performance.now();prog.cb=null;this.ui.ready();if(!this.manual)this.finish();if(this.party.asked)this.party.show();if(!this.manual)requestAnimationFrame(t=>this.loop(t))}
@@ -27,12 +27,12 @@ class Game{
   const rest=this.traffic.rest(),breath=()=>new Promise(r=>setTimeout(r,50));for(const full of start.late.splice(0)){await full();await breath()}
   // The great bridge is big, so it is built here and not in the middle of a drive.
   this.world.scenery.span(0);this.world.scenery.span(null);await this.warmUp().catch(e=>console.warn(e));await rest;keep();
-  if(!this.phone)for(const id of LATER){await new Promise(r=>setTimeout(r,1500));await this.traffic.more(id)}
+  if(!this.phone)for(const id of [...LATER,...SHAPES]){await new Promise(r=>setTimeout(r,1500));await this.traffic.more(id)}
  }
  /** Saved settings can be old or damaged. js/settings.js makes them safe; this tells it what exists in the game, and gives the result to the car. */
  checkSettings(saved=this.set){
   this.still=matchMedia('(prefers-reduced-motion:reduce)').matches;const known=typeof saved?.station=='string'&&!STATIONS.length?[saved.station]:STATIONS.map(s=>s.id);
-  this.set=cleanSettings(saved,{still:this.still,car:Object.keys(CARS),paints:PAINTS.length,place:['route',...BIOMES.map(b=>b.id),'bridge'],hour:Object.keys(HOURS),weather:['auto',...Object.keys(WEATHER)],style:['auto',...Object.keys(STYLES)],station:known});
+  this.set=cleanSettings(saved,{still:this.still,car:Object.keys(GARAGE),paints:PAINTS.length,place:['route',...BIOMES.map(b=>b.id),'bridge'],hour:Object.keys(HOURS),weather:['auto',...Object.keys(WEATHER)],style:['auto',...Object.keys(STYLES)],station:known});
   this.useDriving();this.light();
  }
  /** Changes the light mix, in part or whole, and gives it to everything that draws. */
@@ -73,7 +73,7 @@ class Game{
   if(Number.isInteger(course))S.courses[id]=course;this.useDriving();this.town.begin(id,S.courses[id]||0,stay&&this.town.on);this.player.odo=0;this.player.hazard=false;this.biomeId=null;this.styleSet(S.style=='auto'?MODES.town.style:S.style);this.view(this.vw&&['cockpit','hood','chase','arcade'].includes(this.vw)&&this.wasTown?this.vw:MODES.town.view);this.wasTown=true;this.applyPlace(true);this.fade=1;this.save();this.ui.enter('town');return true;
  }
  begin(mode,stop=0){this.party.quit();if(mode=='town')return this.beginTown(stop);this.town.leave();this.harm.clear();this.player.mend();this.wasTown=false;this.wide();this.leaveRoom();this.asked=(this.asked||0)+1;if(mode!='trance')this.ownStation();this.mode=mode;const M=MODES[mode];this.paused=false;this.score=0;this.combo=0;this.over=false;this.stage=1;this.clock=130;this.auto=mode=='trance'?{lane:Math.min(4,ROAD.n-1)}:null;this.route=this.routeFor(mode);this.world.setRoute(this.route);const s=startAt(stop,{count:this.route.seq.length,len:this.route.len,tunnel:TUN,choose:mode!='arcade'});this.player.place(s,Math.min(ROAD.n-1,mode=='arcade'?ROAD.n>>1:Math.max(0,ROAD.n-4)),mode=='journey'?20:24);this.player.odo=0;this.counted=0;this.useDriving();this.player.hazard=false;this.traffic.clear();this.traffic.density=this.set.traffic;this.traffic.populate(s);this.biomeId=-1;this.styleSet(this.set.style=='auto'?M.style:this.set.style);this.view(M.view);this.applyPlace(true);this.audio.start();if(mode=='trance'){this.audio.on=true;this.audio.find('meridian');this.audio.tune(this.audio.st,true)}this.fade=1;this.ui.enter(mode);this.camInit=true}
- toMenu(){this.party.quit();const drove=this.mode=='journey'||this.mode=='trance';this.keepDrive();this.leaveRoom();this.asked=(this.asked||0)+1;this.wasTown=false;this.town.quit?.();this.mode='menu';this.over=false;this.paused=false;this.ui.menu(drove);if(this.party.on)this.party.show()}
+ toMenu(){this.tank=newTank();this.party.quit();const drove=this.mode=='journey'||this.mode=='trance';this.keepDrive();this.leaveRoom();this.asked=(this.asked||0)+1;this.wasTown=false;this.town.quit?.();this.mode='menu';this.over=false;this.paused=false;this.ui.menu(drove);if(this.party.on)this.party.show()}
  /** The menu's live scene: the car already driving in the place and the look of the mode being looked at. */
  menuScene(mode,place){this.scene_=mode;
   if(mode=='town'){const n=this.asked;this.town.load().then(()=>{if(this.mode!='menu'||n!=this.asked||this.scene_!='town')return;this.auto=null;this.route=new Route([0],1e9,7);this.town.pose();this.biomeId=null;this.styleSet(this.set.style=='auto'?'modern':this.set.style);this.view('menu');this.applyPlace(true);this.fade=1;this.camInit=true}).catch(e=>this.fail(e));return}
@@ -98,7 +98,7 @@ class Game{
  /** Round the presets, and the player's own mix if there is one. */
  nextPreset(){const S=this.set,ids=[...Object.keys(PRESETS),...(S.mine||S.preset=='own'?['own']:[])],id=ids[(ids.indexOf(S.preset)+1)%ids.length];this.usePreset(id);this.ui.toast(PRESETS[id]?.name||'Your own mix',2.4,PRESETS[id]?.note||'')}
  /** Something worth a car was done. */
- earn(what,n){const S=this.set;for(const id of count(S.deeds,what,n)){if(S.cars!='all')this.ui.toast(`${CARS[id].name} is yours`,4,'It waits in the showroom')}clearTimeout(this.saveT);this.saveT=setTimeout(()=>this.save(),2000)}
+ earn(what,n){const S=this.set;for(const id of count(S.deeds,what,n)){if(S.cars!='all')this.ui.toast(`${GARAGE[id].name} is yours`,4,'It waits in the showroom')}clearTimeout(this.saveT);this.saveT=setTimeout(()=>this.save(),2000)}
  keepDrive(){
   const p=this.player;if(this.bench||this.mode!='journey'&&this.mode!='trance'||!p.m||this.manual&&!this.keepTest)return;
   const far=Math.max(0,(p.odo-(this.counted||0))/1000);this.set.km+=far;this.counted=p.odo;this.earn('km',far);
@@ -145,7 +145,7 @@ class Game{
  }
  // ---------- showroom ----------
  async openGarage(){
-  this.room=this.room||new Showroom(this,Object.keys(CARS),()=>PAINTS[this.set.paint]?.[1]);
+  this.room=this.room||new Showroom(this,Object.keys(GARAGE),()=>PAINTS[this.set.paint]?.[1]);
   if(!this.garage){this.beforeStyle=this.post.style;this.styleSet('modern');this.garage=true}
   this.player.clean=true;this.player.dent();this.fade=1;await this.room.open(this.set.car);if(this.garage)this.room.dressAll();
  }
@@ -230,7 +230,7 @@ class Game{
   const press=(i,f)=>{const now=down(i);if(now&&!was[i])f();was[i]=now};
   const driving=this.mode!='menu'&&!this.paused&&!this.over;
   if(driving&&!this.ui.atlasOpen()){
-   press(3,()=>this.cycleView());press(5,()=>this.radio('next'));press(4,()=>this.radio('prev'));press(2,()=>this.once.lights());
+   press(3,()=>this.cycleView());press(4,()=>this.radio('next'));was[5]=down(5);press(2,()=>this.once.lights());
    press(12,()=>this.once.wipers());press(13,()=>this.once.defog());press(14,()=>this.once.blinkLeft());press(15,()=>this.once.blinkRight());press(8,()=>this.mode=='town'?this.ui.atlas():this.nextPreset());press(10,()=>this.recover());
    // right stick looks around, and pressing it looks back
    const q=v=>Math.abs(v)<.18?0:Math.sign(v)*((Math.abs(v)-.18)/.82)**1.4,rx=q(pad.axes[2]||0),ry=q(pad.axes[3]||0);this.stick=down(11)?{yaw:2.75,pitch:0}:rx||ry?{yaw:-rx*1.9*this.set.look,pitch:-ry*.5*this.set.look}:null;
@@ -249,24 +249,25 @@ class Game{
   }
   press(9,()=>this.ui.back());
   this.padNow=pad;
-  return driving?{steer:shapeStick(pad.axes[0]||0,this.set.dead,this.set.stick),thr:pad.buttons[7]?.value||0,brk:pad.buttons[6]?.value||0,hand:down(0)}:null;
+  return driving?{steer:shapeStick(pad.axes[0]||0,this.set.dead,this.set.stick),thr:pad.buttons[7]?.value||0,brk:pad.buttons[6]?.value||0,hand:down(0),nos:down(5)}:null;
  }
  rumble(f){if(this.fingers&&this.set.rumble>0&&f>.02)navigator.vibrate?.(Math.round(20+f*90*this.set.rumble));const q=this.padNow?.vibrationActuator;if(q&&this.set.rumble>0&&f>.02)q.playEffect?.('dual-rumble',{duration:90+f*160,strongMagnitude:clamp(f*this.set.rumble),weakMagnitude:clamp(f*.6*this.set.rumble)}).catch(()=>{})}
  input(){
   if(this.bench)return this.pilot();
   const k=this.keys,t=this.touch||{},gp=this.padIn;
-  let thr=k.go||t.gas?1:0,brk=k.brake||t.brake?1:0,steer=(k.right||t.right?1:0)-(k.left||t.left?1:0),hand=!!(k.hand||t.hand);
+  let thr=k.go||t.gas?1:0,brk=k.brake||t.brake?1:0,steer=(k.right||t.right?1:0)-(k.left||t.left?1:0),hand=!!(k.hand||t.hand),nos=!!(k.nos||t.nos||gp?.nos);
   if(t.steer)steer=t.steer;
   if(gp){if(gp.steer)steer=gp.steer;thr=Math.max(thr,gp.thr);brk=Math.max(brk,gp.brk);hand=hand||gp.hand}
-  if(this.script){const q=this.script;thr=q.thr??0;brk=q.brk??0;steer=q.steer??0;hand=!!q.hand}
-  let touched=thr>.1||brk>.1||Math.abs(steer)>.1||hand;
+  if(this.script){const q=this.script;thr=q.thr??0;brk=q.brk??0;steer=q.steer??0;hand=!!q.hand;nos=!!q.nos}
+  let touched=thr>.1||brk>.1||Math.abs(steer)>.1||hand||nos;
   // Pedals already held when the car takes over don't count until they are let go.
   if(this.heldOn){if(touched)touched=false;else this.heldOn=false}
-  if(this.auto){if(touched&&this.mode=='journey'&&!this.script){this.autodrive(false);return{thr,brk,steer,hand}}if(touched&&this.mode=='trance'){this.free=3}this.free=Math.max(0,(this.free||0)-1/120);if(!this.free||this.mode=='menu')return this.pilot()}return{thr,brk,steer,hand}}
+  if(this.auto){if(touched&&this.mode=='journey'&&!this.script){this.autodrive(false);return{thr,brk,steer,hand,nos}}if(touched&&this.mode=='trance'){this.free=3}this.free=Math.max(0,(this.free||0)-1/120);if(!this.free||this.mode=='menu')return this.pilot()}return{thr,brk,steer,hand,nos}}
  /** the self-driver: keeps a lane, passes politely, brakes when it must */
  pilot(){const p=this.player,a=this.auto,C=this.traffic.cars;const vt=this.mode=='menu'?20:27*clamp(this.sky.w.grip+.12,.7,1);let gap=1e9,vl=99;const clear=l=>{const X=ROAD.laneX(l);return l>=0&&l<ROAD.n&&C.every(c=>c.dir<0||Math.abs(c.x-X)>2.7||c.s-p.s>42||p.s-c.s>24)};for(const c of C){if(c.dir<0)continue;const d=c.s-p.s-(c.T.ln+p.len)/2;if(d>-3&&d<gap&&Math.abs(c.x-p.lat)<2.3){gap=d;vl=c.v}}a.cd=(a.cd||0)-1/120;if(gap<45&&vl<p.v+.5&&a.cd<0){for(const l of [a.lane-1,a.lane+1])if(clear(l)){a.lane=l;a.cd=5;p.blink=l<a.lane?-1:1;break}}const dx=ROAD.laneX(a.lane)-p.lat;if(Math.abs(dx)<.4)p.blink=0;const want=Math.min(vt,gap<60?vl+(gap-14)*.18:99);const sp=Math.max(p.v,5);return{thr:clamp((want-p.v)*.35),brk:clamp((p.v-want-1.2)*.22),steer:0,aim:clamp(dx*.75/sp,-.075,.075),hand:false}}
  // ---------- simulation ----------
- step(dt){const p=this.player;p.remember();this.traffic.remember();let inp=this.input();if(this.harm.stopped)inp={thr:0,brk:.25,steer:0,hand:false};this.inp=inp;if(this.town.on)this.town.step(dt,inp,this.sky.w.grip);else{p.step(dt,inp,this.sky.w.grip*(1-.0*G.uSnow.value),this.route);this.traffic.step(dt,p,this.route);this.harm.step(dt)}this.time+=dt;
+ step(dt){const p=this.player;p.remember();this.traffic.remember();let inp=this.input();if(this.harm.stopped)inp={thr:0,brk:.25,steer:0,hand:false};inp={...inp,boost:burn(this.tank,{want:inp.nos&&this.mode!='menu',thr:inp.thr,brk:inp.brk,v:p.v,dead:p.hurt.dead||this.harm.stopped||this.town.on&&this.town.out>0},dt)};this.inp=inp;
+  const g=this.gust=gust(this.time,this.sky.w.wind,!this.town.on&&this.route.inTunnel(p.s));p.wind=g?shove(g,DRIVE[p.id]):0;if(this.town.on)this.town.step(dt,inp,this.sky.w.grip);else{p.step(dt,inp,this.sky.w.grip*(1-.0*G.uSnow.value),this.route);this.traffic.step(dt,p,this.route);this.harm.step(dt)}this.time+=dt;
   for(const e of p.events.splice(0)){this.harm.hear(e);this.audio.event(e);if(e.type=='wall'||e.type=='car'){if(!e.light)this.trauma=Math.min(1,(this.trauma||0)+.12+e.f*.55);p.hits++;this.rumble(.25+e.f*.75);if(this.mode=='arcade')this.combo=0;this.sparks&&this.sparks(e)}}
   if(this.mode=='arcade'&&!this.over){if(!this.harm.stopped)this.clock-=dt;this.score+=Math.max(0,p.v)*dt*.6;for(const c of this.traffic.cars){if(c.dir<0||c.passed)continue;const d=p.s-c.s;if(d>c.T.ln*.5&&d<9&&Math.abs(c.x-p.lat)<3.1&&p.v>c.v+2&&p.contact<=0){c.passed=true;this.combo=Math.min(9,(this.combo||0)+1);this.score+=50*this.combo;this.ui.toast('Clean pass  +'+50*this.combo,1.2)}}if(this.clock<=0){this.clock=0;this.over=true;this.auto={lane:clamp(Math.round((p.lat-ROAD.laneX(0))/ROAD.lane),0,ROAD.n-1)};this.ui.finish()}}}
  // ---------- cameras ----------
@@ -277,7 +278,7 @@ class Game{
   if(v=='cockpit'){p.root.updateMatrixWorld(true);const e=m.eye.clone();e.z+=clamp(-p.a*.006,-.03,.03);e.x+=clamp(-p.roll*.5,-.02,.02);if(L.yaw>.5&&L.yaw<1.4)e.x-=.06;p.body.localToWorld(e);c.position.copy(e);c.rotation.set(pt+p.tip+p.pitch*.35-.075+L.pitch+ny+(m.C.style=='modern'?.02:0),p.head+L.yaw+nx-(m.id=='concept'?0:.085)-(p.hands||0)*.035-curvature(p.s)*18,p.roll*.55);fov=58+sp*.10}
   else if(v=='hood'){const M=m.M;const W0=M.windshield,hh=W0.lo[1]+(m.id=='hauler'?.35:.36),dd=m.id=='hauler'?-W0.lo[2]+.22:-lerp(W0.lo[2],W0.hi[2],.45);aim(P(dd,0,hh+p.heave),P(40,Math.sin(p.yaw)*30,hh-1.6+p.pitch*16),p.roll*.6);c.rotation.y+=L.yaw;c.rotation.x+=L.pitch;fov=62+sp*.12}
   else if(v=='chase'||v=='arcade'){const ar=v=='arcade',tall=m.M.dim[1];const D=(ar?m.M.len*.5+3.6:m.M.len*.5+5.0)+sp*.018+this.pullBack,H=(ar?tall*1.02+.30:tall+1.05);// the camera has weight too: it trails the car sideways, swings round behind it, and looks where it is heading
-   this.pullBack=settle('pull',clamp(p.a*.075,-.5,.7),.5);const trail=settle('lat',p.lat,.16)-p.lat,swing=settle('swing',p.yaw,.42),look=settle('look',p.yaw,.24);const a=L.yaw;const ox=Math.sin(a)*D+(trail-Math.sin(swing)*D*.55)*Math.cos(a)*(ar?.8:1),od=-Math.cos(a)*D;aim(P(od,ox,H),P(ar?30:14,Math.sin(look)*(ar?10:6)*(1-Math.abs(a)/3)+trail*.35,ar?H*.98+.0:1.35));if(Math.abs(a)>.05){const T=P(0,0,1);aim(P(od,ox,H),T)}c.rotation.x+=L.pitch*.6+(ar?-.012:0);c.rotation.z=settle('tilt',p.roll*.3,.3);fov=(ar?50:54)+sp*.2+settle('rush',clamp(p.a,0,8)*.45,.6)}
+   this.pullBack=settle('pull',clamp(p.a*.075,-.5,.7)+this.tank.on*.9,.5);const trail=settle('lat',p.lat,.16)-p.lat,swing=settle('swing',p.yaw,.42),look=settle('look',p.yaw,.24);const a=L.yaw;const ox=Math.sin(a)*D+(trail-Math.sin(swing)*D*.55)*Math.cos(a)*(ar?.8:1),od=-Math.cos(a)*D;aim(P(od,ox,H),P(ar?30:14,Math.sin(look)*(ar?10:6)*(1-Math.abs(a)/3)+trail*.35,ar?H*.98+.0:1.35));if(Math.abs(a)>.05){const T=P(0,0,1);aim(P(od,ox,H),T)}c.rotation.x+=L.pitch*.6+(ar?-.012:0);c.rotation.z=settle('tilt',p.roll*.3,.3);fov=(ar?50:54)+sp*.2+settle('rush',clamp(p.a,0,8)*.45+this.tank.on*11,.5)}
   else if(v=='menu'){const [turn,away,high]={arcade:[.16,1.75,1.5],trance:[1.18,2.1,1.25]}[this.scene_]||[.62,1.42,.95];const a=turn+Math.sin(t*.05)*.10,D=away*m.M.len*(innerWidth<innerHeight?1.5:1);const side=innerWidth>820?.19:0;aim(P(-Math.cos(a)*D,-Math.sin(a)*D,high),P(0,0,.5));c.rotateY(side);fov=40}
   else{const S=this.shot;S.t-=dt;if(S.t<=0||this.camInit){const N=7;S.i=S.t===undefined||this.camInit&&!S.n?1:(S.i+1+(this.R()*2|0))%N;S.n=1;S.t=9+this.R()*6;S.s=p.s+(S.i==0?95:0);S.sd=p.lat>ROAD.half*.6?-1:1;S.a=0;if(S.i==0){S.t=8;S.x=(ROAD.half-.9)-0;S.lat0=p.lat}}S.a+=dt;const q=S.a;
    if(S.i==0){const d=S.s-p.s;const x=S.x;c.position.set(x+pathX(S.s)-pathX(p.s),1.15+pathY(S.s)-pathY(p.s),-d);aim([c.position.x,c.position.y,c.position.z],P(1,0,.8));fov=clamp(1300/Math.max(24,Math.hypot(d,x-p.lat)),11,58);if(d<-75)S.t=0}
@@ -291,7 +292,7 @@ class Game{
   const asp=this.cv.clientWidth/Math.max(1,this.cv.clientHeight);if(asp<1)fov=Math.min(88,fov*1.35);c.fov=this.camInit?fov:damp(c.fov,fov,v=='cine'&&this.shot.i==0?30:4,dt);c.aspect=asp||1;this.camInit=false}
  // ---------- frame ----------
  resize(){const W=innerWidth,H=innerHeight;if(W<2||H<2)return;const S=STYLES[this.post.style],D=this.level.draw,dpr=Math.min(devicePixelRatio||1,D.sharp);this.post.smooth=D.smooth;this.post.scale=D.pixels;if(this.post.size(W,H,dpr)||this.rrW!==this.post.w){const own=devicePixelRatio||1,fine=Math.min(own,D.out),grow=!S.h&&fine*H>this.post.h*1.04;this.post.up2=grow;const cw=grow?Math.round(W*fine):this.post.w,chh=grow?Math.round(H*fine):this.post.h;this.r.setSize(cw,chh,false);this.cv.style.imageRendering=S.h?'pixelated':'auto';this.rrW=this.post.w;const k=D.mirrored||.1;this.rrt&&this.rrt.dispose();this.rrt=new THREE.WebGLRenderTarget(Math.max(8,this.post.w*k|0),Math.max(8,this.post.h*k|0),{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});G.uRefl.value=this.rrt.texture;G.uRes.value.set(this.post.w,this.post.h);this.player.wsU.uRs.value.set(this.post.w,this.post.h)}}
- loop(now){requestAnimationFrame(t=>this.loop(t));if(this.lost||!this.pacer.due(now))return;const raw=(now-this.last)/1000;this.last=now;const dt=clamp(this.set.fps?raw:this.beat.frame(raw),0,.1);if(this.bench)this.benchFrame(raw*1000);else{this.gov.frame(raw*1000);if(this.gov.level!==this.level)this.useLevel()}try{this.tick(this.paused?0:dt*(this.dbg.slow||1),dt);this.draw(dt)}catch(e){this.fail(e)}finally{this.player.hide()}}
+ loop(now){requestAnimationFrame(t=>this.loop(t));if(this.lost)return;const dt=this.cadence.due(now);if(!dt)return;const raw=(now-this.last)/1000;this.last=now;if(this.bench)this.benchFrame(raw*1000);else{this.gov.frame(raw*1000);if(this.gov.level!==this.level)this.useLevel()}try{this.tick(this.paused?0:dt*(this.dbg.slow||1),dt);this.draw(dt)}catch(e){this.fail(e)}finally{this.player.hide()}}
  fail(e){const m=String(e&&e.message||e);if(!this.errors.includes(m)){this.errors.push(m);console.error(e);this.dbg.note('Error: '+m)}}
  tick(dt,real){this.player.hide();this.party.step(real);if(!this.manual)this.padIn=this.pad();if(this.garage){this.room.update(real);this.audio.update(dt,this.player,{...this.st,paused:true});this.fade=Math.max(0,this.fade-real*1.6);this.ui.update(real);this.dbg.update(real);return}
   this.steps.advance(dt,h=>this.step(h));this.keepT=(this.keepT||0)+dt;if(this.keepT>6){this.keepT=0;this.keepDrive()}
@@ -299,9 +300,15 @@ class Game{
    if(!this.town.on){const b=bridgeNear(this.route,p.s),on=b!==null&&openAt(Math.abs(p.s-b))>.5;if(on&&!this.onBridge)this.ui.place(STRAIT);this.onBridge=on}}
   // From here to the end of the frame the car stands where it is seen: between its last two steps.
   p.show(this.steps.part);
-  const town=this.town.on;if(town){this.world.cur=DOWNTOWN;G.uTun.value.set(1e6,1e6+1,1e6,1e6+1);this.town.hearOut(real);this.town.frame(dt)}else this.world.update(p.s);this.harm.frame(dt);const inTun=this.route.inTunnel(p.s);this.inTun=inTun;if(this.passes){if(this.mode!='menu')this.dayT+=dt;this.passHour(this.passes.B,this.passes.w,this.passes.place)}if(!town&&this.set.weather=='auto'&&!this.force?.weather&&this.route.seq.length>1){const r=this.route.at(p.s),next=(this.route.seg(p.s)+1)*this.route.len;this.sky.expect(next-p.s,r.t?null:BIOMES[this.route.biome(this.route.seg(p.s)+1)].weather)}else this.sky.expect(9e9);this.sky.L.uFine.value=this.level.id=='performance'?0:1;this.sky.on=!!this.tech.particles;this.sky.update(dt,p,this.cam,inTun);G.uTime.value=(G.uTime.value+dt)%3600;const B=this.world.cur;this.world.roadU.uSand.value=damp(this.world.roadU.uSand.value,B.id=='mesa'?.55:0,.6,dt);
+  const town=this.town.on;if(town){this.world.cur=DOWNTOWN;G.uTun.value.set(1e6,1e6+1,1e6,1e6+1);this.town.hearOut(real);this.town.frame(dt)}else this.world.update(p.s);this.harm.frame(dt);this.jet(dt);const inTun=this.route.inTunnel(p.s);this.inTun=inTun;if(this.passes){if(this.mode!='menu')this.dayT+=dt;this.passHour(this.passes.B,this.passes.w,this.passes.place)}if(!town&&this.set.weather=='auto'&&!this.force?.weather&&this.route.seq.length>1){const r=this.route.at(p.s),next=(this.route.seg(p.s)+1)*this.route.len;this.sky.expect(next-p.s,r.t?null:BIOMES[this.route.biome(this.route.seg(p.s)+1)].weather)}else this.sky.expect(9e9);this.sky.L.uFine.value=this.level.id=='performance'?0:1;this.sky.on=!!this.tech.particles;this.sky.update(dt,p,this.cam,inTun);G.uTime.value=(G.uTime.value+dt)%3600;const B=this.world.cur;this.world.roadU.uSand.value=damp(this.world.roadU.uSand.value,B.id=='mesa'?.55:0,.6,dt);
   this.st={inTun,nearTun:this.route.nearTunnel(p.s,40),rain:this.sky.w.rain,snowF:this.sky.w.snow,snow:this.sky.snowNow,wet:this.sky.wetNow,wind:this.sky.w.wind,view:this.vw=='menu'?'ext':this.vw,paused:this.paused||this.mode=='menu',hand:this.inp?.hand,air:town&&this.town.r.air,sky:this.sky,radio:this.audio.info,place:B.name,clock:this.clockText()};
   this.dim=this.camInit?+inTun:damp(this.dim||0,+inTun,2.5,dt);p.wsU.uTech2.value=this.tech.glassMarks?1-.4*this.dim:0;p.effects.blur=this.tech.wheelBlur;p.effects.marks=this.tech.tyreMarks;G.uGlow.value=this.tech.snowGlow;cake(p.cake,{snow:this.st.snow,rain:this.st.rain,wet:this.st.wet,dust:p.glass.all.dust,v:p.v,cover:inTun},dt);p.cakeU.value.set(p.cake.snow,p.cake.dust);setOrigin(p.s);if(town)G.uS0.value=p.s;p.visual(dt,this.time,this.st);this.audio.update(dt,p,this.st);this.camera(Math.max(dt,this.paused?0:.0001));this.party.frame();this.fade=Math.max(0,this.fade-real*1.1);this.ui.update(real);this.dbg.update(real)}
+ /** Flames from the exhaust while NOS burns, and the shiver it sends through the car. */
+ jet(dt){
+  const p=this.player,on=this.tank.on;if(on&&!this.wasOn)this.audio.nos?.(true);if(!on&&this.wasOn)this.audio.nos?.(false);this.wasOn=on;if(!on||!(dt>0)||p.view!='ext'&&this.vw!='hood')return;
+  if(this.vw!='menu')this.trauma=Math.max(this.trauma||0,.2);const B=this.town.on?this.town.bits:this.harm.bits,f=[Math.sin(p.yaw),Math.cos(p.yaw)],back=p.len/2+.05;if(!B)return;this.jetDue=(this.jetDue||0)+dt*110*(B.few||1);
+  while(this.jetDue>1){this.jetDue--;for(const side of[-1,1]){const w=side*p.wid*.27,t=Math.random();B.puff('jet',p.lat-f[0]*(back+t*.5)+f[1]*w,(p.y||0)+.36,p.s-f[1]*(back+t*.5)-f[0]*w,{vx:p.v*f[0]*.9,vs:p.v*f[1]*.9,k:.8+Math.random()*.4})}}
+ }
  clockText(){if(this.passes){const m=((this.dayT/DAY%1)*24+5.4)*60;return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0')}const h={dawn:6.6,day:12.5,fire:18.7,sunset:18.9,dusk:19.8,overcast:15,snow:10,night:23.6,neon:22.4}[this.sky.cur]||12;const m=h*60+this.player.odo/1000*1.2;return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0')}
  /** Draw as much as the graphics mode says. Called when the player picks one, or when automatic moves. */
  useLevel(){
@@ -310,14 +317,21 @@ class Game{
   if(W.ahead!=D.view||W.plants!=D.plants){W.ahead=D.view;W.plants=D.plants;W.last=null}
   this.sky.rain.geometry.instanceCount=Math.round(2600*D.rain);
   this.traffic.detail=D.detail;this.player.gaugeRate=D.gauges;
-  this.tech=techFor(L.id,this.set.tech);this.rrW=0;this.resize();
+  this.tech=techFor(L.id,this.set.tech);this.rrW=0;this.patient();this.resize();
  }
  /** Switches a technique by hand. undefined: as the graphics mode says. */
  technique(k,on){if(on===undefined)delete this.set.tech[k];else this.set.tech[k]=!!on;this.tech=techFor(this.level.id,this.set.tech)}
  /** Too much for the present graphics mode, whatever the player chose. */
  costly(k){return!techFor(this.level.id,{[k]:true})[k]}
  graphics(mode){this.set.quality=cleanMode(mode);this.gov.set(this.set.quality);this.useLevel()}
- frameRate(rate){this.set.fps=rate;this.gov.want(rate);this.pacer=new Pacer(rate)}
+ frameRate(rate){this.set.fps=rate;this.gov.want(rate);this.cadence.ask(rate);this.patient()}
+ /** While automatic graphics can still draw less, that comes before a slower rate. */
+ patient(){this.cadence.floor=this.set.quality=='auto'&&this.level?.id!='lowest'?.75*(this.set.fps||60):25}
+ /** What the screen, the machine and the graphics card do, in words. */
+ machine(){
+  const C=this.cadence,gl=this.r.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info'),full=String(ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)||''),card=(full.match(/ANGLE \([^,]*, (.*?)(?: \(0x| Direct3D| OpenGL|, )/)?.[1]||full).slice(0,60);
+  return{hz:Math.round(C.hz),rate:Math.round(C.rate),hold:C.hold,card,weak:/swiftshader|llvmpipe|basic render|softpipe/i.test(full)?'none':/intel(?!.*arc)|uhd|iris|radeon\(tm\) graphics|vega \d+ graphics/i.test(full)?'small':''};
+ }
  /** Shaders for what is on the screen. Off to the side where the browser can do that, so the page keeps answering. */
  prepare(){this.r.setRenderTarget(this.post.A);const p=this.r.compileAsync(this.scene,this.cam),q=this.r.compileAsync(this.player.scene,this.cam);this.r.setRenderTarget(null);return Promise.race([Promise.all([p,q]),new Promise(f=>setTimeout(f,4000))])}
  /** The menu's own picture, and nothing more. */
@@ -331,7 +345,7 @@ class Game{
   if(this.mode!='menu'||this.garage||this.lost)return;for(const v of ['cockpit','cockpit','menu','menu']){this.view(v);this.tick(0,0);this.draw(0);this.player.hide()}
  }
  /** Times the screen while the game loads and there is little to draw. A busy moment only makes a refresh look longer, so trust the short ones. */
- timeScreen(){const t=[];const tick=now=>{t.push(now);if(t.length<40){requestAnimationFrame(tick);return}const d=t.slice(1).map((v,i)=>v-t[i]).filter(v=>v>3).sort((a,b)=>a-b);if(d.length)this.gov.screen(d[d.length>>2])};requestAnimationFrame(tick)}
+ timeScreen(){const t=[];const tick=now=>{t.push(now);if(t.length<40){requestAnimationFrame(tick);return}const d=t.slice(1).map((v,i)=>v-t[i]).filter(v=>v>3).sort((a,b)=>a-b);if(d.length){this.gov.screen(d[d.length>>2]);this.cadence.screen(d[d.length>>1])}};requestAnimationFrame(tick)}
  /** Motion blur and the soft dark in corners. Remembers where the camera was, in numbers that follow the car along the road. */
  lens(dt,FX){
   const p=this.player,c=this.cam,S=this.seen||(this.seen={m:new THREE.Matrix4,at:new THREE.Vector3,q:new THREE.Quaternion,move:new THREE.Vector3}),now={s:p.s,x:pathX(p.s),y:pathY(p.s)},ds=S.s===undefined?1e6:now.s-S.s,mv=S.move.set(S.s===undefined?0:now.x-S.x,S.s===undefined?0:now.y-S.y,-ds);
@@ -364,7 +378,7 @@ class Game{
 }
 const g=window.__g=new Game;
 // ---------- hooks the playbook asks for: play it, look at it, compare it ----------
-window.game={g,CARS,BIOMES,STYLES,WEATHER,ROAD,
+window.game={g,GARAGE,BIOMES,STYLES,WEATHER,ROAD,
  state(){const p=g.player,near=g.traffic.cars.filter(c=>c.dir>0&&Math.abs(c.s-p.s)<60).map(c=>({type:c.T.id,ds:+(c.s-p.s).toFixed(1),dx:+(c.x-p.lat).toFixed(2)}));return{mode:g.mode,view:g.vw,style:g.post.style,place:g.world.cur?.id,weather:g.sky.id,sky:g.sky.cur,s:p.s,lat:p.lat,speedKmh:p.v*3.6,yaw:p.yaw,gear:p.gear,hits:p.hits,score:Math.round(g.score),clock:g.clock,near,frameMs:g.gov.ms||null,graphics:g.level.id,calls:g.info?.calls,tris:g.info?.tris,errors:g.errors}},
  advance(sec,inp){g.script=inp||null;const n=Math.round(sec*120);for(let i=0;i<n;i++)g.step(1/120);g.script=null;g.steps.left=0;g.player.was=null;g.traffic.remember();return this.state()},
  frame(dt=1/60){try{g.tick(dt,dt);g.draw(dt)}finally{g.player.hide()}},

@@ -4,6 +4,9 @@
 import fs from 'node:fs';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { LATER } from '../js/quality.js';
+import { SHAPES } from '../js/classics.js';
+
+const after = id => LATER.includes(id) || SHAPES.includes(id);
 
 const dir = new URL('../assets/', import.meta.url);
 const SHARE = { middle: 0.3, far: 0.09 };
@@ -23,7 +26,7 @@ function readModel(file) {
 
 await MeshoptSimplifier.ready;
 const later = {};
-for (const [out, want] of [['lod-more.json', id => LATER.includes(id)], ['lod.json', id => !LATER.includes(id)]]) {
+for (const [out, want] of [['lod-more.json', after], ['lod.json', id => !after(id)]]) {
 const table = {}, lists = [];
 let at = 0;
 for (const file of fs.readdirSync(dir).filter(f => /^t_\w+\.glb$/.test(f) && want(f.slice(0, -4))).sort()) {
