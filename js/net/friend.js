@@ -11,7 +11,7 @@ export class Friend {
     if (!Array.isArray(m) || m.length !== 9 || m[0] !== 'p' || !m.slice(1).every(Number.isFinite)) return false;
     const L = this.list, last = L.at(-1), p = { t: m[1], v: LIMIT.map(([a, b], i) => clamp(m[i + 2], a, b)), f: m[8] };
     // The two clocks differ by a fixed amount: the quickest message so far tells it best. It may creep up, so a slower network is followed.
-    const off = now - p.t; this.late = this.late === null || Math.abs(off - this.late) > 5000 ? off : Math.min(off, this.late + .35);
+    const off = now - p.t; this.late = this.late === null || Math.abs(off - this.late) > 5000 ? off : Math.min(off, this.late + (off - this.late > 400 ? 15 : .35)); // far off: a clock was set, catch up soon
     this.at = now;
     if (last && p.t <= last.t) { if (last.t - p.t > 3000) L.length = 0; else return true; }
     if (last && L.length) this.gap += (clamp(p.t - last.t, 20, 250) - this.gap) * .1;

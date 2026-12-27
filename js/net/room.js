@@ -11,7 +11,7 @@ const KINDS = new Map(Object.entries({
 
 export class Room {
   constructor({ socket, peer, now, name, car, col, hear }) {
-    Object.assign(this, { socket, peer, now, name, car, col, hear: hear || (() => {}) }); this.id = this.key = null; this.code = ''; this.people = []; this.friends = new Map(); this.links = new Map(); this.seen = new Map(); this.n = 0; this.state = 'off'; this.run = null; this.moved = 0; this.away = new Map(); this.closing = [];
+    Object.assign(this, { socket, peer, now, name, car, col, hear: hear || (() => {}) }); this.id = this.key = null; this.code = ''; this.people = []; this.friends = new Map(); this.links = new Map(); this.seen = new Map(); this.n = 0; this.state = 'off'; this.run = null; this.moved = 0; this.away = new Map(); this.closing = []; this.listed = new Set(); this.log = []; this.runs = new Map();
   }
   get host() { return !!this.id && this.people[0]?.id === this.id; }
   others() { return this.people.filter(p => p.id !== this.id); }
@@ -23,7 +23,7 @@ export class Room {
   join(code) { if (this.state !== 'off') return; code = cleanCode(code); if (code.length < 4) { this.hear('no', 'short'); return; } this.want = { t: 'join', code }; this.tries = 0; this.dial(); }
   dial() {
     this.state = this.id ? 'back' : 'opening'; const q = this.line = this.socket(); this.up = false; this.dialled = this.now(); this.again = 0;
-    q.onopen = () => { if (q !== this.line) return; this.up = true; this.pinged = this.now(); const back = this.id ? { t: 'join', code: this.code, id: this.id, key: this.key, back: this.tries > 3 ? 'open' : 'find' } : this.want; q.send(JSON.stringify({ ...back, ...this.me() })); };
+    q.onopen = () => { if (q !== this.line) return; this.up = true; this.pinged = this.now(); const back = this.id ? { t: 'join', code: this.code, id: this.id, key: this.key, seat: this.seat, back: this.tries > 3 ? 'open' : 'find' } : this.want; q.send(JSON.stringify({ ...back, ...this.me() })); };
     q.onmessage = e => { if (q === this.line) this.told(e.data); };
     q.onclose = () => { if (q === this.line) this.dropped(); };
   }
@@ -33,7 +33,7 @@ export class Room {
   fail(why) { this.hang(); this.state = 'off'; this.hear('no', why); }
   told(text) {
     let m; try { m = JSON.parse(text); } catch { return; } if (!m || typeof m !== 'object') return;
-    if (m.t === 'in') { this.id = m.id; this.key = m.key; this.code = m.code; this.state = 'in'; this.tries = 0; this.hear('in', this.code); }
+    if (m.t === 'in') { this.id = m.id; this.key = m.key; this.code = m.code; this.seat = m.seat; this.state = 'in'; this.tries = 0; this.hear('in', this.code); }
     else if (m.t === 'people' && Array.isArray(m.people)) this.list(m.people);
     else if (m.t === 'from') this.from(m.from, m.d);
     else if (m.t === 'signal') this.links.get(m.from)?.signal(m.d);
@@ -41,23 +41,23 @@ export class Room {
     else if (m.t === 'no') { if (m.why === 'none' && ++this.tries < TRIES) { this.hang(); this.state = this.id ? 'back' : 'opening'; this.again = this.now() + 200 + 150 * this.tries; } else if (!this.id) this.fail(m.why); else { this.hang(); this.tries = Math.max(4, this.tries); this.again = this.now() + 1500; } }
   }
   list(people) {
-    const ids = new Set(people.map(p => p.id)), kept = this.people.filter(p => p.id !== this.id && !ids.has(p.id) && this.links.get(p.id)?.open), was = this.people;
-    // Keep the order everyone knows, so the host stays the host when the room is found again.
-    const next = [...people, ...kept]; next.sort((a, b) => { const i = was.findIndex(p => p.id === a.id), j = was.findIndex(p => p.id === b.id); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
-    this.people = next.map(p => ({ id: String(p.id), name: String(p.name).slice(0, 14), car: String(p.car), col: Array.isArray(p.col) ? p.col : [.5, .5, .5] }));
+    const ids = this.listed = new Set(people.map(p => p.id)), kept = this.people.filter(p => p.id !== this.id && !ids.has(p.id) && this.links.get(p.id)?.open), was = this.people;
+    // Everyone sorts by the same number, so everyone agrees who the host is.
+    const seat = p => (Number.isFinite(p.seat) ? p.seat : 9e15), next = [...people, ...kept].sort((a, b) => seat(a) - seat(b) || (a.id < b.id ? -1 : 1));
+    this.people = next.map(p => ({ id: String(p.id), name: String(p.name).slice(0, 14), car: String(p.car), seat: seat(p), col: Array.isArray(p.col) ? p.col : [.5, .5, .5] }));
     for (const p of was) if (p.id !== this.id && !this.people.some(q => q.id === p.id)) this.gone(p, true);
     for (const p of this.others()) { const f = this.friends.get(p.id); if (f) Object.assign(f, { name: p.name, car: p.car, paint: p.col }); else this.friends.set(p.id, new Friend({ id: p.id, name: p.name, car: p.car, paint: p.col })); if (!this.links.has(p.id)) this.reach(p.id); }
-    this.hear('people', this.people);
+    this.hear('people', this.people); this.retell();
     // A friend who comes while everyone is only driving around is let in at once.
-    if (this.host && this.run?.event === 'cruise') { const late = this.others().filter(p => !this.run.order.includes(p.id)); if (late.length) { this.run.order = [...this.run.order, ...late.map(p => p.id)].slice(-6); this.tellStart(); } }
+    if (this.host && this.run?.event === 'cruise') { const late = this.others().filter(p => !this.run.order.includes(p.id)); if (late.length) { this.run.order = [...this.run.order.filter(i => this.people.some(p => p.id === i)), ...late.map(p => p.id)].slice(0, 6); this.tellStart(); } }
   }
-  gone(p, listed) { this.links.get(p.id)?.close(); this.links.delete(p.id); this.friends.delete(p.id); if (!listed) { this.people = this.people.filter(q => q.id !== p.id); this.hear('people', this.people); } this.hear('left', { id: p.id, name: p.name }); }
+  gone(p, listed) { this.links.get(p.id)?.close(); this.links.delete(p.id); this.friends.delete(p.id); this.seen.delete(p.id); this.away.delete(p.id); if (!listed) { this.people = this.people.filter(q => q.id !== p.id); this.hear('people', this.people); } this.hear('left', { id: p.id, name: p.name }); }
 
   // ---------- the links ----------
   reach(id) {
     let link = null; const on = {
-      up: () => { if (this.links.get(id) === link) this.away.delete(id); }, message: t => { let d; try { d = typeof t === 'string' ? JSON.parse(t) : t; } catch { return; } if (this.links.get(id) === link) this.from(id, d); },
-      down: () => { if (this.links.get(id) !== link) return; this.links.delete(id); this.away.set(id, this.now()); }, signal: d => this.toServer({ t: 'to', to: id, d }),
+      up: () => { if (this.links.get(id) !== link) return; this.away.delete(id); for (const m of this.log) link.send(JSON.stringify(m), true); }, message: t => { let d; try { d = typeof t === 'string' ? JSON.parse(t) : t; } catch { return; } if (this.links.get(id) === link) this.from(id, d); },
+      down: () => { if (this.links.get(id) !== link) return; this.links.delete(id); const p = this.people.find(q => q.id === id); if (p && this.state === 'in' && !this.listed.has(id)) this.gone(p); else this.away.set(id, this.now()); }, signal: d => this.toServer({ t: 'to', to: id, d }),
     };
     link = this.peer?.(this.id, id, on); if (link) this.links.set(id, link);
   }
@@ -65,14 +65,16 @@ export class Room {
 
   // ---------- talking ----------
   /** Says something every friend must hear, once: over the link and through the server, whichever comes first. */
-  send(d) { const m = { ...d, k: ++this.n }, text = JSON.stringify(m); for (const l of this.links.values()) if (l.open) l.send(text, true); if (this.state === 'in') this.toServer({ t: 'all', d: m }); }
+  send(d) { const m = { ...d, k: ++this.n }, text = JSON.stringify(m); if (d.t !== 'bye') { this.log.push(m); if (this.log.length > 40) this.log.shift(); } for (const l of this.links.values()) if (l.open) l.send(text, true); if (this.state === 'in') this.toServer({ t: 'all', d: m }); }
+  /** Says this event's news again to everyone without a link: they, or we, may have been away. What was heard before is skipped there. */
+  retell() { const far = this.others().filter(p => !this.links.get(p.id)?.open).map(p => p.id); if (far.length) for (const d of this.log) this.toServer({ t: 'all', to: far, d }); }
   from(id, d) {
     const f = this.friends.get(id); if (!f) return; if (Array.isArray(d)) { f.hear(d, this.now()); return; }
     if (!d || typeof d !== 'object' || typeof d.t !== 'string' || !KINDS.has(d.t) || !KINDS.get(d.t)(d) || !whole(d.k, 1, 1e9)) return;
     const seen = this.seen.get(id) || new Set; if (seen.has(d.k)) return; seen.add(d.k); if (seen.size > 400) seen.delete(seen.values().next().value); this.seen.set(id, seen);
     if ((d.t === 'start' || d.t === 'go') && this.people[0]?.id !== id) return;
     if (d.t === 'bye') { const p = this.people.find(q => q.id === id); if (p) this.gone(p); }
-    else if (d.t === 'start') this.starting(d); else if (d.t === 'go') this.going(d.run); else if (d.t === 'ready') { if (this.run?.run === d.run) { this.run.ready.add(id); if (this.run.went && this.host) this.send({ t: 'go', run: d.run }); } }
+    else if (d.t === 'start') { if (d.run < (this.runs.get(id) || 0)) return; this.runs.set(id, d.run); if (this.run?.run !== d.run) this.log = []; this.starting(d); } else if (d.t === 'go') this.going(d.run); else if (d.t === 'ready') { if (this.run?.run === d.run) { this.run.ready.add(id); if (this.run.went && this.host) this.send({ t: 'go', run: d.run }); } }
     else this.hear(d.t, { ...d, from: id });
   }
   /** Tells the friends where this car is, as often as each connection can take. */
@@ -83,7 +85,7 @@ export class Room {
   }
 
   // ---------- events ----------
-  start(event, course = 0) { if (!this.host || !EVENTS.includes(event)) return false; this.run = { event, course: Math.max(0, Math.min(20, course | 0)), order: this.people.map(p => p.id), run: (this.run?.run || 0) + 1 }; this.tellStart(); return true; }
+  start(event, course = 0) { if (!this.host || !EVENTS.includes(event)) return false; this.log = []; this.run = { event, course: Math.max(0, Math.min(20, course | 0)), order: this.people.slice(0, 6).map(p => p.id), run: (this.run?.run || 0) + 1 }; this.tellStart(); return true; }
   tellStart() { const { event, course, order, run } = this.run; this.send({ t: 'start', event, course, order, run }); this.starting({ event, course, order, run }); }
   starting({ event, course, order, run }) {
     const same = this.run?.run === run && this.run.ready; if (same) { this.run.order = order; this.hear('order', order); return; }
@@ -101,8 +103,10 @@ export class Room {
     else if (this.line && !this.up && t - this.dialled > 8000) { this.hang(); this.dropped(); }
     if (this.up && t - this.pinged > 20000) { this.pinged = t; this.toServer({ t: 'ping' }); }
     for (const [id, at] of this.away) { const p = this.people.find(q => q.id === id); if (!p) this.away.delete(id); else if (t - at > 3000 && this.state === 'in' && !this.links.has(id)) { this.away.delete(id); this.reach(id); } else if (this.state !== 'in' && t - at > 25000) { this.away.delete(id); this.gone(p); } }
+    // The host is on another copy of the server: ask again, until the room is one room.
+    if (this.up && this.state === 'in' && t - this.dialled > 6000 && this.people[0] && !this.listed.has(this.people[0].id)) { this.hang(); this.tries = 0; this.dial(); }
     const R = this.run; if (this.host && R?.ready && !R.went && (R.order.every(i => R.ready.has(i) || !this.people.some(p => p.id === i)) || t - R.from > HOLD)) { this.send({ t: 'go', run: R.run }); this.going(R.run); }
   }
   /** Says goodbye, and gives the word a moment to get out before the lines are closed. */
-  leave() { if (this.state === 'off') return; this.send({ t: 'bye' }); this.toServer({ t: 'bye' }); this.state = 'off'; const links = [...this.links.values()], q = this.line; this.line = null; this.up = false; this.links.clear(); this.friends.clear(); this.people = []; this.id = this.key = null; this.code = ''; this.run = null; const end = () => { for (const l of links) l.close(); q?.close(); }; this.closing.push({ at: this.now() + 400, end }); }
+  leave() { if (this.state === 'off') return; this.send({ t: 'bye' }); this.toServer({ t: 'bye' }); this.state = 'off'; const links = [...this.links.values()], q = this.line; this.line = null; this.up = false; this.links.clear(); this.friends.clear(); this.people = []; this.id = this.key = null; this.code = ''; this.run = null; this.log = []; this.runs.clear(); this.seen.clear(); const end = () => { for (const l of links) l.close(); q?.close(); }; this.closing.push({ at: this.now() + 400, end }); }
 }

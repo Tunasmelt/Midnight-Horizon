@@ -9,8 +9,10 @@ export const sameSite = req => {
 };
 export function attach(server, { path = '/api/ws', most = 600 } = {}) {
   const rooms = new Rooms(), wss = new WebSocketServer({ server, maxPayload: SIZE + 1000, perMessageDeflate: false, verifyClient: ({ req }) => sameSite(req) && wss.clients.size < most && new URL(req.url, 'http://x').pathname === path });
-  wss.on('connection', ws => {
-    const line = rooms.open({ send: m => { if (ws.readyState === 1 && ws.bufferedAmount < 1e6) ws.send(m); }, close: () => ws.close() });
+  // Vercel sets this header itself, so it can be believed there and nowhere else.
+  const who = req => (process.env.VERCEL ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '') || req.socket.remoteAddress || '';
+  wss.on('connection', (ws, req) => {
+    const line = rooms.open({ send: m => { if (ws.readyState === 1 && ws.bufferedAmount < 1e6) ws.send(m); }, close: () => ws.close() }, who(req));
     ws.on('message', (data, binary) => { if (!binary) line.hear(String(data)); }); ws.on('close', () => line.close()); ws.on('error', () => ws.terminate());
   });
   setInterval(() => rooms.sweep(), 2000).unref(); return { rooms, wss };

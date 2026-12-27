@@ -5,7 +5,7 @@ import { peer } from './peer.js';
 import { PAINTS, CARS } from '../car.js';
 import { EVENTS, COURSES, LIVE } from '../city/race.js';
 const $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-const WHY = { none: 'No room has that code. Check the letters, or ask your friend if the room is still open.', full: 'That room is full. Six can drive together.', short: 'A room code has four letters.', busy: 'Too many rooms are open right now. Try again in a few minutes.', lost: 'Could not reach the room server.' };
+const WHY = { none: 'No room has that code. Check the letters, or ask your friend if the room is still open.', full: 'That room is full. Six can drive together.', short: 'A room code has four letters.', slow: 'Too many tries from here. Wait ten minutes and try again.', busy: 'Too many rooms are open right now. Try again in a few minutes.', lost: 'Could not reach the room server.' };
 
 export class Party {
   constructor(game) {
@@ -38,9 +38,10 @@ export class Party {
     else if (type === 'in') { this.note = ''; }
     else if (type === 'left') { T.friends.delete(d.id); if (T.room && T.race) { T.race.drop(d.id); if (T.done) T.table(); } ui.toast(`${d.name} left`, 2.5); }
     else if (type === 'start') { this.begin(d); return; }
-    else if (type === 'order') { if (T.room) { T.meet(); } }
+    else if (type === 'people') { if (T.room && T.on && T.race && g.mode === 'town') T.meet(); }
+    else if (type === 'order') { if (T.room && T.on && T.race) T.meet(); }
     else if (type === 'waiting') this.note = 'They are racing. You are in the next one.';
-    else if (type === 'go') { if (T.room) { T.room.going = true; ui.toast(`${T.race.course ? T.race.course.name + '. ' : ''}${EVENTS[T.event].room}`, 6); } }
+    else if (type === 'go') { if (T.room) { T.room.going = true; T.room.since ??= performance.now(); if (T.on && T.race && g.mode === 'town') ui.toast(`${T.race.course ? T.race.course.name + '. ' : ''}${EVENTS[T.event].room}`, 6); } }
     else if (type === 'gate') T.race?.tell(d.from, d);
     else if (type === 'finish') { const place = T.room && T.race?.end(d.from, d.at); if (place) T.friendIn(d.from, place); }
     this.text();
@@ -50,7 +51,7 @@ export class Party {
     const g = this.g, room = this.room; this.note = '';
     const hold = { going: false, now: () => performance.now(), slot: () => room.slot(), place: id => room.run.order.indexOf(id), send: m => room.send(m), move: o => room.move(o), others: () => room.run ? room.run.order.filter(i => i !== room.id).map(i => room.friends.get(i)).filter(Boolean) : [] };
     Object.defineProperty(hold, 'host', { get: () => room.host }); Object.defineProperty(hold, 'boss', { get: () => room.people[0]?.name || 'the host' });
-    if (g.garage) { try { await g.closeGarage(); } catch { /* keeps the old car */ } this.wear(); } if (this.room !== room) return;
+    if (g.garage) { try { await g.closeGarage(); } catch { g.ui.toast('That car did not load, so you keep the old one.', 4); } this.wear(); } if (this.room !== room) return;
     g.town.room = hold; const ok = await g.beginTown(event, course); if (this.room !== room || g.town.room !== hold) return; if (!ok) { this.quit(); return; }
     if (order.length > 1 && event !== 'cruise') g.ui.toast('Waiting for everyone', 12); room.ready();
   }
@@ -62,7 +63,7 @@ export class Party {
   show() { this.g.ui.show('party'); this.text(); }
   text() {
     const r = this.room, inn = !!r?.id, S = this.shown = r?.state; $('rmFind').hidden = !!r; $('rmIn').hidden = !inn; $('rmLeave').textContent = inn ? 'Leave the room' : r ? 'Stop looking' : 'Back';
-    $('rmNote').textContent = S === 'back' ? 'The connection dropped. Coming back.' : this.note; $('rmLead').textContent = inn ? 'Read this code to your friends, or send them the link.' : 'Up to six of you, anywhere. No sign-up.'; if (!inn) return;
+    $('rmNote').textContent = S === 'back' ? 'The connection dropped. Coming back.' : this.note; $('rmLead').textContent = inn ? 'Read this code to your friends, or send them the link.' : 'Up to six of you in Downtown, each on your own device. No sign-up.'; if (!inn) return;
     $('rmCodeNow').textContent = r.code; $('rmPeople').replaceChildren(...r.people.map((p, i) => { const li = el('li'), dot = el('i'), mine = p.id === r.id; dot.style.background = `rgb(${p.col.map(v => Math.round(255 * Math.min(1, Math.max(0, +v || 0)) ** (1 / 2.2))).join()})`; li.append(dot, el('b', 0, p.name + (mine ? ' (you)' : '')), el('span', 0, CARS[p.car]?.name || ''), el('em', 0, i === 0 ? 'Host' : '')); return li; }));
     $('rmPick').hidden = !r.host; $('rmStart').textContent = r.people.length > 1 ? 'Start' : 'Start alone'; if (!r.host && !this.note) $('rmNote').textContent = S === 'back' ? $('rmNote').textContent : `${r.people[0]?.name || 'The host'} picks the event and starts it.`;
   }

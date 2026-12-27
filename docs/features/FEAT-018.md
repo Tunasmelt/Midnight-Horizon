@@ -37,16 +37,16 @@ The owner asked for a mode with a whole city, played like Midtown Madness: drive
 - none
 
 ## Paths
-- js/city/map.js (planned)
-- js/city/bump.js (planned)
-- js/city/streets.js (planned)
-- js/city/people.js (planned)
-- js/city/roam.js (planned)
-- js/city/race.js (planned)
-- js/city/rival.js (planned)
-- js/city/scene.js (planned)
-- js/city/crowd.js (planned)
-- js/city/town.js (planned)
+- js/city/map.js
+- js/city/bump.js
+- js/city/streets.js
+- js/city/people.js
+- js/city/roam.js
+- js/city/race.js
+- js/city/rival.js
+- js/city/scene.js
+- js/city/crowd.js
+- js/city/town.js
 - js/core.js
 - js/main.js
 - js/ui.js
@@ -58,11 +58,11 @@ The owner asked for a mode with a whole city, played like Midtown Madness: drive
 - tests/unit/city.test.js
 - index.html
 - style.css
-- assets/people.bin (planned)
-- assets/people.json (planned)
+- assets/people.bin
+- assets/people.json
 - CREDITS.md
 - scripts/check-game.mjs
-- tests/acceptance/feat-018-downtown.test.js (planned)
+- tests/acceptance/feat-018-downtown.test.js
 
 ## Open questions
 - none

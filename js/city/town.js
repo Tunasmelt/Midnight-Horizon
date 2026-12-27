@@ -33,11 +33,11 @@ export class Town {
   get near() { const now = this.room?.now() ?? 0; return [...this.friends.values()].filter(f => f.T && now - f.at < 5000); }
   /** Brings in every friend of this event who is not here yet. */
   meet() {
-    const R = this.race, room = this.room, slots = R.course && grid(R.course, 6), all = room.others();
+    const R = this.race, room = this.room, slots = R.course && grid(R.course, 6), all = room.others(), begun = room.going;
     for (const f of all) {
       if (!R.racers.has(f.id)) R.add(f.id, f.name); if (this.friends.has(f.id)) continue;
       this.friends.set(f.id, f); f.T = this.type(STANDIN[f.car]); f.col = f.paint.map(v => clamp(+v || 0, 0, 1)); f.list.length = 0; f.at = room.now(); f.v = 0;
-      if (slots) { const q = slots[room.place(f.id)] || slots[5]; Object.assign(f, { x: q.x, s: q.s, yaw: q.yaw, y: 0, tip: 0 }); } else f.at = -1e9;
+      if (slots && !begun) { const q = slots[room.place(f.id)] || slots[5]; Object.assign(f, { x: q.x, s: q.s, yaw: q.yaw, y: 0, tip: 0 }); } else f.at = -1e9;
     }
   }
   get amount() { const k = this.g.set.traffic ?? 1, p = this.g.phone ? .55 : 1; return { cars: this.room ? 0 : Math.round(30 * k * p), parked: this.room ? 0 : Math.round(10 * p), people: Math.round((this.g.phone ? 20 : 44) * Math.min(1.2, .4 + k * .6)) }; }
@@ -109,7 +109,7 @@ export class Town {
     if (t && (!old || t < old)) { (g.set.best || (g.set.best = {}))[key] = Math.round(t * 10) / 10; g.save(); }
     this.result = { place, time: t, record: t && (!old || t < old), old }; g.audio.chime(2); this.table();
   }
-  table() { const R = this.race, { place, time, record, old } = this.result; this.g.ui.finishTown({ title: !time ? 'The clock won this one' : this.event === 'blitz' ? 'Made it' : place === 1 ? 'First across' : `${ord(place)} across`, lead: `${EVENTS[this.event].name}: ${R.course.name}`, big: time ? clock(time) : '', note: this.room && !this.room.host ? `${this.room.boss} picks what comes next` : record && old ? `Your best so far, by ${(old - time).toFixed(1)} s` : record ? 'Your first time on the board' : old ? `Your best is ${clock(old)}` : 'Nothing lost. Another go?', list: R.racers.size > 1 ? R.rank().map((r, i) => [ord(i + 1), r.name, r.at ? clock(r.at) : 'on the way', r.id === 'me']) : [], wait: !!this.room && !this.room.host }); }
+  table() { const R = this.race, { time, record, old } = this.result, place = time ? R.rank().findIndex(r => r.id === 'me') + 1 : 0; this.g.ui.finishTown({ title: !time ? 'The clock won this one' : this.event === 'blitz' ? 'Made it' : place === 1 ? 'First across' : `${ord(place)} across`, lead: `${EVENTS[this.event].name}: ${R.course.name}`, big: time ? clock(time) : '', note: this.room && !this.room.host ? `${this.room.boss} picks what comes next` : record && old ? `Your best so far, by ${(old - time).toFixed(1)} s` : record ? 'Your first time on the board' : old ? `Your best is ${clock(old)}` : 'Nothing lost. Another go?', list: R.racers.size > 1 ? R.rank().map((r, i) => [ord(i + 1), r.name, r.at ? clock(r.at) : 'on the way', r.id === 'me']) : [], wait: !!this.room && !this.room.host }); }
 
   /** A friend told us they finished. */
   friendIn(id, place) { if (this.done) this.table(); else this.g.ui.toast(`${this.friends.get(id)?.name || 'A friend'} finished ${ord(place)}`, 2); }

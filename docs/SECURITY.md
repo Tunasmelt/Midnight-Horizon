@@ -16,7 +16,7 @@ last_verified: 2026-12-26
 | SEC-05 | Page load | Google Fonts sees the visitor's address | Bundle the two fonts | open, Phase 4 |
 | SEC-06 | Public host | Injected scripts, framing | Content-Security-Policy header | open, Phase 4 |
 | SEC-07 | Local server | Serves files outside the game | Bound to 127.0.0.1, with a list of allowed paths | in place |
-| SEC-08 | Room server | Other sites or scripts use it up | Only pages of the same site may connect; limits on size, pace, players per room and rooms; quiet connections are closed | in place |
+| SEC-08 | Room server | Other sites or scripts use it up | Only pages of the same site may connect; limits on size, pace, players per room and rooms; per address: 12 wrong codes and 20 new rooms in ten minutes, 40 lines at once. Addresses stay in memory for ten minutes. A script can fake the page it comes from, so the limits per address are the real guard, and each copy of the server counts on its own | in place |
 | SEC-09 | Messages from friends | Broken or hostile values reach the game | Every number is checked and held in range, names are cut to 14 plain characters and shown as text only | in place |
 | SEC-10 | Links between players | Friends can learn each other's internet address; the address finder (stun.cloudflare.com) sees it too | Only inside a room the player chose to enter; said on the room screen | accepted |
 

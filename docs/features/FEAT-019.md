@@ -32,13 +32,14 @@ The owner asked to race friends in a room, with the game hosted on Vercel. One p
 - none
 
 ## Paths
-- server/rooms.js (planned)
-- api/ws.js (planned)
-- js/net/friend.js (planned)
-- js/net/room.js (planned)
-- js/net/peer.js (planned)
-- js/net/party.js (planned)
-- server/attach.js (planned)
+- server/rooms.js
+- api/ws.js
+- js/net/friend.js
+- js/net/room.js
+- js/net/peer.js
+- js/net/party.js
+- server/attach.js
+- tests/unit/rooms.test.js
 - js/traffic.js
 - js/city/town.js
 - js/city/race.js
@@ -50,7 +51,7 @@ The owner asked to race friends in a room, with the game hosted on Vercel. One p
 - package.json
 - scripts/serve.mjs
 - scripts/check-game.mjs
-- tests/acceptance/feat-019-rooms.test.js (planned)
+- tests/acceptance/feat-019-rooms.test.js
 
 ## Open questions
 - none
