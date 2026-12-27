@@ -37,6 +37,7 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | frame | One picture on the screen | step |
 | lean | The body tipping sideways in a turn | tilt |
 | station | One radio channel with a frequency and a name | playlist |
+| maker | The person or people who made a track | author, artist account |
 | track | One recorded song | route, road |
 | generated tune | Music composed in code, played when a track can't load | track |
 | player car | A car the player can choose | traffic car |
@@ -90,6 +91,7 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-017 Made for phones (see docs/features/FEAT-017.md)
 - FEAT-018 Downtown (see docs/features/FEAT-018.md)
 - FEAT-019 Rooms for friends (see docs/features/FEAT-019.md)
+- FEAT-020 Tracks by real artists (see docs/features/FEAT-020.md)
 
 ## Non-goals
 - Losing points, damage or any other punishment for a collision

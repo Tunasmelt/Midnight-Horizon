@@ -32,3 +32,7 @@ export class Playlist {
     return this.next();
   }
 }
+
+// Stub.
+export const nowPlaying = () => '';
+export class Shelf { get() { return Promise.resolve(null); } }
