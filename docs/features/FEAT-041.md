@@ -25,12 +25,12 @@ The owner still feels lag at 60 frames a second. A picture that arrives after tw
 - none
 
 ## Paths
-- js/cadence.js (planned)
+- js/cadence.js
 - js/quality.js
 - js/main.js
 - js/ui.js
 - index.html
-- tests/acceptance/feat-041-even.test.js (planned)
+- tests/acceptance/feat-041-even.test.js
 
 ## Open questions
 - none

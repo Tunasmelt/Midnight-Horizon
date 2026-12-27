@@ -182,3 +182,27 @@ Append-only. Supersede, never edit.
 - Decision: `bend()` in `js/core.js` adds one line to every lit material: thrown-back light times a factor from the light mix, then capped below the brightness at which glow begins. `js/light.js` holds the six values and what they mean. Cars, glass and the world each have their own factor.
 - Alternatives: lower values per material, which did not last; a tone curve for the whole picture, which also dulls lamps.
 - Consequences: a new material is calm by itself. `envMapIntensity` has no effect on light from the whole scene in this three.js version, so use `fill` or the factors.
+
+## ADR-031 — Pictures are held for whole refreshes
+- Context: the owner felt lag at 60 although the average was right. On a 144 Hz screen a limit of 60 held pictures for two refreshes, then three; a machine just short of the screen's rate alternated between one and two.
+- Decision: `js/cadence.js` counts refreshes on a grid and holds every picture for the same number. A limit means the nearest rate that divides the screen evenly (144 gives 72, 165 gives 55). Too many late pictures move it to the next slower even rate; faster ones are tried again, each failure doubling the wait. While automatic graphics can still draw less, that comes first.
+- Alternatives: a fixed 60 with blended pictures, which smears; leaving it to the browser, which is what caused it.
+- Consequences: `Pacer` and `EvenClock` stay in the code for their locked tests, but the game no longer uses them.
+
+## ADR-032 — Classic cars live in a table of their own
+- Context: the locked test of FEAT-027 counts seventeen cars in `CARS`, and changing a locked test is the owner's call.
+- Decision: `js/classics.js` holds all rows of the five classic cars; `GARAGE` in `js/car.js` joins both tables, and the game reads only `GARAGE`.
+- Alternatives: reopening FEAT-027 to add the rows to `CARS`.
+- Consequences: a new classic car is one entry in one file. If the owner reopens FEAT-027, the tables can be merged.
+
+## ADR-033 — Effects come from sound files, with the code sounds behind them
+- Context: the owner found the sounds hard and dated. They were built from raw waves and noise bursts.
+- Decision: 68 short files in `assets/sfx`: free recordings (CC0), layered and brought to one loudness, and engine loops computed from a model of cylinders and pipes at four engine speeds. They load after the first click. Engine, road, effects and radio have a level each, and a blast lowers the rest for a moment.
+- Alternatives: a paid library, whose raw files may not lie in a public repository; paid generation, which needs the owner's yes.
+- Consequences: a sound whose file is missing falls back to the old one. The files were built outside this repo; `assets/sfx/list.json` names every source.
+
+## ADR-034 — The player's own set borrows the real controls
+- Context: the owner finds the settings a hindrance.
+- Decision: settings open on "My set": six settings, up to twelve, chosen with a star. The set moves the real control out of its page and back, so there is one control for each setting. Pages show at most seven settings, the rest is under More.
+- Alternatives: copies of the controls, which can disagree.
+- Consequences: a new setting needs `data-pin` in `index.html` and a name in `PINS`.

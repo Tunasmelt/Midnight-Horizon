@@ -24,7 +24,7 @@ The owner wants the car to be able to blast off.
 - none
 
 ## Paths
-- js/nitro.js (planned)
+- js/nitro.js
 - js/drive.js
 - js/controls.js
 - js/touch.js
@@ -35,7 +35,7 @@ The owner wants the car to be able to blast off.
 - js/audio.js
 - index.html
 - style.css
-- tests/acceptance/feat-043-nos.test.js (planned)
+- tests/acceptance/feat-043-nos.test.js
 
 ## Open questions
 - none

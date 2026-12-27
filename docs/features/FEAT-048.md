@@ -28,7 +28,7 @@ The owner finds the settings a hindrance: there are too many. Settings now open 
 - index.html
 - style.css
 - scripts/check-screens.mjs
-- tests/acceptance/feat-048-myset.test.js (planned)
+- tests/acceptance/feat-048-myset.test.js
 
 ## Open questions
 - none

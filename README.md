@@ -2,7 +2,7 @@
 
 A slow, cozy driving game in the browser. Pick a car, a place and a radio station, and drive. Nothing punishes you.
 
-17 cars with working interiors · 6 places and a city · 18 lanes · rooms for up to six friends · 11 radio stations, or your own music · 4 art styles, from modern to 16-bit
+22 cars with working interiors · 6 places and a city · 18 lanes · rooms for up to six friends · 11 radio stations, or your own music · 4 art styles, from modern to 16-bit
 
 ## Play
 Needs Node 22.12 or newer.

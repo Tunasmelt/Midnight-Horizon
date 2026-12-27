@@ -23,7 +23,7 @@ The owner sees tyre marks come and go. Two causes: the store of marks held only 
 - js/marks.js
 - js/wheels.js
 - js/car.js
-- tests/acceptance/feat-044-marks.test.js (planned)
+- tests/acceptance/feat-044-marks.test.js
 
 ## Open questions
 - none

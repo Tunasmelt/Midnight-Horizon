@@ -20,10 +20,10 @@ The owner asked for classic cars in the manner of well-known makers. The shapes 
 - EC-1: A saved classic car is still the player's car after a restart.
 
 ## Issues
-- none
+- ISS-003: the test of REQ-134.a asks that `assets/lod.json` does not name the classic shapes, but FEAT-008 (REQ-028.a, locked) needs every traffic car named there. The shapes themselves are not in the first load.
 
 ## Paths
-- js/classics.js (planned)
+- js/classics.js
 - js/car.js
 - js/drive.js
 - js/traffic.js
@@ -37,7 +37,7 @@ The owner asked for classic cars in the manner of well-known makers. The shapes 
 - assets/lod-more.json
 - CREDITS.md
 - index.html
-- tests/acceptance/feat-045-classics.test.js (planned)
+- tests/acceptance/feat-045-classics.test.js
 
 ## Open questions
 - none

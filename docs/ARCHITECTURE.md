@@ -92,7 +92,7 @@ Downtown is flat and open, so the road bend is switched off (`flat()` in `js/cor
 | What does it do today? | the code |
 
 ## Known limits
-- The scripts that converted the original models are not in this repo. A new car needs them rebuilt.
+- The scripts that converted the original models and built the sound files are not in this repo. A new car needs them rebuilt.
 - Oncoming traffic does not react to anything, because the median can't be crossed.
 - Trees are flat cutouts that face the camera, and can look flat from high up.
 - Source files use very long lines. Split what you touch; don't reformat whole files.

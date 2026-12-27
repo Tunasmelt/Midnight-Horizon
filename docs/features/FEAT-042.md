@@ -23,12 +23,12 @@ The owner finds wrecks and blasts poor to look at. A blast is now a flash, a rol
 - none
 
 ## Paths
-- js/blast.js (planned)
+- js/blast.js
 - js/city/bits.js
 - js/harm.js
 - js/city/town.js
 - js/main.js
-- tests/acceptance/feat-042-blast.test.js (planned)
+- tests/acceptance/feat-042-blast.test.js
 
 ## Open questions
 - none

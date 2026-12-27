@@ -24,14 +24,14 @@ The owner finds the sounds too hard and too much like an old game. Recorded-qual
 - none
 
 ## Paths
-- js/samples.js (planned)
+- js/samples.js
 - js/audio.js
 - js/settings.js
 - js/main.js
 - index.html
-- assets/sfx/list.json (planned)
+- assets/sfx/list.json
 - CREDITS.md
-- tests/acceptance/feat-047-sound.test.js (planned)
+- tests/acceptance/feat-047-sound.test.js
 
 ## Open questions
 - none

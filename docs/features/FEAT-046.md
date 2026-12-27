@@ -23,14 +23,14 @@ The owner wants a hurricane.
 - none
 
 ## Paths
-- js/gale.js (planned)
+- js/gale.js
 - js/sky.js
 - js/scenery.js
 - js/car.js
 - js/city/race.js
 - js/glass.js
 - js/main.js
-- tests/acceptance/feat-046-hurricane.test.js (planned)
+- tests/acceptance/feat-046-hurricane.test.js
 
 ## Open questions
 - none

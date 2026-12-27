@@ -72,7 +72,7 @@ kbd{font:700 14px/1.6 var(--font);min-width:30px;padding:0 8px;text-align:center
 #speed .red{stroke:#ff5a36;stroke-dasharray:14 200;stroke-dashoffset:-86;stroke-width:3}
 #rev{stroke:var(--line);stroke-dasharray:0 200}
 #speed.hot #rev{stroke:#ff7a50}
-#speed .rail.thin{stroke-width:6}#nos{stroke:#59b8ff;stroke-width:3.5!important}#speed.dry #nos{stroke:#7d8794}#speed.blast #nos{stroke:#d6f0ff}
+#speed .rail.thin{stroke-width:9}#nos{stroke:#59b8ff;stroke-width:5!important}#speed.dry #nos{stroke:#7d8794}#speed.blast #nos{stroke:#d6f0ff}
 #speed>*:not(svg){position:absolute;left:0;right:0;text-align:center}
 #speed #spd{top:26%;font-size:calc(62px*var(--k));line-height:1}
 #speed #spdU{top:69%;font-size:calc(17px*var(--k))}

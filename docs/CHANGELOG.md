@@ -59,3 +59,11 @@ Append-only, newest last, with IDs.
 - 2026-12-27: FEAT-039. Calm light. Light thrown back by any surface is turned down and capped, wet roads lose their silver streaks, sun and moon lose most of their haze, paint and windows no longer flash, cabins are lighter. Six sliders and three mixes: Matt, Calm (usual), Glossy (REQ-121, REQ-122, ADR-030).
 - 2026-12-27: FEAT-040. Settings on five pages instead of six, plus credits. The menu steps aside while light is changed. Each page can be put back, with an undo. Dials and radio volume are now remembered (REQ-123, REQ-124).
 - 2026-12-27: Fixed: "Back to the road" cut off in the showroom; the chosen page out of view on a phone; `npm run test:screens` never opened the Driving page. It now also finds cut-off button text.
+- 2026-12-27: FEAT-041. Even frames. Every picture stays for the same number of refreshes; the Picture page names screen, rate and graphics card (REQ-125 to REQ-127).
+- 2026-12-27: FEAT-042. Blasts with flash, fireball, dust ring, wheels, doors, smoke column and a burnt patch (REQ-128, REQ-129).
+- 2026-12-27: FEAT-043. NOS on Shift, right bumper and a touch button, with a gauge, flames and sound (REQ-130, REQ-131).
+- 2026-12-27: FEAT-044. Tyre marks no longer break off or vanish: six times the store, longer pieces on straights, steady strength (REQ-132).
+- 2026-12-27: FEAT-045. Five classic cars with invented names, also in traffic and rooms (REQ-133, REQ-134).
+- 2026-12-27: FEAT-046. Hurricane. Rain is seen falling again: its streaks faced away from the camera and were never drawn (REQ-135, REQ-136).
+- 2026-12-27: FEAT-047. Sound files for engines, crashes, blasts, tyres and weather, and a level for each group (REQ-137, REQ-138).
+- 2026-12-27: FEAT-048. Settings open on My set; a star puts any setting there, and each page folds the rest under More (REQ-139, REQ-140).

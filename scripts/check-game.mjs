@@ -60,7 +60,7 @@ try {
     const unit = g.set.unit; g.control('unit'); g.useDriving(); ok('speed unit button lasts', p.unit !== unit && g.set.unit === p.unit); g.control('unit');
     g.pause(true);
     for (const [tab, id] of [['world', 'sLanes'], ['picture', 'sHudSize'], ['picture', 'light-road'], ['sound', 'sRadio'], ['controls', 'sRumble'], ['drive', 'sHelp']]) {
-      g.ui.settings(true, tab); const s = document.getElementById(id); s.value = (+s.min + +s.max) / 2; s.focus(); const from = +s.value;
+      g.ui.settings(true, tab); const s = document.getElementById(id); if (s.closest('details')) s.closest('details').open = true; s.value = (+s.min + +s.max) / 2; s.focus(); const from = +s.value;
       g.ui.steerFocus({ code: 'ArrowRight' }); const up = +s.value; g.ui.steerFocus({ code: 'ArrowLeft' }); g.ui.steerFocus({ code: 'ArrowLeft' });
       ok(`${id} moves both ways by keyboard`, up > from && +s.value < from);
     }

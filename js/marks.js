@@ -21,7 +21,7 @@ export class Marks {
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       uniforms: { ...G, ...this.own }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       vertexShader: `${BEND_GLSL}attribute vec3 info;varying vec3 vI;varying float vD;varying vec2 vG;uniform float uNow,uFill;varying float vAge;void main(){vG=position.xz;vAge=info.y<0.?uFill-info.z:uNow-info.z;vec4 p=modelMatrix*vec4(position,1.);vD=length(p.xz);p.xy+=bendOff(-p.z);vI=info;gl_Position=projectionMatrix*viewMatrix*p;gl_Position.z-=.0003*gl_Position.w;}`,
-      fragmentShader: `varying vec3 vI;varying float vD;varying vec2 vG;varying float vAge;uniform vec3 uInk,uSnowInk;uniform float uNight;void main(){float a=abs(vI.y)*smoothstep(1.,.55,abs(vI.x))*(.82+.18*sin(vI.x*19.))*smoothstep(${LIFE}.,${LIFE - 14}.,vAge)*smoothstep(260.,120.,vD);if(a<.004)discard;if(vI.y>0.){gl_FragColor=vec4(uInk,a*.62);return;}
+      fragmentShader: `varying vec3 vI;varying float vD;varying vec2 vG;varying float vAge;uniform vec3 uInk,uSnowInk;uniform float uNight;void main(){float a=abs(vI.y)*smoothstep(1.,.55,abs(vI.x))*(.82+.18*sin(vI.x*19.))*smoothstep(${LIFE}.,${LIFE - 14}.,vAge)*smoothstep(260.,120.,vD);if(a<.004)discard;if(vI.y>0.){gl_FragColor=vec4(uInk,a*.78);return;}
         // In snow the tyre presses a groove: tread at the bottom, and a pushed-up edge on both sides that catches the light.
         float e=abs(vI.x),bars=smoothstep(-.25,.35,sin((vG.x+vG.y)*31.+e*5.))*smoothstep(60.,14.,vD),rim=smoothstep(.62,.8,e)*smoothstep(1.,.86,e);vec3 c=mix(uSnowInk*(1.6+2.2*bars),vec3(.6,.65,.74)*(vI.x>0.?1.1:.8),rim);gl_FragColor=vec4(c*(1.-.72*uNight),max(a*(.72-.22*bars),rim*abs(vI.y)*.26*smoothstep(${LIFE}.,${LIFE - 14}.,vAge)*smoothstep(140.,60.,vD)));}`,
     }));
