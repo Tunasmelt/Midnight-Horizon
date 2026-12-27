@@ -128,3 +128,9 @@ Append-only. Supersede, never edit.
 - Decision: the expressway uses the same damage as Downtown. Bent corners pull the steering and cost power, but the car always gets home. Bumpers fall off, the bonnet springs open, wrecks burn and go up, and that pushes cars near them. People run first, and still cannot be hurt. While the player's car is a wreck the clock of the mode stands still, so a crash costs neither points nor time.
 - Alternatives: parts as real bodies with joints, which needs a physics engine; damage that ends the drive, which punishes.
 - Consequences: this replaces "the expressway stays as it was" in ADR-018. Journey can be kept calm with the damage switch.
+
+## ADR-022 — Own music comes by link or file, without accounts
+- Context: on 2026-12-27 the owner asked for ways to connect one's own playlists.
+- Decision: a link from Audius plays through the car radio, because Audius lets any program play its tracks if it gives its name and names the maker. YouTube plays in YouTube's own player, visible, at least 200 by 200 pixels, with nothing over it, and pauses when it is hidden. Internet radio, M3U and PLS links and the player's own files play too. For Spotify, Apple Music, Deezer, Tidal, Amazon Music and SoundCloud the radio goes quiet and the player uses their own app.
+- Alternatives: signing in with Spotify, whose developer policy does not allow games; Apple Music, which needs a paid developer account; a server that passes music on, which nobody has the rights for.
+- Consequences: these services see the player's internet address. Nothing about the music is sent to the game's own server. On pages that block other sites, such as a preview inside another page, only files work.
