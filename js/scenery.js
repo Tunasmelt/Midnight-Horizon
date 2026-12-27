@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { G, ROAD, bend, depthMat, rng, BEND_GLSL } from './core.js';
 import { landmarks, footing, moving } from './landmarks.js';
+import { STRAIT, cableAt } from './strait.js';
 
 /** What a surface is, besides its colour: above zero it shines at night, that strongly. */
 const WATER = -1, ROCK = -2, SCREEN = -4, WINDOWS = -5;
@@ -78,9 +79,46 @@ const BUILD = {
     const X = ROAD.half + 5; for (const q of [-1, 1]) { for (const s of [-2.6, 2.6]) for (const x of [0, 5]) m.box(.7, 16, .7, q * (X + x), -3, s, WOOD); for (let i = 0; i < 4; i++) m.bar([q * X, i * 3, -2.6], [q * (X + 5), i * 3 + 3, -2.6], .3, WOOD).bar([q * (X + 5), i * 3, 2.6], [q * X, i * 3 + 3, 2.6], .3, WOOD); m.bar([q * (X + 24), -1, 0], [q * (X + 4), 12, 0], 2, WOOD); }
     m.box(2 * X + 12, .8, 6, 0, 11.6, 0, WOOD).box(2 * X + 12, .5, .5, 0, 16, -2.8, WOOD).box(2 * X + 12, .5, .5, 0, 16, 2.8, WOOD).roof(2 * X + 15, 2.8, 8, 0, 16.4, 0, ROOF); for (const s of [-2.9, 2.9]) { m.box(2 * X + 12, .9, .2, 0, 12.4, s, WOOD); for (let x = -X; x < X; x += 5) m.bar([x, 12.4, s], [x + 5, 16.1, s], .26, WOOD).bar([x, 16.1, s], [x + 5, 12.4, s], .26, WOOD); } for (let x = -X + 5; x < X; x += 11.8) m.box(.5, .6, .5, x, 15, 0, WARM, 7);
   },
+  fort(m) {
+    m.rock([[4, -14, 0, 74], [2, 1, 2, 66], [0, 8, 0, 46], [0, 13, 0, 24]], [.34, .31, .26], 41, 18); const W = [.5, .47, .4]; m.box(58, 15, 24, 0, 12, 0, W, WINDOWS).box(60, 1.4, 26, 0, 27, 0, CONC).box(20, 9, 18, -30, 9, 20, W, WINDOWS).box(14, 21, 14, 26, 12, -18, W, WINDOWS).box(15.4, 1.2, 15.4, 26, 33, -18, CONC);
+    m.post(2.6, 1.9, 32, -8, 14, -24, WHITE, 0, 14).post(2.5, 2.5, 2.6, -8, 46, -24, [1, .86, .55], 7, 12).turned([[2.9, 0], [0, 2.6]], -8, 48.6, -24, RED, 0, 12); m.box(3, 1, 34, -58, 1.2, 0, WOOD).post(3.4, 3.4, 9, 40, 12, 14, STEEL, 0, 14);
+  },
+  freighter(m) {
+    const top = new THREE.Shape([[-13, -96], [13, -96], [14, 60], [9, 86], [0, 102], [-9, 86], [-14, 60]].map(a => new THREE.Vector2(...a))), R = rng(57), hull = (a, y, h, c) => { const g = new THREE.ExtrudeGeometry(top, { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.scale(a, 1, 1); g.translate(0, y, 0); m.put(g, c); }; hull(.96, -1.5, 4, [.36, .06, .04]); hull(1, 2.5, 10, [.05, .13, .12]);
+    const C = [[.6, .12, .06], [.12, .26, .34], [.62, .5, .1], [.5, .5, .48], [.16, .34, .2]]; for (let s = -52; s <= 62; s += 13.4) for (let i = 0; i < 8; i++) { const n = 2 + (R() * 4 | 0); for (let k = 0; k < n; k++) m.box(2.9, 2.6, 12.6, (i - 3.5) * 3.1, 12.5 + k * 2.65, s, C[R() * 5 | 0]); }
+    m.box(25, 23, 10, 0, 12.5, -76, WHITE, WINDOWS).box(30, 2.6, 7, 0, 35.5, -76, WHITE).box(29.6, 1.2, .3, 0, 36.4, -72.4, WARM, 2.6).box(6, 9, 6, 0, 12.5, -88, [.5, .12, .05]).box(.8, .8, .8, 0, 46, -76, [1, .1, .05], 9).post(.25, .2, 8, 0, 38, -76, STEEL, 0, 6);
+  },
   lake(m, side) { const g = new THREE.CircleGeometry(1, 40); g.rotateX(-Math.PI / 2); g.scale(64, 1, 76); m.put(g, [.02, .05, .05], WATER); const f = -side; m.box(16, .3, 2.6, f * 40, .5, 12, WOOD); for (let i = 0; i < 5; i++) for (const s of [10.9, 13.1]) m.post(.16, .16, 3, f * (33 + i * 3.6), -2, s, WOOD, 0, 5); m.box(10, 9, 8, f * 54, -5, 16, WOOD).roof(12, 4, 10, f * 54, 4, 16, ROOF).box(.2, 1.4, 1.8, f * 48.9, 1.4, 14.4, WARM, 3.6).box(.2, 1.4, 1.8, f * 48.9, 1.4, 17.8, WARM, 3.6).box(1.8, 1.4, .2, f * 54, 1.4, 11.9, WARM, 3).post(.14, .14, 3, f * 47, 0, 12, DARK, 0, 5).box(.5, .6, .5, f * 47, 3, 12, WARM, 6); },
   lookout(m) { for (const a of [-1, 1]) for (const b of [-1, 1]) m.bar([a * 5, -4, b * 5], [a * 2.8, 22, b * 2.8], .55, WOOD); for (let i = 0; i < 4; i++) { const r = 4.7 - i * .5, q = 4.2 - i * .5, y = i * 5.4; for (const e of [-1, 1]) m.bar([-r, y, e * r], [q, y + 5.4, e * q], .28, WOOD).bar([e * r, y, r], [e * q, y + 5.4, -q], .28, WOOD).bar([-r, y, e * r], [r, y, e * r], .28, WOOD).bar([e * r, y, -r], [e * r, y, r], .28, WOOD); } m.box(9, .5, 9, 0, 22, 0, WOOD).box(6.4, 3.4, 6.4, 0, 22.5, 0, WOOD); for (const e of [-1, 1]) m.box(5.4, 1.5, .2, 0, 23.8, e * 3.25, WARM, 3.2).box(.2, 1.5, 5.4, e * 3.25, 23.8, 0, WARM, 3.2).box(9, .12, .12, 0, 23.6, e * 4.4, WOOD).box(.12, .12, 9, e * 4.4, 23.6, 0, WOOD); m.turned([[5.8, 0], [0, 3.4]], 0, 25.9, 0, ROOF, 0, 4).box(.6, .6, .6, 0, 29.3, 0, [1, .1, .05], 7); },
 };
+/** The great bridge, along the road: two stepped towers, the main cables and their ropes, the lattice under the deck. In short pieces, because it follows the bends of the road. */
+function greatBridge(m) {
+  const { half, tower, high, drop } = STRAIT, H = ROAD.half, C = [.56, .105, .045], C2 = [.42, .075, .035], X = H + 3.4, water = -3.4 - drop, L = 15;
+  for (const q of [-1, 1]) {
+    for (let s = -half; s < half; s += L) {
+      const a = cableAt(s), b = cableAt(s + L), x = q * X, e = q * (H + 2.7), i = Math.round((s + half) / L);
+      m.bar([x, a, s], [x, b, s + L], 1, C); if (Math.abs(Math.abs(s) - tower) > 8 && a > 5) for (const d of [-.3, .3]) m.box(.13, a, .13, x + d, -.6, s, C2); if (i % 2 === 0) m.box(.5, .5, .5, x, a + .6, s, WARM, 5);
+      // Edge of the deck, a railing, and the lattice below.
+      m.box(3.2, .5, L, q * (H + 2.4), -.5, s + L / 2, STEEL).box(.14, .12, L, q * (H + 4), 1.2, s + L / 2, C).box(.1, .08, L, q * (H + 4), .62, s + L / 2, C); for (const k of [0, L / 3, L * 2 / 3]) m.box(.14, 1.3, .14, q * (H + 4), 0, s + k, C);
+      m.box(1, 1, L, e, -1.7, s + L / 2, C).box(1, 1, L, e, -9.4, s + L / 2, C).box(.7, 7.4, .7, e, -9, s, C).bar([e, i % 2 ? -1.2 : -8.9, s], [e, i % 2 ? -8.9 : -1.2, s + L], .6, C);
+    }
+    // Where it holds on to the land.
+    for (const e of [-1, 1]) m.box(13, 70, 40, q * (H + 9.5), -67, e * (half + 14), CONC).box(7, 4, 26, q * (H + 9.5), 3, e * (half + 14), CONC);
+  }
+  for (let s = -half; s < half; s += L) m.box(2 * H + 5, .7, .7, 0, -9.3, s, C2);
+  for (const t of [-tower, tower]) {
+    for (const q of [-1, 1]) {
+      // Each leg gets slimmer in four steps, with a groove down its face.
+      const x = q * (H + 9.5); m.box(20, 15, 40, x, water - 10, t, CONC).box(12, -water + 4, 19, x, water, t, C);
+      for (const [y, h, w, d] of [[0, 46, 11, 17], [46, 38, 9.6, 15], [84, 34, 8.2, 13], [118, high - 118, 6.8, 11]]) { m.box(w, h, d, x, y, t, C).box(w + .8, 1.4, d + .8, x, y + h - 1.4, t, C2); for (const e of [-1, 1]) m.box(w * .34, h - 5, .7, x, y + 1.5, t + e * d / 2, C2).box(w * .12, h - 5, .5, x - w * .33, y + 1.5, t + e * d / 2, C2).box(w * .12, h - 5, .5, x + w * .33, y + 1.5, t + e * d / 2, C2); }
+      m.box(4, 3, 7, q * X, high - 3, t, C2).post(.35, .2, 7, x, high, t, STEEL, 0, 6).box(1.3, 1.3, 1.3, x, high + 7, t, [1, .08, .04], 10); m.box(1.2, 1.2, .4, x, 52, t - 8.6, WARM, 4).box(1.2, 1.2, .4, x, 90, t - 7.6, WARM, 4);
+    }
+    // Portals over the road, stepped at the corners.
+    for (const [y, h, d] of [[34, 9, 11], [74, 8, 10], [109, 7, 9], [high - 9, 7, 8]]) { m.box(2 * H + 12, h, d, 0, y, t, C).box(2 * H + 12, 1.2, d + 1, 0, y + h - 1.2, t, C2); for (let k = -5; k <= 5; k++) m.box(.7, h - 2.4, .5, k * (2 * H) / 11, y + .6, t - d / 2, C2); for (const q of [-1, 1]) for (const [a, b] of [[7, 3], [3.6, 6]]) m.box(a, b, d - 1, q * (H + 4 - a / 2), y - b, t, C); }
+    // Crossed braces between the legs under the deck.
+    for (const [a, b] of [[-14, water + 4]]) for (const e of [-5, 5]) m.bar([-H - 6, a, t + e], [H + 6, b, t + e], 3, C).bar([-H - 6, b, t + e], [H + 6, a, t + e], 3, C); m.box(2 * H + 8, 5, 12, 0, -15, t, C);
+  }
+}
 const PARTS = {
   metro(m) { m.box(2.9, 3.4, 19, 0, .2, 0, [.5, .52, .56]).box(3, 1.1, 17.6, 0, 1.8, 0, [.75, .9, 1], 2.4).box(3.02, .3, 19, 0, .9, 0, [.9, .12, .4], 1.4).box(2.2, .4, 15, 0, 3.6, 0, DARK); },
   redcar(m) { m.box(3, 3.3, 18.6, 0, .4, 0, [.5, .05, .04]).box(3.06, 1.1, 16.6, 0, 1.9, 0, WARM, 2.6).box(3.1, .5, 18.8, 0, 3.6, 0, [.7, .7, .7]); },
@@ -100,8 +138,8 @@ const PARTS = {
 const CAP = { bird: 48, gondola: 24, cabin: 42, boat: 9, metro: 15, redcar: 12, lorry: 12, puff: 9 }, CLEAR = { puff: .16 };
 
 /** One paint for all of it: the fourth number of a point's colour says whether it shines, or is water, rock, windows or a screen. */
-function paint(key, more = {}) {
-  return bend(new THREE.MeshStandardMaterial({ roughness: .78, side: THREE.DoubleSide, ...more }), 'ANCHOR', {
+function paint(key, more = {}, how = 'ANCHOR') {
+  return bend(new THREE.MeshStandardMaterial({ roughness: .78, side: THREE.DoubleSide, ...more }), how, {
     key, vpars: 'attribute vec4 aC;varying vec4 vK;varying vec3 vL,vNo;', vmain: 'vK=aC;vL=position;vNo=normal;', fpars: 'varying vec4 vK;varying vec3 vL,vNo;vec3 kE;float kR;vec3 kN;',
     color: `{vec3 k=vK.rgb;kE=vec3(0.);kR=.78;kN=vec3(0.);float h=vK.a;float n=texture2D(uNoise,vec2(vL.x+vL.z,vL.y)/24.).r;
       if(h>.01){kE=k*h*.55*max(uNight,.05);k*=.6;}
@@ -126,6 +164,12 @@ export class Scenery {
     if (this.parts[id]) return this.parts[id]; if (id === 'beam') { const g = new THREE.CylinderGeometry(.5, 13, 260, 14, 1, true); g.translate(0, -130, 0); g.rotateX(Math.PI / 2); const h = g.clone(); h.rotateY(Math.PI); const s = new Shape(); s.put(g, WHITE).put(h, WHITE); const m = this.mesh(s.done(), new THREE.ShaderMaterial({ uniforms: G, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, ...BEAM }), 3, false); m.renderOrder = 5; return this.parts[id] = m; }
     const s = new Shape(); PARTS[id](s); const clear = CLEAR[id]; if (clear) this.haze = this.haze || paint('lmh', { transparent: true, opacity: clear, depthWrite: false }); return this.parts[id] = this.mesh(s.done(), clear ? this.haze : this.mat, CAP[id] || 6, !clear && id !== 'bird');
   }
+  /** The great bridge. ahead: metres to its middle, or null when it is out of sight. */
+  span(ahead) {
+    if (ahead === null) { if (this.great) this.great.visible = false; return; }
+    if (!this.great) { const s = new Shape(); greatBridge(s); const m = this.great = new THREE.Mesh(s.done(), paint('lmb', { envMapIntensity: .62 }, 'BEND')); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.customDepthMaterial = depthMat('BEND'); this.group.add(m); }
+    this.great.visible = true; this.great.position.z = -ahead;
+  }
   /** Which landmarks can be seen from here. */
   see(route, s, seed) { this.list = landmarks(route, s - 460, s + (this.reach || 2300), seed).map(l => ({ ...l, y: footing(route, l) })); }
   frame(s, t) {
@@ -133,5 +177,5 @@ export class Scenery {
     const put = (m, x, y, z, ry, rx, rz, k, flat) => { if (m.count >= m.instanceMatrix.count) return; this.E.set(rx, ry, rz); this.M.compose(this.P.set(x, y, z), this.Q.setFromEuler(this.E), this.S.set(k, k * (flat ?? 1), k)); m.setMatrixAt(m.count++, this.M); m.instanceMatrix.needsUpdate = true; };
     for (const l of this.list) { put(this.kind(`${l.kind}|${l.side}`), l.x, l.y, -(l.s - s), 0, 0, 0, 1); if (Math.abs(l.s - s) < 1700) for (const q of moving(l, t)) put(this.part(q.part), l.x + q.x, l.y + q.y, -(l.s - s + q.s), q.ry, q.rx, q.rz, q.k, q.flap === undefined ? 1 : Math.sin(q.flap) * 1.1 + .25); }
   }
-  dispose() { for (const m of [...Object.values(this.kinds), ...Object.values(this.parts)]) { m.geometry.dispose(); m.dispose(); } this.group.removeFromParent(); }
+  dispose() { for (const m of [...Object.values(this.kinds), ...Object.values(this.parts), ...(this.great ? [this.great] : [])]) { m.geometry.dispose(); m.dispose?.(); } this.group.removeFromParent(); }
 }

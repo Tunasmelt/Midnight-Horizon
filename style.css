@@ -118,11 +118,11 @@ body[data-ui=garage] #garage{width:min(400px,100%);align-content:safe center;pad
 #cars{left:0;right:0;bottom:0;display:flex;gap:8px;padding:14px 18px;overflow-x:auto;justify-content:safe center;background:linear-gradient(transparent,rgba(8,12,24,.8))}
 #cars button{flex:none}#cars .shut{opacity:.5}#garage.shut #cKind{color:var(--amber,#ffb45c);opacity:1}#gGo:disabled{opacity:.4;cursor:default}
 body[data-ui=garage] #view{cursor:grab}body[data-ui=garage] #view:active{cursor:grabbing}
-@media(max-width:820px){body[data-ui=garage] #garage{top:auto;width:100%;max-height:56vh;padding:16px 16px 86px;background:linear-gradient(transparent,rgba(8,12,24,.86) 14%);overflow-y:auto}#garage header h2{font-size:30px}#cPrev{left:10px}#cPrev,#cNext{top:24%}#cNext{right:10px}#garage dl{display:none}#looks{max-width:none;left:10px;right:10px;top:10px;justify-content:center}#cLights{top:auto;bottom:calc(56vh + 8px);right:10px}}
+@media(max-width:820px) and (orientation:portrait){body[data-ui=garage] #garage{top:auto;width:100%;max-height:56vh;padding:16px 16px 86px;background:linear-gradient(transparent,rgba(8,12,24,.86) 14%);overflow-y:auto}#garage header h2{font-size:30px}#cPrev{left:10px}#cPrev,#cNext{top:24%}#cNext{right:10px}#garage dl{display:none}#looks{max-width:none;left:10px;right:10px;top:10px;justify-content:center}#cLights{top:auto;bottom:calc(56vh + 8px);right:10px}}
 #garage nav{flex-wrap:nowrap}#garage nav button{padding-inline:13px;white-space:nowrap}
 body[data-ui=garage] #garage{background:linear-gradient(90deg,rgba(8,12,24,.88),rgba(8,12,24,.7) 62%,transparent)}
-@media(max-width:820px){body[data-ui=garage] #garage{background:linear-gradient(transparent,rgba(8,12,24,.88) 14%)}}
-@media(max-width:820px){#garage header{order:0}#garage nav{order:1}#garage #paints{order:2}#garage .chips[data-presets]{order:3}#cFacts{display:none}#garage .sw{width:38px;min-height:38px}#looks button{padding:4px 11px;font-size:15px}}
+@media(max-width:820px) and (orientation:portrait){body[data-ui=garage] #garage{background:linear-gradient(transparent,rgba(8,12,24,.88) 14%)}}
+@media(max-width:820px),(max-height:520px){#garage header{order:0}#garage nav{order:1}#garage #paints{order:2}#garage .chips[data-presets]{order:3}#cFacts{display:none}#garage .sw{width:38px;min-height:38px}#looks button{padding:4px 11px;font-size:15px}}
 @media(max-height:520px) and (min-width:821px),(max-height:520px) and (orientation:landscape){#cPrev,#cNext{top:56%}}
 
 /* ---- logo, menu ---- */
@@ -249,3 +249,12 @@ button[role=tab][aria-selected=true]{background:none;border:0;color:var(--amber)
 #tube{position:fixed;z-index:6;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:266px;background:rgba(8,12,24,.88);border-radius:6px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.5)}#tubeBox,#tubeBox iframe{display:block;width:266px;height:200px;border:0;background:#000}#tubeName{display:block;font-size:14px;font-weight:600;padding:6px 10px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tube nav{display:flex;gap:4px;padding:2px 4px 4px}#tube nav button{font-size:14px;min-height:36px;padding:2px 8px}
 #tube.folded #tubeBox{display:none}.photo #tube{display:none}.fingers #tube{width:200px;left:max(8px,env(safe-area-inset-left));top:calc(var(--under,70px) - 22px)}.fingers #tubeBox,.fingers #tubeBox iframe{width:200px;height:200px}.fingers #tubeName{display:none}.fingers #tube nav{gap:2px;padding:2px}.fingers #tube nav button{padding:2px 6px;font-size:13px}
 #mFound:empty{display:none}
+
+/* Small screens. The list of cars has the bottom edge to itself, so nothing in the showroom can hide under it. */
+body[data-ui=garage] #garage{bottom:78px;padding-bottom:12px}
+@media(max-height:520px) and (orientation:landscape){body[data-ui=garage] #garage{width:min(400px,56vw);padding-inline:max(14px,env(safe-area-inset-left)) 10px;align-content:start;bottom:58px}#cars{padding:7px 14px}#cars button{min-height:44px}#looks{top:8px;right:10px;left:auto;max-width:42vw;gap:5px}#looks button{padding:3px 9px;font-size:14px;min-height:40px}#cLights{top:auto;bottom:64px;right:10px}#cPrev{left:calc(min(400px,56vw) + 4px)}#cPrev,#cNext{top:50%}#garage nav{gap:6px}#garage nav button{padding-inline:10px;font-size:15px}}
+@media(max-width:360px){#garage .sw{width:36px;min-height:36px}#looks button{padding:4px 8px;font-size:14px}}
+@media(pointer:coarse){.list.small button{min-height:40px;min-width:44px}#sheetClose{min-height:40px;min-width:44px}#tab-credits a,#tab-music .fine a{padding-block:5px;line-height:2}}
+/* The countdown, the first words of an event and the name of a place take turns. */
+.fingers #hud:has(#toast.on) #big{place-content:end center;padding-bottom:30vh;font-size:clamp(54px,17vh,110px)}
+.fingers #hud[data-mode=town]:has(#toast.on) #place{opacity:0}

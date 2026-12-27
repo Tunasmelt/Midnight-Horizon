@@ -2,13 +2,14 @@
 // Where things stand is worked out from a seed, so it is the same on every visit. Drawn by js/scenery.js.
 import { ROAD } from './core.js';
 import { BIOMES, TUN, heightAt } from './world.js';
+import { bridgeNear, openAt, sinkAt } from './strait.js';
 
 /** kind: half its length along the road, how near its middle may come to the road's edge (null: it spans the road), its half width, clear height over the road. */
 export const KINDS = {
   railway: { place: 'neon', long: 7, over: 15 }, screen: { place: 'neon', long: 16, near: 30, wide: 14 }, skybridge: { place: 'neon', long: 14, over: 42 },
   suspension: { place: 'harbour', long: 12, over: 24 }, ship: { place: 'harbour', long: 105, near: 96, wide: 66 }, gasholders: { place: 'harbour', long: 60, near: 52, wide: 28 },
   arch: { place: 'mesa', long: 18, over: 19 }, petrol: { place: 'mesa', long: 24, near: 26, wide: 17 }, dishes: { place: 'mesa', long: 78, near: 62, wide: 22 },
-  lighthouse: { place: 'coast', long: 20, near: 64, wide: 18, side: 1 }, pier: { place: 'coast', long: 34, near: 92, wide: 74, side: 1 }, seaarch: { place: 'coast', long: 46, near: 120, wide: 34, side: 1 },
+  lighthouse: { place: 'coast', long: 20, near: 64, wide: 18, side: 1 }, pier: { place: 'coast', long: 34, near: 92, wide: 74, side: 1 }, seaarch: { place: 'coast', long: 46, near: 120, wide: 34, side: 1 }, fort: { place: 'coast', long: 72, near: 300, wide: 76, side: 1 }, freighter: { place: 'coast', long: 104, near: 210, wide: 40, side: 1 },
   viaduct: { place: 'alpine', long: 9, over: 21 }, lift: { place: 'alpine', long: 88, near: 46, wide: 12 }, lodge: { place: 'alpine', long: 24, near: 34, wide: 18 },
   timberbridge: { place: 'forest', long: 7, over: 11 }, lake: { place: 'forest', long: 74, near: 68, wide: 60 }, lookout: { place: 'forest', long: 12, near: 24, wide: 9 },
 };
@@ -23,9 +24,11 @@ const toTunnel = (route, s) => { if (route.seq.length < 2) return 1e9; const d =
 export function landmarkIn(route, k, seed = 7) {
   let s = k * SLOT + 200 + hash(k, seed) * 220; const place = BIOMES[route.id(s)]?.id, list = place && OF(place); if (!list?.length) return null;
   // Each place shows all it has before it repeats itself.
-  const n = list.length, round = Math.floor(k / n), i = ((k % n) + n) % n, kind = list[(i + Math.floor(hash(round, seed + 1) * n)) % n], K = KINDS[kind], room = TUN / 2 + K.long + 24;
+  const n = list.length, round = Math.floor(k / n), i = ((k % n) + n) % n; let kind = list[(i + Math.floor(hash(round, seed + 1) * n)) % n], K = KINDS[kind]; const room = TUN / 2 + K.long + 24;
   // Beside a tunnel mouth it moves on instead of cutting through.
   if (toTunnel(route, s) < room) { const d = ((s % route.len) + route.len) % route.len, mouth = d < route.len / 2 ? s - d : s - d + route.len; s = s < mouth ? mouth - room : mouth + room; if (toTunnel(route, s) < room - 1 || BIOMES[route.id(s)].id !== place) return null; }
+  // Out on the strait only what belongs in deep water.
+  const br = bridgeNear(route, s); if (br !== null && openAt(Math.abs(s - br) - 130) > 0 && kind !== 'freighter') { K = KINDS[kind = 'fort']; }
   const side = K.side || (hash(k, seed + 2) < .5 ? -1 : 1), x = K.over ? 0 : side * (ROAD.half + K.near + hash(k, seed + 3) * 10); return { kind, place, k, s, side, x, seed: hash(k, seed + 4) };
 }
 /** Every landmark between two points of the road. */
@@ -36,7 +39,7 @@ export function taken(list, x, s, r = 0) {
 }
 /** How high a landmark stands: on the ground, or at the water. */
 export function footing(route, l) {
-  if (KINDS[l.kind].over) return 0; if (l.place === 'coast') return -3.4; const K = KINDS[l.kind]; let low = 1e9, sum = 0, n = 0;
+  if (KINDS[l.kind].over) return 0; if (l.place === 'coast') { const br = bridgeNear(route, l.s); return -3.4 - (br === null ? 0 : sinkAt(Math.abs(l.s - br))); } const K = KINDS[l.kind]; let low = 1e9, sum = 0, n = 0;
   for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { const h = heightAt(route, l.x + a * K.wide * .8, l.s + b * K.long * .8); low = Math.min(low, h); sum += h; n++; } return l.kind === 'lake' ? low + 1.1 : l.kind === 'ship' ? Math.max(.12, sum / n + .4) : sum / n;
 }
 
@@ -58,6 +61,8 @@ export function moving(l, t) {
     case 'lighthouse': add('beam', 0, 31.2, 0, { ry: t * .62 + q }); for (let i = 0; i < 6; i++) add('bird', 20 * Math.sin(t * .2 + i + q), 22 + 4 * Math.sin(t * .3 + i * 2), 20 * Math.cos(t * .2 + i + q), { ry: -(t * .2 + i + q) - Math.PI / 2, rz: .35, flap: t * 5 + i * 2 }); break;
     case 'pier': add('wheel', 26, 24, 0, { rx: t * .09 + q, ry: 0 }); for (let i = 0; i < 12; i++) { const a = t * .09 + q + i / 12 * TAU; add('gondola', 26, 24 + 17.4 * Math.sin(a), 17.4 * Math.cos(a), { rz: 0 }); } add('boat', 60 + 14 * Math.sin(t * .017 + q), .2, wrap(t * 1.1 + q, 260) - 130, { rz: .05 * Math.sin(t * .8) }); break;
     case 'seaarch': for (let i = 0; i < 3; i++) add('boat', 70 + i * 46, .15 * Math.sin(t * .9 + i), wrap(t * (1.2 + i * .35) + q + i * 90, 420) - 210, { rz: .06 * Math.sin(t * .7 + i), k: 1 + i * .25 }); break;
+    case 'fort': add('beam', -8, 47.3, -24, { ry: t * .5 + q }); for (let i = 0; i < 4; i++) add('boat', -120 + i * 34 + 10 * Math.sin(t * .02 + i), .2, wrap(t * (1.4 + i * .3) + q + i * 80, 420) - 210, { rz: .06 * Math.sin(t * .7 + i), k: 1.1 }); break;
+    case 'freighter': add('beacon', 0, 47, -76, { ry: t }); for (let i = 0; i < 6; i++) add('bird', 26 * Math.sin(t * .15 + i + q), 52 + 5 * Math.sin(t * .3 + i * 2), -60 + 26 * Math.cos(t * .15 + i + q), { ry: -(t * .15 + i + q) - Math.PI / 2, rz: .3, flap: t * 5 + i * 2 }); break;
     case 'lift': for (let i = 0; i < 14; i++) { const u = wrap(t * 2.4 / 176 + i / 14 + q, 1), up = i % 2; add('cabin', up ? 3.1 : -3.1, 13.6, (up ? u : 1 - u) * 176 - 88, { rx: .04 * Math.sin(t * 1.1 + i) }); } break;
     case 'lodge': for (let i = 0; i < 3; i++) add('puff', -5, 14 + wrap(t * .8 + i * 3 + q, 9), 6 + .5 * wrap(t * .8 + i * 3 + q, 9), { k: 1 + .28 * wrap(t * .8 + i * 3 + q, 9) }); break;
     case 'timberbridge': case 'lookout': case 'lake': { const n = l.kind === 'lake' ? 9 : 6, high = l.kind === 'lake' ? 16 : 32; for (let i = 0; i < n; i++) { const a = t * .13 + q + i * .16; add('bird', 44 * Math.sin(a), high + 5 * Math.sin(t * .21 + i * .5), 60 * Math.cos(a), { ry: -a - Math.PI / 2, rz: .25, flap: t * 6 + i * 1.7 }); } if (l.kind === 'lake') add('boat', 12 * Math.sin(t * .02 + q), .05, 18 * Math.cos(t * .017 + q), { ry: t * .02, k: .45 }); break; }

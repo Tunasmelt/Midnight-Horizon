@@ -24,9 +24,11 @@ async function store(path, print, answer) {
   const c = await caches.open(FILES); if (SONG.test(path)) { const songs = (await c.keys()).filter(q => SONG.test(pathOf(q.url))); for (const q of songs.slice(0, Math.max(0, songs.length - SONGS + 1))) await c.delete(q); }
   await c.put(keyOf(path, print), new Response(data, { headers: { 'content-type': type || 'application/octet-stream' } }));
 }
+/** Pages keep the rules they were sent with, also when they come from here. */
+const dressed = (r, path, list) => (path === 'index.html' && list.page ? new Response(r.body, { headers: { 'content-type': 'text/html; charset=utf-8', ...list.page } }) : r);
 async function answer(e, path) {
   const page = e.request.mode === 'navigate', list = page ? await news() : await saved(), print = list && Object.hasOwn(list.files, path) ? list.files[path] : null; if (!print) return fetch(e.request);
-  const had = await (await caches.open(FILES)).match(keyOf(path, print)); if (had) return had;
+  const had = await (await caches.open(FILES)).match(keyOf(path, print)); if (had) return dressed(had, path, list);
   const r = await fetch(page ? e.request : new Request(e.request, { cache: 'no-cache' })); if (r.status === 200 && r.type === 'basic') e.waitUntil(store(path, print, r.clone()).catch(() => {})); return r;
 }
 async function keep(urls) {
