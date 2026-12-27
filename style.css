@@ -270,8 +270,17 @@ body[data-ui=garage] #garage{bottom:78px;padding-bottom:12px}
 /* ---- settings: resets, and the menu stepping aside while light is being changed ---- */
 .reset{justify-self:start;margin-top:6px}[role=tabpanel] h3{margin-top:8px}[role=tabpanel]>h3:first-child{margin-top:0}
 #lightGrid label,#lightGrid output,#mixes button{transition:opacity .15s}
-#settings.peek{background:none}#settings.peek>:not(#tab-picture),#settings.peek #tab-picture>:not(#lightGrid),#settings.peek #lightGrid label:not(.now){opacity:0}
+#settings.peek{background:none}#settings.peek :is(header,#tabs,h3,p,summary,select,label:not(.now),button,output,input,.chips,.ends,nav){opacity:0}#settings.peek .now :is(output,input,.ends){opacity:1}#settings.peek.mix #mixes button{opacity:1}
 #settings.peek #lightGrid .now{background:rgba(8,12,24,.72);box-shadow:0 0 0 12px rgba(8,12,24,.72);border-radius:2px}
 #settings.peek.mix #tab-picture>#mixes{opacity:1}
 
 #touch [data-touch-key=nos]{font-weight:800;font-size:16px;letter-spacing:.02em;background:linear-gradient(to top,rgba(60,150,235,.6) calc(var(--left,1)*100%),rgba(8,12,24,.45) calc(var(--left,1)*100%))}
+
+/* settings: stars, the player's own set, and what is folded away */
+[data-pin]{position:relative}.pin{position:absolute;right:-4px;top:-9px;z-index:1;display:grid;place-items:center;width:36px;height:36px;min-height:0;padding:0;border:0;background:none;color:rgba(244,239,226,.4)}
+.pin svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}.pin:hover,.pin:focus-visible{color:#fff}.pin[aria-pressed=true]{color:var(--amber)}.pin[aria-pressed=true] svg{fill:currentColor}
+.grid label[data-pin]{padding-right:32px}.grid label[data-pin]:not(.ck)>.pin{grid-column:auto}[data-pin]:not(label){padding-right:36px}.grid label[data-pin]:has(output)>.pin{grid-column:auto}
+#setBox>:not(label){grid-column:1/-1}#setBox h3{margin-top:0}
+.more{border-top:1px solid rgba(244,239,226,.16);padding-top:4px}.more>summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}.more[open]{display:grid;gap:14px}.more>*+.rows{margin-top:0}
+#machine{font-size:15px;color:rgba(244,239,226,.75)}
+@media(pointer:coarse){.pin{width:44px;height:44px;right:-8px;top:-12px}.grid label[data-pin],[data-pin]:not(label){padding-right:40px}}

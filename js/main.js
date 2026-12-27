@@ -16,7 +16,7 @@ class Game{
   // A screen worked by fingers, and a small one: a phone.
   const ask=new URLSearchParams(location.search);this.touch={};this.fingers=matchMedia('(pointer:coarse)').matches||ask.has('fingers');this.phone=this.fingers&&Math.min(screen.width,screen.height)<=600;
   let saved=null;try{saved=JSON.parse(localStorage.getItem('mx-settings')||'null')}catch{/* damaged: start with the usual */}this.checkSettings(saved);
-  ROAD.n=clamp(this.set.lanes|0||9,2,9);this.audio.vol=this.set.vol;this.audio.rv=this.set.radio;this.tech={};this.keys={};this.time=0;this.steps=new Stepper;this.mode='menu';this.paused=false;this.gov=new Governor({mode:this.set.quality,target:this.set.fps,phone:this.phone});this.cadence=new Cadence({want:this.set.fps});this.tank=newTank();this.timeScreen();this.look={yaw:0,pitch:0,ty:0,tp:0};this.auto=null;this.frame=0;this.shot={i:0,t:0};this.score=0;this.fade=1;this.R=rng(99);this.unlocked=new Set;this.errors=[];this.fol={};
+  ROAD.n=clamp(this.set.lanes|0||9,2,9);this.audio.vol=this.set.vol;this.audio.rv=this.set.radio;this.levels();this.tech={};this.keys={};this.time=0;this.steps=new Stepper;this.mode='menu';this.paused=false;this.gov=new Governor({mode:this.set.quality,target:this.set.fps,phone:this.phone});this.cadence=new Cadence({want:this.set.fps});this.tank=newTank();this.timeScreen();this.look={yaw:0,pitch:0,ty:0,tp:0};this.auto=null;this.frame=0;this.shot={i:0,t:0};this.score=0;this.fade=1;this.R=rng(99);this.unlocked=new Set;this.errors=[];this.fol={};
   prog.cb=p=>this.ui.progress(p);// Everything at once. Someone new gets the small pictures first; on a later visit the full ones are on the device.
   start.quick=!this.manual&&!await kept('assets/ground_n.webp');this.world.reader();await Promise.all([loadStations().then(()=>this.audio.find(this.set.station)),this.world.load(),this.sky.load(),this.traffic.load(this.phone,!this.manual),this.player.use(GARAGE[this.set.car]?this.set.car:'sedan',PAINTS[this.set.paint]?.[1])]);
   this.useLevel();this.world.build();this.sky.onEnv=(t,m)=>{this.player.scene.environment=t;this.player.scene.environmentIntensity=m};
@@ -40,12 +40,13 @@ class Game{
   const S=this.set,n=Object.assign(LIGHT,lightNow(S.light=cleanLight({...S.light,...v})));
   G.uCarK.value=n.carEnv;G.uGlassK.value=n.glass;G.uWorldK.value=n.world;G.uWetK.value=n.wet;G.uHaloK.value=n.halo;G.uDiscK.value=n.disc;G.uLit.value=n.lamps;this.player.gloss();
  }
+ levels(){const S=this.set;this.audio.balance({engine:S.engineVol,road:S.roadVol,effects:S.fxVol})}
  radioLevel(v){this.set.radio=v;this.audio.rv=v;if(this.audio.ok)this.audio.radio('')}
  /** Puts one page of the settings back to the usual, or back to `was`, and gives back what it was before. */
  usual(page,was){
   const S=this.set,before=structuredClone(Object.fromEntries(PAGES[page].keys.map(k=>[k,S[k]])));if(was)Object.assign(S,was);else resetPage(S,page,{still:this.still});
   if(page=='drive')this.useDriving();
-  if(page=='sound'){this.audio.vol=S.vol;this.radioLevel(S.radio)}
+  if(page=='sound'){this.audio.vol=S.vol;this.radioLevel(S.radio);this.levels()}
   if(page=='picture'){this.light();this.frameRate(S.fps);this.graphics(S.quality);this.styleSet(S.style=='auto'?MODES[this.mode=='menu'?this.scene_:this.mode]?.style||'soft':S.style);this.useDriving();this.player.uDirty=true}
   if(page=='world'){const n=S.lanes;S.lanes=ROAD.n;this.lanes(n);this.traffic.density=S.traffic;if(S.traffic<.05)this.traffic.clear();for(const k in CHOICES)this.choose(k,S[k]);this.force=null;if(before.place!=S.place)this.ui.move();else this.applyPlace(false);if(!isOpen(S.car,S.deeds,S.cars=='all')&&!this.garage)this.car('sedan')}
   this.save();return before;
@@ -301,7 +302,7 @@ class Game{
   // From here to the end of the frame the car stands where it is seen: between its last two steps.
   p.show(this.steps.part);
   const town=this.town.on;if(town){this.world.cur=DOWNTOWN;G.uTun.value.set(1e6,1e6+1,1e6,1e6+1);this.town.hearOut(real);this.town.frame(dt)}else this.world.update(p.s);this.harm.frame(dt);this.jet(dt);const inTun=this.route.inTunnel(p.s);this.inTun=inTun;if(this.passes){if(this.mode!='menu')this.dayT+=dt;this.passHour(this.passes.B,this.passes.w,this.passes.place)}if(!town&&this.set.weather=='auto'&&!this.force?.weather&&this.route.seq.length>1){const r=this.route.at(p.s),next=(this.route.seg(p.s)+1)*this.route.len;this.sky.expect(next-p.s,r.t?null:BIOMES[this.route.biome(this.route.seg(p.s)+1)].weather)}else this.sky.expect(9e9);this.sky.L.uFine.value=this.level.id=='performance'?0:1;this.sky.on=!!this.tech.particles;this.sky.update(dt,p,this.cam,inTun);G.uTime.value=(G.uTime.value+dt)%3600;const B=this.world.cur;this.world.roadU.uSand.value=damp(this.world.roadU.uSand.value,B.id=='mesa'?.55:0,.6,dt);
-  this.st={inTun,nearTun:this.route.nearTunnel(p.s,40),rain:this.sky.w.rain,snowF:this.sky.w.snow,snow:this.sky.snowNow,wet:this.sky.wetNow,wind:this.sky.w.wind,view:this.vw=='menu'?'ext':this.vw,paused:this.paused||this.mode=='menu',hand:this.inp?.hand,air:town&&this.town.r.air,sky:this.sky,radio:this.audio.info,place:B.name,clock:this.clockText()};
+  this.st={inTun,nearTun:this.route.nearTunnel(p.s,40),rain:this.sky.w.rain,snowF:this.sky.w.snow,snow:this.sky.snowNow,wet:this.sky.wetNow,wind:this.sky.w.wind,view:this.vw=='menu'?'ext':this.vw,paused:this.paused||this.mode=='menu',hand:this.inp?.hand,air:town&&this.town.r.air,gust:this.gust||0,look:p.yaw-(this.look.yaw||0),sky:this.sky,radio:this.audio.info,place:B.name,clock:this.clockText()};
   this.dim=this.camInit?+inTun:damp(this.dim||0,+inTun,2.5,dt);p.wsU.uTech2.value=this.tech.glassMarks?1-.4*this.dim:0;p.effects.blur=this.tech.wheelBlur;p.effects.marks=this.tech.tyreMarks;G.uGlow.value=this.tech.snowGlow;cake(p.cake,{snow:this.st.snow,rain:this.st.rain,wet:this.st.wet,dust:p.glass.all.dust,v:p.v,cover:inTun},dt);p.cakeU.value.set(p.cake.snow,p.cake.dust);setOrigin(p.s);if(town)G.uS0.value=p.s;p.visual(dt,this.time,this.st);this.audio.update(dt,p,this.st);this.camera(Math.max(dt,this.paused?0:.0001));this.party.frame();this.fade=Math.max(0,this.fade-real*1.1);this.ui.update(real);this.dbg.update(real)}
  /** Flames from the exhaust while NOS burns, and the shiver it sends through the car. */
  jet(dt){

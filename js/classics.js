@@ -3,12 +3,12 @@
 export const CLASSICS = {
   pony: {
     car: { name: 'Palomino 67', kind: 'Pony fastback, 1967', mass: 1.45, paint: null, trim: [1.5, 1.35, 1.2], eng: [8, 38, 0.95], style: 'classic', eye: [0, 0.25, 0.52], dash: '#ffe2b0' },
-    drive: { drive: 'Rear', base: 2.76, front: 0.56, tall: 0.48, answer: 1.3, swing: 0.98, rock: 1.12, bite: 1.15, gears: 4, power: 138, top: 59, brakes: 9.3, grip: 1, steering: 1.12, balance: 0.503, springs: 1.1, coast: 0.95 },
+    drive: { drive: 'Rear', base: 2.76, front: 0.56, tall: 0.5, answer: 1.12, swing: 1.02, rock: 1.2, bite: 1.2, gears: 4, power: 140, top: 59, brakes: 9.2, grip: 0.98, steering: 1.05, balance: 0.503, springs: 1.35, coast: 0.95 },
     shape: ['t_pony', 0.35, 1.83, 4.66],
   },
   raijin: {
     car: { name: 'Raijin R', kind: 'All-wheel-drive coupe, 1990', mass: 1.45, paint: [0.10, 0.11, 0.12], trim: [1.5, 1.5, 1.6], eng: [6, 56, 0.8], style: 'digital', eye: [0, 0.315, 0.47], dash: '#ff7a4a' },
-    drive: { drive: 'All', base: 2.62, front: 0.56, tall: 0.46, answer: 2, swing: 0.95, rock: 1.2, bite: 1.45, gears: 5, power: 185, top: 66, brakes: 11.4, grip: 1.16, steering: 1.24, balance: 0.499, springs: 1.25, coast: 0.9 },
+    drive: { drive: 'All', base: 2.62, front: 0.56, tall: 0.48, answer: 1.62, swing: 1.05, rock: 1.1, bite: 1.35, gears: 5, power: 158, top: 66, brakes: 10.6, grip: 1.12, steering: 1.14, balance: 0.499, springs: 1.15, coast: 0.9 },
     shape: ['t_raijin', 0.35, 1.76, 4.55],
   },
   hoshi: {
@@ -23,7 +23,7 @@ export const CLASSICS = {
   },
   marquise: {
     car: { name: 'Marquise 16', kind: 'Sixteen-cylinder grand tourer', mass: 1.75, paint: [0.03, 0.075, 0.17], trim: [1.3, 1.3, 1.3], eng: [16, 44, 1], style: 'classic', eye: [0, 0.26, 0.46], dash: '#ffe2b0' },
-    drive: { drive: 'All', base: 2.8, front: 0.45, tall: 0.42, answer: 2.1, swing: 0.95, rock: 1.3, bite: 1.5, gears: 7, power: 275, top: 80, brakes: 12.2, grip: 1.17, steering: 1.26, balance: 0.501, springs: 1.4, coast: 0.95 },
+    drive: { drive: 'All', base: 2.8, front: 0.45, tall: 0.46, answer: 1.45, swing: 1.22, rock: 1.12, bite: 1.35, gears: 7, power: 270, top: 80, brakes: 12.2, grip: 1.14, steering: 1.08, balance: 0.5, springs: 1.1, coast: 0.95 },
     shape: ['t_marquise', 0.12, 2.0, 4.46],
   },
 };
