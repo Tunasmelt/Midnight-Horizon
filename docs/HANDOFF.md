@@ -16,6 +16,9 @@ The Stop hook rewrites the auto block below. Read it at session start; never @-i
 - 2026-12-27: FEAT-030 and FEAT-031 on `feat/fast-start`, stacked on `feat/skies`. After adding a module run `node scripts/make-first.mjs modules`; after changing a big picture run it without `modules`.
 - 2026-12-27: FEAT-032 to FEAT-035 on `feat/lights-bridge`, stacked on `feat/fast-start`. After changing a script inside `index.html` run `node scripts/make-rules.mjs`. `ROOM_SECRET` is not set on Vercel yet (SEC-12): the owner's call.
 - YouTube playback was never seen working: from the build machine YouTube wants proof that no robot is asking. Its window opens and the list loads. Audius and a local stream did play.
-- Next: the owner's yes or no on `reopen-red FEAT-018` for FEAT-023; then shore, snow stripes and rounder trees in `docs/WORLD_PLAN.md`; FEAT-001.
+- 2026-12-27: PRs 6 to 18 merged by the owner's word. FEAT-001, 002, 004, 023, 036, 037 and 038 on `feat/all-the-rest`, with FEAT-018 and FEAT-021 reopened by the owner's yes.
+- 2026-12-27: FEAT-039 and FEAT-040 on `feat/less-shine`, stacked on `feat/all-the-rest`. A new setting goes into `js/settings.js` (page, usual value, check) first; the page test fails until its control stands in the right page.
+- Walls are softer Downtown only: FEAT-026 has a locked test (REQ-091.a) that says three hard crashes end in a wreck on the expressway. Opening it is the owner's call.
+- Next: the owner's numbers from the speed test; what the owner says after driving on a phone.
 - Harness state (`.harness/`) is not in git, so a fresh clone shows every feature as draft.
 - Not yet checked: frame rate on a real graphics card, the radio by ear, a real phone, a gamepad.

@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
     "test": "vitest run",
     "test:game": "node scripts/check-game.mjs",
     "test:screens": "node scripts/check-screens.mjs"

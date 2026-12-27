@@ -30,7 +30,7 @@ Evidence: **unit** = `npm test`, **game** = `npm run test:game`, **eyes** = chec
 | PROD-05 | Working interior: dials, live mirrors, wipers, climate, radio, lights | eyes |
 | PROD-06 | Three dial styles, in km/h or mph | eyes |
 | PROD-07 | Eleven radio stations with 51 recorded tracks, or the player's own files, playlists and internet radio | unit |
-| PROD-08 | Three modes, each with its own default view: Journey (driver's seat), Sunset Run (low chase), Drift Off (film cameras, drives itself) | game, eyes |
+| PROD-08 | Four modes, each with its own default view: Journey (driver's seat), Sunset Run (low chase), Drift Off (film cameras, drives itself) and Downtown (chase), with five events and rooms for friends | game, eyes |
 | PROD-09 | Six places: Neon Quarter, Harbour Works, Red Mesa, Saltline Coast, Whitepass, Amberwood | unit, game |
 | PROD-10 | Ten weather types and five times of day, with visible effect on grip and glass | game |
 | PROD-11 | Four art styles, from modern to 16-bit | unit, eyes |
@@ -49,13 +49,12 @@ See `docs/SPEC.md`.
 
 ## Assumptions
 - Desktop Chrome or Edge with a graphics card is the main target. Phones are supported, but not yet checked on a real device.
-- One player, offline after loading. No server.
+- Alone, everything works offline after the first visit. Rooms need this project's own small server on Vercel, which only passes messages on and stores nothing (ADR-016, ADR-017).
 
 ## Open questions for the owner
 | # | Question | Needed before |
 | --- | --- | --- |
-| 1 | What frame rate does F2 show on the RTX 4050? | Phase 2 |
+| 1 | What does the speed test show on the RTX 4050? Debug menu, Speed test, about 70 seconds | accepting FEAT-001 and FEAT-002 |
 | 2 | Is 60 fps the right target? | accepting FEAT-001 |
-| 3 | Spend about $0.49 per extra radio track? | FEAT-003 |
-| 4 | Host on GitHub Pages or Vercel? | FEAT-004 |
-| 5 | The Markdown prompt mentioned at the start never arrived. Resend it? | any time |
+| 3 | Should the expressway be as forgiving as Downtown? Three hard crashes still end in a wreck there (REQ-091.a) | any time |
+| 4 | The Markdown prompt mentioned at the start never arrived. Resend it? | any time |

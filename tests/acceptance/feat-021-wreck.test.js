@@ -22,7 +22,10 @@ describe('REQ-071 damage', () => {
       const once = newHurt(); expect(blow(once, { into: 30 * KMH }, own(mass))).toBeGreaterThan(0); expect(once.dead).toBe(false); expect(once.all).toBeLessThan(.3);
     }
     const hard = newHurt(); for (let i = 0; i < 3; i++) blow(hard, { into: 70 * KMH }, own(1.3)); expect(hard.dead).toBe(true);
+    // The player's own car takes twice as many.
+    for (const mass of [1, 1.3, 1.7, 3.2]) { const mine = newHurt(); let n = 0; while (!mine.dead && n < 50) { wreck.ownBlow(mine, { type: 'wall', into: 70 * KMH }, own(mass)); n++; } expect(n, `${mass}`).toBe(6); }
   });
+  it('ISS-002 three walls are not the end of the player\'s car', () => { for (const mass of [1, 1.3, 1.7, 3.2]) { const mine = newHurt(); for (let i = 0; i < 3; i++) wreck.ownBlow(mine, { type: 'wall', into: 70 * KMH }, own(mass)); expect(mine.dead, `${mass}`).toBe(false); expect(mine.all).toBeLessThan(.8); } });
   it('REQ-071.b dents where it was hit', () => {
     [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([side, along], i) => { const h = newHurt(); blow(h, { into: 14, side, along }, own(1.3)); expect(h.at.indexOf(Math.max(...h.at))).toBe(i); expect(Math.max(...h.at)).toBeGreaterThan(Math.min(...h.at) * 2); });
   });

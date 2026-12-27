@@ -17,7 +17,7 @@ Stack: see SPEC.md Tech stack.
 | COMP-05 | Traffic: traffic cars and their lamps (`js/traffic.js`) | COMP-01, COMP-13, COMP-14, three |
 | COMP-06 | Picture: art styles, bloom, grading (`js/post.js`) | COMP-01, three |
 | COMP-07 | Audio: engine, weather sound, radio (`js/audio.js`) | COMP-01 |
-| COMP-08 | Interface: menus, HUD, console, debug menu (`js/ui.js`, `js/debug.js`) | COMP-01 to COMP-07, COMP-11, COMP-12, COMP-14, COMP-15, COMP-16, COMP-19, three |
+| COMP-08 | Interface: menus, HUD, console, debug menu, benchmark run, start-up trouble (`js/ui.js`, `js/debug.js`, `js/bench.js`, `js/stopped.js`) | COMP-01 to COMP-07, COMP-11, COMP-12, COMP-14, COMP-15, COMP-16, COMP-19, three |
 | COMP-09 | Game: modes, cameras, input, frame loop (`js/main.js`) | all |
 | COMP-11 | Driving model: engine, tyres, steering, setups (`js/drive.js`). Pure numbers, no graphics | none |
 | COMP-12 | Controls: actions, keys, gamepad shaping (`js/controls.js`), and the HUD reading (`js/hud.js`) | none |
@@ -40,6 +40,10 @@ Stack: see SPEC.md Tech stack.
 | COMP-31 | Lamps of other cars (`js/lamps.js`, pure numbers) | none |
 | COMP-32 | The great bridge and its strait (`js/strait.js`, pure numbers; drawn by `js/scenery.js` and `js/world.js`) | none |
 | COMP-33 | The judge in rooms (`js/net/judge.js`, pure numbers) | none |
+| COMP-34 | Techniques: the list, their names, and which of them a graphics mode allows (`js/tech.js`, pure numbers) | none |
+| COMP-35 | Ground rules: the beach, the wash and the wear of snow, with their shader twins (`js/ground.js`, pure numbers) | none |
+| COMP-36 | Light mix: what the six values do to paint, road, glow, sun, lamps and brightness (`js/light.js`, pure numbers) | none |
+| COMP-37 | Settings: usual values, which page each belongs to, cleaning what was saved (`js/settings.js`, pure numbers) | COMP-11, COMP-12, COMP-14, COMP-19, COMP-20, COMP-28, COMP-34, COMP-36 |
 | COMP-22 | Room server: who is in which room, passes messages on (`server/rooms.js`, `api/ws.js`) | ws |
 | COMP-23 | Rooms in the game: finding friends, links between players, friends in motion, shared traffic and dents (`js/net/`) | COMP-20 |
 | COMP-10 | Tools: local server, browser check, public build (`scripts/`) | Node, puppeteer-core |

@@ -37,4 +37,4 @@ Add the three techniques from the owner's game prompt playbook that are still mi
 - tests/acceptance/feat-002-techniques.test.js (planned)
 
 ## Open questions
-- How much frame time is free for these? The first benchmark run answers this.
+- none

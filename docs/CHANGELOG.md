@@ -48,3 +48,14 @@ Append-only, newest last, with IDs.
 - 2026-12-27: FEAT-033. Halcyon Bridge, a suspension bridge over a strait halfway along Saltline Coast, also a place of its own in the settings (COMP-32).
 - 2026-12-27: FEAT-034. A judge in rooms (ADR-026), a Content-Security-Policy (ADR-027), sealed seats, a limit on messages from one friend, no debug menu in a room (SEC-06, SEC-11 to SEC-13).
 - 2026-12-27: FEAT-035. `npm run test:screens` checks every menu at eleven sizes. Fixed: showroom buttons hidden under the car list on small phones, buttons too small for a finger, an old place name over the start of an event, two starts from a double tap, earned cars lost between two tabs, a crash when lanes were changed after the bridge.
+- 2026-12-27: FEAT-023. Cops and Robbers can be chosen, alone and in a room. FEAT-018 reopened for it (ISS-001).
+- 2026-12-27: FEAT-021 reopened (ISS-002): six walls at 70 km/h wreck the player's car Downtown, not three. A worn car hangs on.
+- 2026-12-27: FEAT-036. A browser without 3D gets plain words and a button instead of a raw error at 0 %.
+- 2026-12-27: FEAT-037. Pedals above the arrows on the left, and one thumb for both. The old places stay as choices.
+- 2026-12-27: FEAT-001. Speed test in the debug menu: ten seconds in each place, then the drive goes on where it was.
+- 2026-12-27: FEAT-038. A beach with waves, snow that is worn lane by lane, 60 % more trees in Amberwood and light on them that shows their shape.
+- 2026-12-27: FEAT-002. Lit fog with depth, light on the sea floor, rock that is not pulled long, and switches that stay as the player left them.
+- 2026-12-27: FEAT-004. `npm run build` makes `dist`, and the page links to the credits.
+- 2026-12-27: FEAT-039. Calm light. Light thrown back by any surface is turned down and capped, wet roads lose their silver streaks, sun and moon lose most of their haze, paint and windows no longer flash, cabins are lighter. Six sliders and three mixes: Matt, Calm (usual), Glossy (REQ-121, REQ-122, ADR-030).
+- 2026-12-27: FEAT-040. Settings on five pages instead of six, plus credits. The menu steps aside while light is changed. Each page can be put back, with an undo. Dials and radio volume are now remembered (REQ-123, REQ-124).
+- 2026-12-27: Fixed: "Back to the road" cut off in the showroom; the chosen page out of view on a phone; `npm run test:screens` never opened the Driving page. It now also finds cut-off button text.

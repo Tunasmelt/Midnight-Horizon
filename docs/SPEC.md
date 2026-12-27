@@ -58,7 +58,7 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | assist | Help the player can turn down: steering help, curve help, lane assist | cheat |
 | action | Something the player can do that has a key or button, such as change view | command |
 | HUD | The readouts drawn over the picture while driving | dash, console |
-| event | One way to play Downtown: Cruise, Blitz, Checkpoint or Circuit | mode |
+| event | One way to play Downtown: Cruise, Blitz, Checkpoint, Circuit or Cops and Robbers | mode |
 | course | The start and the gates of one event | route |
 | gold | What the two sides in Cops and Robbers fight over | score |
 | side | Cops or robbers | team, room |
@@ -83,6 +83,14 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | link | The direct connection between two players in a room | room, server |
 | touch button | A button on the screen for playing without keys: an arrow, a pedal or one along the top | key |
 | pedal | The touch button for going or braking | arrow |
+| shine | How strongly a surface throws light back: paint, glass, wet road, windows | glow |
+| glow | The soft light round a lamp or the sun in the picture ("bloom" in code) | shine |
+| glare | How big and blinding the sun looks, and its rays | glow |
+| light mix | The six values for shine, glow, glare, lamps and brightness: Matt, Calm, Glossy or your own | art style, graphics mode |
+| page | One of the five groups of settings | tab |
+| wear | How far the snow in one lane has been driven away, from untouched to bare | tyre mark |
+| wash | How far a wave runs up the beach at a moment | tide |
+| caustics | Light patterns that waves throw on the floor of shallow water | reflection |
 | console | The pull-up panel for radio, climate, wipers and lights | HUD, menu |
 | edge case test | A check in the debug menu that runs against the live game | acceptance test |
 | benchmark run | A fixed, repeatable drive that measures frame time | edge case test |
@@ -124,6 +132,11 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-033 The great bridge (see docs/features/FEAT-033.md)
 - FEAT-034 Fair rooms and a locked door (see docs/features/FEAT-034.md)
 - FEAT-035 Every screen, and twice is once (see docs/features/FEAT-035.md)
+- FEAT-036 A plain word when it cannot start (see docs/features/FEAT-036.md)
+- FEAT-037 Pedals beside the arrows (see docs/features/FEAT-037.md)
+- FEAT-038 Shore, snow and leaves (see docs/features/FEAT-038.md)
+- FEAT-039 Calm light (see docs/features/FEAT-039.md)
+- FEAT-040 Settings in one place (see docs/features/FEAT-040.md)
 
 ## Non-goals
 - Losing points or progress for a collision. Damage can be switched off (ADR-018, ADR-021)

@@ -1,22 +1,25 @@
 // Where the touch buttons go and what the fingers press. Pure numbers, so every screen size can be tested.
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const TOP = ['map', 'recover', 'radio', 'hand', 'horn', 'lights', 'console', 'view', 'pause'];
+const PEDALS = ['gas', 'brake'], BIG = ['left', 'right', ...PEDALS], LINE = 18;
 const EDGE = 8, GAP = 6, REACH = 20;
 
 /**
  * Boxes for every touch button, and the room left for the speed. `safe` is what the notch and the home bar take.
- * Arrows go bottom left and pedals bottom right; `swap` trades the two sides.
+ * pedals: 'right' has the arrows bottom left and the pedals bottom right, 'swap' trades the two sides, 'left' has all four on the left with the pedals above the arrows.
  */
-export function layout({ w, h, safe = { l: 0, r: 0, t: 0, b: 0 }, swap = false }) {
+export function layout({ w, h, safe = { l: 0, r: 0, t: 0, b: 0 }, swap = false, pedals: side = swap ? 'swap' : 'right' }) {
+  swap = side === 'swap'; const tower = side === 'left';
   const from = safe.l + EDGE, to = w - safe.r - EDGE, wide = to - from, boxes = {};
   // The pedals stand on top of each other when four buttons don't fit side by side.
   const big = clamp(Math.min(w * 0.19, h * 0.25), 64, 104), stacked = wide < big * 4 + GAP * 6;
-  const size = stacked ? clamp((wide - GAP * 3) / 3, 64, 90) : big, low = h - safe.b - EDGE - size, box = (x, y) => ({ x, y, w: size, h: size });
+  const size = tower ? clamp(Math.min(w / 4 - 12, (h - safe.t - safe.b) * 0.24, big), 60, 96) : stacked ? clamp((wide - GAP * 3) / 3, 64, 90) : big, low = h - safe.b - EDGE - size, box = (x, y) => ({ x, y, w: size, h: size });
   const pair = size * 2 + GAP, arrows = swap ? to - pair : from, pedals = swap ? from : to - (stacked ? size : pair);
   boxes.left = box(arrows, low);
   boxes.right = box(arrows + size + GAP, low);
-  // The gas is always the outer pedal, where the thumb rests.
-  if (stacked) { boxes.gas = box(pedals, low); boxes.brake = box(pedals, low - size - GAP); }
+  // The gas is always the outer pedal, where the thumb rests. In the tower it is the inner one, over the right arrow.
+  if (tower) { boxes.brake = box(from, low - size - GAP); boxes.gas = box(from + size + GAP, low - size - GAP); }
+  else if (stacked) { boxes.gas = box(pedals, low); boxes.brake = box(pedals, low - size - GAP); }
   else { boxes.gas = box(swap ? pedals : pedals + size + GAP, low); boxes.brake = box(swap ? pedals + size + GAP : pedals, low); }
 
   // The rest in as few rows as fit, from the right, with the speed on their left.
@@ -47,6 +50,10 @@ export function pressed(fingers, boxes) {
     let best = null, least = REACH;
     for (const [k, b] of Object.entries(boxes)) { const d = off(p, b); if (d < least) { least = d; best = k; } }
     if (best) held.add(best);
+    // Pedals right above the arrows: a thumb on the line between them holds one of each.
+    if (!best || !BIG.includes(best) || !boxes.gas || !boxes.left || Math.abs(boxes.gas.x - boxes.right.x) > 1 || boxes.gas.y >= boxes.right.y) continue;
+    let other = null, near = LINE; for (const k of BIG) if (PEDALS.includes(k) !== PEDALS.includes(best) && off(p, boxes[k]) < near) { near = off(p, boxes[k]); other = k; }
+    if (other) held.add(other);
   }
   return [...held];
 }
@@ -55,3 +62,7 @@ export function pressed(fingers, boxes) {
 export function touchChoice(saved) {
   return saved?.touchChosen && saved.touch === 'drag' ? 'drag' : 'buttons';
 }
+
+/** Where the pedals go: left unless the player chose otherwise. Someone who had swapped the sides in an older version keeps that. */
+export const SIDES = { left: 'Above the arrows, all on the left', right: 'On the right, arrows on the left', swap: 'On the left, arrows on the right' };
+export function pedalChoice(saved) { const p = saved?.pedals; return typeof p === 'string' && Object.hasOwn(SIDES, p) ? p : p === undefined && saved?.swap === true ? 'swap' : 'left'; }

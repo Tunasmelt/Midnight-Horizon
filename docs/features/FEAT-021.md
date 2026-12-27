@@ -14,7 +14,7 @@ The owner wants Downtown to be like Midtown Madness as a whole: cars that can be
 | REQ-076 | Police chase, and can be lost | COMP-24 |
 
 ## Acceptance
-- REQ-071.a: A bump at walking pace leaves no damage, one crash at 30 km/h never makes a wreck, and three at 70 km/h into a wall always do.
+- REQ-071.a: A bump at walking pace leaves no damage, one crash at 30 km/h never makes a wreck, three at 70 km/h into a wall wreck any other car, and the player's car takes six.
 - REQ-071.b: The corner nearest the blow takes the most damage.
 - REQ-071.c: A wrecked traffic car stays where it stopped, and the traffic behind it finds a way past within a minute.
 - REQ-071.d: With damage set to dents only, no number of crashes makes a wreck.
@@ -33,7 +33,7 @@ The owner wants Downtown to be like Midtown Madness as a whole: cars that can be
 - EC-2: A car thrown into the air always comes to rest on its wheels, its side or its roof.
 
 ## Issues
-- none
+- ISS-002: Three walls at 70 km/h end the player's own car, which the owner finds too soon (2026-12-27).
 
 ## Paths
 - js/city/wreck.js

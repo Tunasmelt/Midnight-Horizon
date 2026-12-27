@@ -27,7 +27,7 @@ export class Harm {
   hear(e) {
     const g = this.g, p = g.player, D = g.set.damage; if (g.town.on || D === 'off' || !(e.into > 0) || p.ghost) return; const col = p.paintC || p.C.paint || [.6, .45, .05], full = D !== 'looks';
     if (e.q) this.other(e.q, e.into, e.theirs, 2 * (1 - e.part), true);
-    if (this.out || !(e.into > SOFT)) return; const cost = ownBlow(p.hurt, { type: e.q ? 'car' : e.type === 'blast' ? 'blast' : 'wall', into: e.into, ...e.on, share: e.q ? 2 * e.part : 1 }, { tough: toughness(p.C.mass, true), end: full }); if (!cost) return; p.dent();
+    if (this.out || !(e.into > SOFT)) return; const cost = ownBlow(p.hurt, { type: e.q ? 'car' : e.type === 'blast' ? 'blast' : 'wall', into: e.into, ...e.on, share: e.q ? 2 * e.part : 1 }, { tough: toughness(p.C.mass, true), end: full, hangs: false }); if (!cost) return; p.dent();
     const x = p.lat + e.on.side * p.wid / 2, s = p.s + e.on.along * p.len / 2; this.bits.burst('metal', x, .5, s, { n: 2 + cost * 14, col, vs: p.v * .7 }); for (let i = 0; i < 5 + cost * 20; i++) this.bits.puff('spark', x, .4, s, { vx: (R() - .5) * 7, vs: p.v * .8 + (R() - .5) * 7, vy: 1 + R() * 4 }); if (cost > .08) p.emit('break', { kind: 'metal', f: clamp(cost * 3) });
     if (full) shed(this.bits, p, { x: p.lat, s: p.s, yaw: p.yaw, len: p.len, wid: p.wid, col, vs: p.v * .8 }, p.hurt);
     if (p.hurt.dead) { this.out = FRESH; this.bits.boom(p.lat, 0, p.s, col); this.blast(p.lat, p.s, null); p.emit('break', { kind: 'boom', f: 1 }); g.trauma = 1; g.ui.toast('Wrecked', FRESH, 'A fresh car is on its way'); }

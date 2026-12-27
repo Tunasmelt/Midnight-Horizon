@@ -1,5 +1,6 @@
 // Shared maths, seeded randomness, the road path, and the shader patch that bends a straight world along it.
 import * as THREE from 'three';
+import {CAP_GLSL} from './light.js';
 export const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)},damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt)),mod=(a,n)=>((a%n)+n)%n;
 export function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 export const hash=(a,b=0)=>rng((a*73856093)^(b*19349663)^0x5bd1e995)();
@@ -32,7 +33,9 @@ export const G={
  uSunDir:{value:V(0,1,0)},uSunCol:{value:V(1,1,1)},uFog:{value:V(.0006,.02,0,0)},uFogTint:{value:V(1,1,1)},
  uNight:{value:0},uLampOn:{value:0},uLampCol:{value:V(1,.62,.3)},uLampX:{value:20},uLampGap:{value:48},
  uTun:{value:V(1e6,1e6+1,1e6,1e6+1)},uWet:{value:0},uSnow:{value:0},uFlash:{value:0},uNoise:{value:noiseTex},uHalf:{value:ROAD.half},uDebug:{value:0},uTech:{value:V(1,1,1,1)},
- uRefl:{value:null},uReflOn:{value:0},uRes:{value:V(1,1)},uBend:{value:1},uTown:{value:0},uRain:{value:0},uFogStr:{value:1},uHead:{value:V(0,0,0)},uGlow:{value:1}};
+ uRefl:{value:null},uReflOn:{value:0},uRes:{value:V(1,1)},uBend:{value:1},uTown:{value:0},uRain:{value:0},uFogStr:{value:1},uHead:{value:V(0,0,0)},uGlow:{value:1},
+ // The light mix: what cars and the world throw back, the wet mirror, the haze round the sun; and lamps, the sun's disc.
+ uCarK:{value:1},uGlassK:{value:1},uWorldK:{value:1},uWetK:{value:1},uHaloK:{value:1},uLit:{value:1},uDiscK:{value:1}};
 export function setOrigin(s){for(let i=0;i<3;i++)G.uPX.value.setComponent(i,mod(PX[i][1]*s+PX[i][2],TAU));for(let i=0;i<2;i++)G.uPY.value.setComponent(i,mod(PY[i][1]*s+PY[i][2],TAU));G.uS0.value=mod(s,LTILE)}
 
 const f=v=>Number(v).toFixed(8);
@@ -47,7 +50,7 @@ vec3 skyAt(vec3 d,float lod){vec3 a=skyTap(uSkyA,d,uSkyRotA,uSkyColA,lod);if(uSk
 vec3 hazeCol(vec3 d){vec3 h=normalize(vec3(d.x,.05,d.z));vec3 c=skyAt(h,5.5);c=mix(c,vec3(dot(c,vec3(.3,.59,.11))),.12)*uFogTint;float g=pow(max(dot(d,uSunDir),0.),6.);return c+uSunCol*g*.05*uFogStr;}
 `;
 export const HOOK_GLSL=SKY_GLSL+`
-uniform float uTime,uNight,uLampOn,uLampX,uLampGap,uS0,uHalf,uDebug,uWet,uSnow,uRain,uTown,uGlow;uniform vec3 uLampCol,uCam,uHead;uniform vec4 uTun,uTech;uniform sampler2D uNoise;
+uniform float uTime,uNight,uLampOn,uLampX,uLampGap,uS0,uHalf,uDebug,uWet,uSnow,uRain,uTown,uGlow,uLit;uniform vec3 uLampCol,uCam,uHead;uniform vec4 uTun,uTech;uniform sampler2D uNoise;
 varying vec3 vSP,vWP;
 float tunIn(float s){return max(step(uTun.x,s)*step(s,uTun.y),step(uTun.z,s)*step(s,uTun.w));}
 float tunSoft(float s){return max(smoothstep(uTun.x-2.,uTun.x+45.,s)*(1.-smoothstep(uTun.y-45.,uTun.y+2.,s)),smoothstep(uTun.z-2.,uTun.z+45.,s)*(1.-smoothstep(uTun.w-45.,uTun.w+2.,s)));}
@@ -57,9 +60,9 @@ vec3 lampLight(vec3 p){float s=-p.z+uS0;if(uTown>.5){float y=max(6.4-p.y,1.);vec
 vec3 shadeHook(vec3 lit,vec3 alb,vec3 emi){
  float s=-vSP.z;float tIn=0.;if(abs(vSP.x)<uHalf+1.&&vSP.y<11.)tIn=tunSoft(s);
  vec3 c=lit-emi;c*=1.-.93*tIn;
- c+=alb*lampLight(vSP)*(1.-tIn);
+ c+=alb*lampLight(vSP)*uLit*(1.-tIn);
  if(tIn>0.){float row=abs(fract((s+uS0)/12.)-.5)*12.;c+=alb*tIn*vec3(1.,.78,.5)*(.42+.5*exp(-row*row*.12));}
- if(uHead.y>.01&&(s>1.||uTown>.5)){float s0=s;float hs=sin(uHead.z),hc=cos(uHead.z),hx=vSP.x-uHead.x,cx=hx*hc-s*hs;s=s*hc+hx*hs;float bw=.75+s*.16;float bm=exp(-pow((cx-.55)/bw,2.))+exp(-pow((cx+.55)/bw,2.));float k=smoothstep(2.7,10.,s)*(1.7*exp(-s/17.)+.2*exp(-s/60.))*smoothstep(2.1,.35,vSP.y-s*.012)*mix(1.,.5,smoothstep(.1,.6,vSP.y));c+=alb*vec3(1.,.93,.78)*min(bm*k,.8)*uHead.y*(1.-.72*uSnow)*step(1.,s);s=s0;}
+ if(uHead.y>.01&&(s>1.||uTown>.5)){float s0=s;float hs=sin(uHead.z),hc=cos(uHead.z),hx=vSP.x-uHead.x,cx=hx*hc-s*hs;s=s*hc+hx*hs;float bw=.75+s*.16;float bm=exp(-pow((cx-.55)/bw,2.))+exp(-pow((cx+.55)/bw,2.));float k=smoothstep(2.7,10.,s)*(1.7*exp(-s/17.)+.2*exp(-s/60.))*smoothstep(2.1,.35,vSP.y-s*.012)*mix(1.,.5,smoothstep(.1,.6,vSP.y));c+=alb*vec3(1.,.93,.78)*min(bm*k,.6)*uHead.y*uLit*(1.-.72*uSnow)*step(1.,s);s=s0;}
  c+=emi;
  vec3 v=vWP-uCam;float dist=length(v);vec3 d=v/max(dist,.001);
  // Snow lets light through: it is blue in the shade and shines where you look toward the sun.
@@ -123,11 +126,13 @@ ${ch.opaque_fragment}`;
 export function bend(mat,mode='BEND',opt={}){
  mat.defines={...(mat.defines||{}),[mode]:1,...(opt.defines||{})};if(!opt.noHook)mat.defines.HOOK=1;
  const key=mode+(opt.key||'')+(opt.noHook?'n':'');mat.customProgramCacheKey=()=>key;
- mat.onBeforeCompile=sh=>{for(const k in G)sh.uniforms[k]=G[k];if(opt.uniforms)Object.assign(sh.uniforms,opt.uniforms);
+ mat.onBeforeCompile=sh=>{for(const k in G)sh.uniforms[k]=G[k];sh.uniforms.uShineK=opt.glass?G.uGlassK:opt.car||(opt.noHook&&mode=='FLIPY')?G.uCarK:G.uWorldK;if(opt.uniforms)Object.assign(sh.uniforms,opt.uniforms);
   sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>\n${BEND_GLSL}\n${opt.noHook?'':'varying vec3 vSP,vWP;'}\n${opt.vpars||''}`);
   if(opt.vmain)sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\n${opt.vmain}`);
   if(opt.vnormal)sh.vertexShader=sh.vertexShader.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>\n${opt.vnormal}`);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\n${opt.noHook?'':HOOK_GLSL}\n${opt.fpars||''}`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nuniform float uShineK;${CAP_GLSL}\n${opt.noHook?'':HOOK_GLSL}\n${opt.fpars||''}`);
+  // Whatever a surface throws back is turned down by the light mix, and never flashes.
+  sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\n${opt.fill?`reflectedLight.indirectDiffuse*=${opt.fill.toFixed(2)};`:''}reflectedLight.directSpecular=capped(reflectedLight.directSpecular*uShineK);reflectedLight.indirectSpecular=capped(reflectedLight.indirectSpecular*uShineK);\n#ifdef USE_CLEARCOAT\nclearcoatSpecularDirect=capped(clearcoatSpecularDirect*uShineK);clearcoatSpecularIndirect=capped(clearcoatSpecularIndirect*uShineK);\n#endif`);
   if(opt.color&&/vColor/.test(opt.color))sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','');
   if(opt.color)sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>\n${opt.color}`);
   if(opt.rough)sh.fragmentShader=sh.fragmentShader.replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>\n${opt.rough}`);

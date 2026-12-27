@@ -1,7 +1,7 @@
 # FEAT-031 — The player's car can take it
 
 ## Intent
-The owner found that the player's own car is destroyed far too easily, while a traffic car may go in one crash. Three walls in a row at 70 km/h still end in a wreck, as REQ-071.a says.
+The owner found that the player's own car is destroyed far too easily, while a traffic car may go in one crash. Walls at 70 km/h count more than anything else; REQ-071.a says how many it takes.
 
 ## REQs
 | ID | Requirement | COMP |

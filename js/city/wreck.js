@@ -8,8 +8,10 @@ export const newHurt = () => ({ at: [0, 0, 0, 0], all: 0, dead: false });
 /** How much a car takes. A traffic car folds sooner than the player's. */
 /** How much of a blow goes into the life of the player's own car. What it does to the bodywork stays the same. */
 const LIFE = { car: .3, blast: .25, post: .2, land: .4 };
-/** The most one blow can cost the player: a whole car always takes at least three. */
-export const MOST = .345;
+/** The most one blow can cost the player, and how a car that is already worn hangs on: from this much on, every blow counts a third. */
+export const MOST = .325, WORN = .6, HANGS = 1 / 3;
+/** The same on the expressway, where nothing hangs on and three hard crashes are the end (REQ-091.a). */
+const FAST = .345;
 /** How much faster a traffic car ends when the player is the one who hits it. */
 export const FRAIL = .62;
 export const toughness = (mass, player) => (player ? Math.min(1.36, .9 + .3 * mass) : .5 + .1 * mass);
@@ -27,7 +29,7 @@ export function blow(h, { into, side = 0, along = 1, share = 1 }, { tough = 1, e
 }
 /** A blow to the player's own car. type: what it hit. Walls count in full from 70 km/h up and far less below it; cars, lamps and blasts mostly bend metal. */
 export function ownBlow(h, { type = 'wall', ...hit }, o = {}) {
-  const cost = blow(h, hit, { ...o, life: LIFE[type] ?? clamp((hit.into * 3.6 / 70) ** 2), most: MOST }); if (cost) h.calm = 0; return cost;
+  const { hangs = true, ...rest } = o, k = hangs && h.all > WORN ? HANGS : 1, cost = blow(h, hit, { ...rest, life: k * (LIFE[type] ?? clamp((hit.into * 3.6 / 70) ** 2)), most: k * (hangs ? MOST : FAST) }); if (cost) h.calm = 0; return cost;
 }
 /** Seconds without a crash before the player's car gathers itself, and how much comes back a second. The dents stay. */
 export const CALM = 6, BACK = .035;
