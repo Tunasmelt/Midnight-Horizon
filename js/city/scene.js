@@ -136,7 +136,7 @@ export class CityScene {
   }
 
   things() {
-    this.kinds = {}; const list = this.city.props, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
+    this.kinds = {}; this.city.props.forEach((p, no) => { p.no = no; }); const list = this.city.props, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
     const mat = bend(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .05 }), 'ANCHOR', { key: 'thing' }), deep = depthMat('ANCHOR');
     for (const kind in THINGS) {
       const mine = list.filter(p => p.kind === kind), m = new THREE.InstancedMesh(THINGS[kind](), mat, Math.max(1, mine.length)); m.count = mine.length; m.customDepthMaterial = deep; m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
@@ -150,14 +150,35 @@ export class CityScene {
     if (v < 1) return out;
     for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const p of this.near.get(`${i},${j}`) || []) {
       if (p.fly || p.i < 0 || p.of) continue; const dx = p.x - at.x, ds = p.s - at.s; if (Math.abs(dx * f[0] + ds * f[1]) > size.len / 2 + .3 || Math.abs(dx * f[1] - ds * f[0]) > size.wid / 2 + .3) continue;
-      const R = Math.random, side = (dx * f[1] - ds * f[0]) * 1.4; p.fly = { x: p.x, y: .02, s: p.s, vx: vx * (.9 + R() * .5) + f[1] * side, vy: 1.5 + v * (.12 + R() * .16), vs: vs * (.9 + R() * .5) - f[0] * side, q: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -p.yaw), w: new THREE.Vector3(R() * 2 - 1, R() * 2 - 1, R() * 2 - 1).multiplyScalar(2 + v * .5), t: 0 }; if (v > 4 && GIVES[p.kind]?.parts) { p.fly.still = true; p.fly.M = NONE.clone(); p.m.setMatrixAt(p.i, NONE); p.m.instanceMatrix.needsUpdate = true; } this.loose.push(p); out.push(p);
+      this.toss(p, vx, vs, (dx * f[1] - ds * f[0]) * 1.4, f); out.push(p);
     }
     return out;
   }
+  /** Small things within r metres that still stand. */
+  close(x, s, r) { const out = [], a = Math.floor(x / 20), b = Math.floor(s / 20); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const p of this.near.get(`${i},${j}`) || []) if (!p.fly && !p.of && p.i >= 0 && Math.hypot(p.x - x, p.s - s) < r) out.push(p); return out; }
+  /** One small thing takes off, or goes to pieces. */
+  toss(p, vx, vs, side = 0, f = [0, 0]) {
+    const R = Math.random, v = Math.hypot(vx, vs); { p.fly = { x: p.x, y: .02, s: p.s, vx: vx * (.9 + R() * .5) + f[1] * side, vy: 1.5 + v * (.12 + R() * .16), vs: vs * (.9 + R() * .5) - f[0] * side, q: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -p.yaw), w: new THREE.Vector3(R() * 2 - 1, R() * 2 - 1, R() * 2 - 1).multiplyScalar(2 + v * .5), t: 0 }; if (v > 4 && GIVES[p.kind]?.parts) { p.fly.still = true; p.fly.M = NONE.clone(); p.m.setMatrixAt(p.i, NONE); p.m.instanceMatrix.needsUpdate = true; } this.loose.push(p); }
+    return p;
+  }
+  /** A friend broke this. Without speed it has been lying there for a while. */
+  breakAt(no, vx, vs) {
+    const p = this.city.props[no]; if (!p || p.fly) return null; const lying = Math.hypot(vx, vs) < .5; if (p.kind === 'tree' || p.kind === 'pillar') { this.topple(p, vx || 1, vs || 1); if (lying && p.fly.tree) p.fly.tree = 1.4; return p; } if (p.i === undefined || p.i < 0) return null; if (p.of) { if (!p.post) return null; p.post.down = true; this.fell(p.post, vx || .5, vs || .3); if (lying && p.fly) p.fly.fell = 1.5; return p; }
+    this.toss(p, lying ? 5 : vx, lying ? 0 : vs, 0); if (lying && !p.fly.still) { p.fly.x += (no % 5) - 2; p.fly.s += (no % 3) - 1; p.fly.vy = 0; p.fly.vx = p.fly.vs = 0; } return p;
+  }
+  /** Numbers of everything that is broken now. */
+  broken() { return this.loose.map(p => p.no); }
   /** A lamp or a signal falls over, away from the car, and goes dark. */
   fell(post, vx, vs) {
-    const p = post.prop || (post.prop = this.city.props.find(q => q.post === post)); if (!p || p.fly) return null; const v = Math.hypot(vx, vs) || 1;
+    const p = post.prop || (post.prop = this.city.props.find(q => q.post === post)); if (!p || p.fly) return null; if (p.kind === 'tree' || p.kind === 'pillar') return this.topple(p, vx, vs); const v = Math.hypot(vx, vs) || 1;
     p.fly = { fell: 0, spin: .6 + v * .04, axis: new THREE.Vector3(-vs / v, 0, -vx / v).normalize(), base: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -p.yaw), x: p.x + vx * .05, y: .1 + (p.y || 0), s: p.s + vs * .05, t: 0 }; this.loose.push(p); p.of.down = true; this.dark(p.of, true); return p;
+  }
+  /** A tree goes down, or a pillar of the railway is knocked out from under it. */
+  topple(p, vx, vs) {
+    p.of.down = true; p.post.down = true; this.loose.push(p);
+    if (p.kind === 'pillar') { p.fly = { t: 0, still: true }; this.dark(p.of, true); this.bits?.beam(p.x, p.s, [.55, 7, .55], [.07, .08, .075], vx, vs); }
+    else p.fly = { t: 0, still: true, tree: .02, spin: .5, way: vx * Math.cos(this.eye || 0) - vs * Math.sin(this.eye || 0) >= 0 ? 1 : -1 };
+    return p;
   }
   /** Switches the light of one lamp off or on, by taking its glow out of the shared pools. */
   dark(l, off) { for (const r of l.lit || []) for (let i = 0; i < 3; i++) r.list[r.at + 3 + i] = off ? 0 : r.size[i]; if (l.lit) this.at = null; }
@@ -165,7 +186,8 @@ export class CityScene {
     const M = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), dq = new THREE.Quaternion(), touched = new Set();
     this.loose = this.loose.filter(p => {
       const o = p.fly; o.t += dt; touched.add(p.m);
-      if (o.t > 30 && Math.hypot(p.x - x, p.s - s) > 130) { this.mend(p); if (p.i >= 0) p.m.setMatrixAt(p.i, p.home); return false; }
+      if (o.t > 30 && Math.hypot(p.x - x, p.s - s) > 130) { this.mend(p); if (p.kind === 'pillar') this.at = null; if (p.m && p.i >= 0) p.m.setMatrixAt(p.i, p.home); return false; }
+      if (o.tree && o.tree < 1.5) { o.spin += 3.4 * Math.sin(o.tree + .1) * dt; o.tree = Math.min(1.5, o.tree + o.spin * dt); const r = p.of.lit?.[0]; if (r) { r.list[r.at + 13] = o.tree * o.way; this.trees = true; } }
       if (o.still) return true;
       if (o.fell !== undefined) { o.spin += 3.2 * Math.sin(o.fell + .12) * dt; o.fell += o.spin * dt; if (o.fell > 1.52) { o.fell = 1.52; if (o.spin > .8) { o.spin *= -.22; o.fell = 1.51; } else o.still = true; } (o.M || (o.M = new THREE.Matrix4())).compose(new THREE.Vector3(o.x, o.y, -o.s), dq.setFromAxisAngle(o.axis, o.fell).clone().multiply(o.base), one); if (p.i >= 0) p.m.setMatrixAt(p.i, o.M); return true; }
       o.vy -= 9.8 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.s += o.vs * dt; const h = Math.max(-1.6, ground(o.x, o.s)) + .12;
@@ -173,10 +195,11 @@ export class CityScene {
       const l = o.w.length(); if (l > .01) o.q.premultiply(dq.setFromAxisAngle(o.w.clone().divideScalar(l), l * dt)).normalize();
       M.compose(new THREE.Vector3(o.x, o.y, -o.s), o.q, one); (o.M || (o.M = new THREE.Matrix4())).copy(M); if (p.i >= 0) p.m.setMatrixAt(p.i, M); return true;
     });
-    for (const m of touched) m.instanceMatrix.needsUpdate = true;
+    for (const m of touched) if (m) m.instanceMatrix.needsUpdate = true;
+    if (this.trees) { this.trees = false; this.w.P.tree.fill(this.shownCells || [], 'tree', 0, this.w.plants ?? 1); }
   }
   /** Puts one thing back the way it was. */
-  mend(p) { p.fly = null; if (p.of) { p.of.down = false; if (p.post) p.post.down = false; this.dark(p.of, false); } }
+  mend(p) { p.fly = null; if (p.of) { p.of.down = false; if (p.post) p.post.down = false; this.dark(p.of, false); if (p.kind === 'tree' && p.of.lit) p.of.lit[0].list[p.of.lit[0].at + 13] = 0; } }
   tidy() { for (const p of this.loose) this.mend(p); this.loose = []; this.jets.length = 0; this.at = null; this.bits?.clear(); }
 
   lights() { const g = new THREE.BoxGeometry(.2, .2, .06), m = this.bulbs = new THREE.InstancedMesh(g, bend(new THREE.MeshBasicMaterial({ color: 0xffffff }), 'ANCHOR', { key: 'bulb', noHook: true }), 260); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(780), 3); m.frustumCulled = false; this.add(m); }
@@ -206,8 +229,8 @@ export class CityScene {
     const map = new Map(), put = (key, x, y, s, a, b, c, ry, col, d) => { const k = Math.floor(x / 100) * 1000 + Math.floor(s / 100); let q = map.get(k); if (!q) map.set(k, q = { cx: Math.floor(x / 100) * 100 + 50, cs: Math.floor(s / 100) * 100 + 50 }); (q[key] || (q[key] = [])).push(x, y, s, a, b, c, ry, ...col, ...d, 0, 0); return { list: q[key], at: q[key].length - 16, size: [a, b, c] }; }, C = this.city, R = rng(77);
     for (const h of C.houses) put('bld', h.x, h.y, h.s, h.w, h.h, h.d, 0, h.tint, [h.look, h.lit, h.seed, 1]);
     for (let k = 0; k < 150; k++) { const a = R() * Math.PI * 2, r = 1050 + R() * 900, x = 500 + Math.cos(a) * r, s = 500 + Math.sin(a) * r; if (x > 960) continue; const g = .55 + R() * .2; put('bld', x, 0, s, 40 + R() * 50, 30 + R() ** 2 * 150 * (s > 700 ? 1.4 : .6), 40 + R() * 40, 0, [g, g, g * 1.08], [Math.floor(R() * 4), .7, R(), 1]); }
-    for (const p of C.parts) put('kit', p.x, p.y, p.s, p.w, p.h, p.d, 0, p.c, [p.glow, p.rough, p.seed, 0]);
-    for (const t of C.trees) put('tree', t.x, -.1, t.s, t.h, t.h, 1, 0, t.tint, [t.cell, t.turn, 0, 0]);
+    for (const p of C.parts) { const r = put('kit', p.x, p.y, p.s, p.w, p.h, p.d, 0, p.c, [p.glow, p.rough, p.seed, 0]); if (p.post) p.lit = [r]; }
+    for (const t of C.trees) { const r = put('tree', t.x, -.1, t.s, t.h, t.h, 1, 0, t.tint, [t.cell, t.turn, 0, 0]); if (t.post) t.lit = [r]; }
     for (const g of C.signs) put('sign', g.x, g.y, g.s, 1.4, g.h, .25, g.turn, [1, 1, 1], [g.cell, 0, g.cell / 16, 0]);
     for (const l of C.lamps) { const ox = l.north ? -l.side : 0, os = l.north ? 0 : -l.side; l.lit = [put('kit', l.x + ox * 1.6, l.y + 6.36, l.s + os * 1.6, .5, .12, .5, 0, [1, 1, 1], [6, 0, 0, 0]), put('glow', l.x + ox * 1.6, l.y + 6.3, l.s + os * 1.6, 3.4, 3.4, 1, 0, [1, 1, 1], [1, 0, 0, 0]), put('cone', l.x + ox * 1.6, l.y, l.s + os * 1.6, .62, .64, .62, 0, [1, 1, 1], [0, 0, 0, 0])]; }
     this.map = [...map.values()];
@@ -217,7 +240,7 @@ export class CityScene {
     const near = (this.reach || 450) * .34; for (const kind in this.kinds) { const far = near * (kind === 'lamp' ? 1.6 : kind === 'signal' ? 1.4 : TINY.has(kind) ? .6 : 1), m = this.kinds[kind]; let n = 0; for (const p of m.list) if (p.fly || Math.abs(p.x - x) < far && Math.abs(p.s - s) < far) { p.i = n; m.setMatrixAt(n++, p.fly?.M || p.home); } else p.i = -1; m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; }
   }
   /** Nearest squares first, so whatever does not fit in a pool is far away. */
-  fill(x, s) { const far = q => Math.hypot(q.cx - x, q.cs - s), list = [...this.map].sort((a, b) => far(a) - far(b)), P = this.w.P; for (const key in P) P[key].fill(key === 'bld' ? list : list.filter(q => far(q) < (this.reach || 450)), key, 0, key === 'tree' ? this.w.plants ?? 1 : 1); this.gather(x, s); this.at = { x, s }; }
+  fill(x, s) { const far = q => Math.hypot(q.cx - x, q.cs - s), list = [...this.map].sort((a, b) => far(a) - far(b)), P = this.w.P; this.shownCells = list.filter(q => far(q) < (this.reach || 450)); for (const key in P) P[key].fill(key === 'bld' ? list : list.filter(q => far(q) < (this.reach || 450)), key, 0, key === 'tree' ? this.w.plants ?? 1 : 1); this.gather(x, s); this.at = { x, s }; }
 
   show(on) { this.group.visible = on; this.at = null; if (!on) this.tidy(); }
   frame(dt, x, s, time) {

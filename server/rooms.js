@@ -1,5 +1,6 @@
 // Who is in which room. Passes messages on between friends and stores nothing.
 // Works on plain lines { send(text), close() }, so it needs no network to be tested.
+import crypto from 'node:crypto';
 export const MOST = 6, ROOMS = 200, SIZE = 12000, PACE = 90, AWAY = 15000, QUIET = 90000;
 /** What one address may do in ten minutes: wrong codes, rooms made, and lines open at once. */
 export const WINDOW = 600000, WRONG = 12, MADE = 20, LINES = 40;
@@ -11,7 +12,7 @@ const cleanCol = v => (Array.isArray(v) && v.length === 3 ? v.map(q => num(q, 0,
 const cleanId = v => (typeof v === 'string' && /^[a-z0-9]{8,40}$/.test(v) ? v : null);
 
 export class Rooms {
-  constructor({ now = Date.now, random = Math.random } = {}) { this.now = now; this.random = random; this.rooms = new Map(); this.lines = new Set(); this.books = new Map(); this.seat = 0; }
+  constructor({ now = Date.now, random = () => crypto.randomInt(2 ** 40) / 2 ** 40, secret = process.env.ROOM_SECRET || '' } = {}) { this.now = now; this.secret = secret; this.random = random; this.rooms = new Map(); this.lines = new Set(); this.books = new Map(); this.seat = 0; }
   word(n, from) { let w = ''; for (let i = 0; i < n; i++) w += from[Math.floor(this.random() * from.length)]; return w; }
 
   /** A new connection. Gives back where to put what it says. */
@@ -64,12 +65,15 @@ export class Rooms {
   enter(line, room, m) {
     let p = cleanId(m.id) && room.people.get(m.id);
     if (p) { const was = p.line; p.line = line; p.away = 0; if (was && was !== line) { was.room = was.me = null; was.out.close(); } }
-    else { p = { id: cleanId(m.id) && cleanId(m.key) ? m.id : this.word(12, 'abcdefghijkmnpqrstuvwxyz23456789'), key: cleanId(m.key) || this.word(24, 'abcdefghijkmnpqrstuvwxyz23456789'), line, away: 0, seat: this.place(m) }; room.people.set(p.id, p); }
+    else { p = { id: cleanId(m.id) && cleanId(m.key) ? m.id : this.word(12, 'abcdefghijkmnpqrstuvwxyz23456789'), key: cleanId(m.key) || this.word(24, 'abcdefghijkmnpqrstuvwxyz23456789'), line, away: 0, seat: this.place(m, room.code) }; room.people.set(p.id, p); }
     p.name = cleanName(m.name); p.car = cleanCar(m.car); p.col = cleanCol(m.col); line.room = room; line.me = p;
-    this.tell(line, { t: 'in', id: p.id, key: p.key, code: room.code, seat: p.seat }); this.people(room);
+    this.tell(line, { t: 'in', id: p.id, key: p.key, code: room.code, seat: p.seat, ...(this.secret && { seal: this.seal(p.id, p.key, room.code, p.seat) }) }); this.people(room);
   }
   /** Who came first is the host. The number goes home with the player, so every copy of the server puts them in the same order. */
-  place(m) { const t = this.now(); if (cleanId(m.id) && Number.isFinite(m.seat) && m.seat > 0 && m.seat <= t) return m.seat; return this.seat = Math.max(t, this.seat + 1); }
+  place(m, code) { const t = this.now(); if (this.secret && !this.sealed(m, code)) m = {}; if (cleanId(m.id) && Number.isFinite(m.seat) && m.seat > 0 && m.seat <= t) return m.seat; return this.seat = Math.max(t, this.seat + 1); }
+  /** Proof that a seat was given out by this game's server and not made up. Needs ROOM_SECRET, the same on every copy of the server; without it seats are taken on trust. */
+  seal(id, key, code, seat) { return crypto.createHmac('sha256', this.secret).update([id, key, code, seat].join('|')).digest('hex').slice(0, 32); }
+  sealed(m, code) { return typeof m.seal === 'string' && /^[0-9a-f]{32}$/.test(m.seal) && crypto.timingSafeEqual(Buffer.from(m.seal), Buffer.from(this.seal(m.id, m.key, code, m.seat))); }
   order(room) { return [...room.people.values()].sort((a, b) => a.seat - b.seat || (a.id < b.id ? -1 : 1)); }
   host(room) { return this.order(room)[0]; }
   people(room) { const list = this.order(room).map(({ id, name, car, col, seat }) => ({ id, name, car, col, seat })); for (const p of room.people.values()) if (p.line) this.tell(p.line, { t: 'people', people: list }); }

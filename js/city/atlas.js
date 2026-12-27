@@ -1,5 +1,6 @@
 // The big map: the whole city on one sheet. Which spot of the screen is which spot of the city, and the names on it.
-import { SIZE, BLOCK, N, half, open, district, BROKEN, RIVER, BANK, RAIL, RAMPS, WATER, ground, neighbours } from './map.js';
+import { SIZE, BLOCK, N, open, WATER, ground, neighbours } from './map.js';
+import { INK, ink } from './plan.js';
 const EDGE = 34, SHORE = 60;
 /** Fits the city into a box of w by h. North is up. */
 export function sheet(w, h, pad = 14) {
@@ -15,19 +16,13 @@ export function spot({ x, s }) { if (!(x >= -10 && x <= SIZE + 10 && s >= -10 &&
   return list.sort((a, b) => Math.hypot(a.x - x, a.s - s) - Math.hypot(b.x - x, b.s - s))[0] || null; }
 export const NAMES = [['Orchard Rows', 300, 60], ['The Green', 700, 200], ['Old Market', 350, 270], ['Fairground', 150, 350], ['Mill Yards', 100, 650], ['Lantern Square', 450, 750], ['Glass Heights', 580, 850], ['Lakeside', 930, 400], ['Broken Bridge', 400, 550]];
 
-const INK = { water: '#1d4a66', land: '#141b2d', street: '#8a93ab', park: '#28503a', plaza: '#4a4350', shops: '#2a3047', homes: '#2b3140', tower: '#333c5a', works: '#33303a', lot: '#3a3547', mid: '#2c3550' };
-/** Draws the sheet. o: { me, gates, mark, rivals, friends, police, lamps }. */
+/** Draws the sheet. o: { plan, me, gates, spots, mark, rivals, friends, police }. */
 export function draw(c, w, h, o) {
-  const S = sheet(w, h), k = S.k, rect = (x0, x1, s0, s1, col) => { const [a, b] = S.to(x0, s1); c.fillStyle = col; c.fillRect(a, b, (x1 - x0) * k, (s1 - s0) * k); };
-  c.clearRect(0, 0, w, h); rect(-EDGE, SIZE + SHORE, -EDGE, SIZE + EDGE, INK.land); rect(SIZE + 30, SIZE + SHORE, -EDGE, SIZE + EDGE, INK.water); rect(SIZE + 14, SIZE + 30, -EDGE, SIZE + EDGE, '#8d7b57'); rect(-EDGE, SIZE + SHORE, BANK[0], BANK[1], INK.water);
-  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const d = district(i, j); if (d !== 'river') rect(i * BLOCK + 8, (i + 1) * BLOCK - 8, j * BLOCK + 8, (j + 1) * BLOCK - 8, INK[d]); }
-  for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) for (const north of [true, false]) if (open(i, j, north) || north && i === BROKEN && j === RIVER) { const q = half(north ? i : j); if (north) rect(i * BLOCK - q, i * BLOCK + q, j * BLOCK - q, (j + 1) * BLOCK + q, INK.street); else rect(i * BLOCK - q, (i + 1) * BLOCK + q, j * BLOCK - q, j * BLOCK + q, INK.street); }
-  rect(BROKEN * BLOCK - 9, BROKEN * BLOCK + 9, 543, 557, INK.water);
-  { const [x, y0] = S.to(RAIL * BLOCK, 0), [, y1] = S.to(0, SIZE); c.strokeStyle = '#c0553a'; c.lineWidth = Math.max(1.5, 3 * k); c.setLineDash([10 * k, 7 * k]); c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y1); c.stroke(); c.setLineDash([]); }
-  for (const r of RAMPS) { const [x, y] = S.to(r.x, r.s); c.save(); c.translate(x, y); c.rotate(r.yaw); c.fillStyle = '#ffb54a'; c.beginPath(); c.moveTo(0, -9 * k); c.lineTo(7 * k, 7 * k); c.lineTo(-7 * k, 7 * k); c.fill(); c.restore(); }
+  const S = sheet(w, h), k = S.k; c.clearRect(0, 0, w, h); c.save(); { const [x0, y0] = S.to(-EDGE, SIZE + EDGE), [x1, y1] = S.to(SIZE + SHORE, -EDGE); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip(); } c.fillStyle = INK.land; c.fillRect(0, 0, w, h); ink(c, o.plan, S.to, k); c.restore();
   const type = Math.max(10, Math.min(17, 25 * k)); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${type}px Overpass, sans-serif`; c.lineWidth = 4; c.lineJoin = 'round';
   for (const [n, x, s] of NAMES) { const [a, b] = S.to(x, s); c.strokeStyle = 'rgba(10,14,26,.85)'; c.strokeText(n, a, b); c.fillStyle = '#f4efe2'; c.fillText(n, a, b); }
   const dot = (p, r, col, ring) => { const [a, b] = S.to(p.x, p.s); c.beginPath(); c.arc(a, b, r, 0, 7); c.fillStyle = col; c.fill(); if (ring) { c.lineWidth = 2.5; c.strokeStyle = ring; c.stroke(); } };
+  for (const q of o.spots || []) { dot(q, 11, q.col, '#0a0e1a'); const [a, b] = S.to(q.x, q.s); c.font = `800 13px Overpass, sans-serif`; c.fillStyle = '#0a0e1a'; c.fillText(q.sign, a, b + 1); }
   for (const g of o.gates || []) dot(g, 9, g.last ? '#4dff9a' : '#ffb54a', '#0a0e1a');
   for (const p of o.police || []) dot(p, 5.5, p.after ? '#ff4a3a' : '#5aa2ff', '#0a0e1a');
   for (const r of [...(o.rivals || []), ...(o.friends || [])]) dot(r, 6.5, `rgb(${r.col.map(v => 90 + v * 200 | 0)})`, r.friend ? '#fff' : '#0a0e1a');

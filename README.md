@@ -2,7 +2,7 @@
 
 A slow, cozy driving game in the browser. Pick a car, a place and a radio station, and drive. Nothing punishes you.
 
-8 cars with working interiors · 6 places · 18 lanes · 5 radio stations · 4 art styles, from modern to 16-bit
+17 cars with working interiors · 6 places and a city · 18 lanes · rooms for up to six friends · 11 radio stations, or your own music · 4 art styles, from modern to 16-bit
 
 ## Play
 Needs Node 22.12 or newer.
@@ -18,6 +18,7 @@ There is no build step, and playing needs no `npm install`. Press Esc while driv
 npm install
 npm test             # unit and acceptance tests
 npm run test:game    # opens Chrome: 23 edge cases, 30 scenes
+npm run test:screens # every menu at eleven screen sizes
 ```
 
 ## Work on it

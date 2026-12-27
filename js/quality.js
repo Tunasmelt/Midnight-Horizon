@@ -1,7 +1,7 @@
 // How much to draw, and how often. Pure decisions: no graphics here, so they can be tested on pretend machines.
 
 /**
- * draw: pixels = share of the screen's size, sharp = most screen pixels per CSS pixel, smooth = edge samples,
+ * draw: pixels = share of the screen's size, sharp = most screen pixels per CSS pixel, out = the same for the picture after it has been drawn up to size, smooth = edge samples,
  * shadow = shadow picture size, view = 160 m stretches ahead, mirrored = size of the wet-road picture (0 is none),
  * mirror = share of frames that refresh the rear-view mirror, rain and plants = share kept,
  * detail = how far out cars keep their full shape, gauges = redraws a second,
@@ -9,13 +9,13 @@
  */
 export const GRAPHICS = {
   performance: { name: 'Performance', note: 'For laptops without a graphics card', cost: 0.32,
-    draw: { pixels: 0.7, sharp: 1, smooth: 0, shadow: 1024, view: 6, mirrored: 0, mirror: 0.34, rain: 0.4, plants: 0.55, detail: 0.5, gauges: 30, blur: 0, shade: 0 } },
+    draw: { pixels: 0.65, sharp: 1, out: 1.5, smooth: 0, shadow: 1024, view: 6, mirrored: 0, mirror: 0.34, rain: 0.4, plants: 0.55, detail: 0.5, gauges: 30, blur: 0, shade: 0 } },
   balanced: { name: 'Balanced', note: 'Reflections and shadows, a little softer', cost: 0.58,
-    draw: { pixels: 0.85, sharp: 1.25, smooth: 2, shadow: 1024, view: 8, mirrored: 0.35, mirror: 0.5, rain: 0.7, plants: 0.8, detail: 0.7, gauges: 60, blur: 5, shade: 0 } },
+    draw: { pixels: 0.72, sharp: 1.25, out: 1.75, smooth: 2, shadow: 1024, view: 8, mirrored: 0.35, mirror: 0.5, rain: 0.7, plants: 0.8, detail: 0.7, gauges: 60, blur: 5, shade: 0 } },
   quality: { name: 'Quality', note: 'The look the game was made for', cost: 1,
-    draw: { pixels: 1, sharp: 1.5, smooth: 4, shadow: 2048, view: 10, mirrored: 0.5, mirror: 0.5, rain: 1, plants: 1, detail: 1, gauges: 60, blur: 9, shade: 1 } },
+    draw: { pixels: 1, sharp: 1.5, out: 2, smooth: 4, shadow: 2048, view: 10, mirrored: 0.5, mirror: 0.5, rain: 1, plants: 1, detail: 1, gauges: 60, blur: 9, shade: 1 } },
   ultra: { name: 'Ultra', note: 'Sharper everything, for a strong graphics card', cost: 1.8,
-    draw: { pixels: 1, sharp: 2, smooth: 4, shadow: 4096, view: 12, mirrored: 0.75, mirror: 1, rain: 1, plants: 1, detail: 2, gauges: 60, blur: 13, shade: 1 } },
+    draw: { pixels: 1, sharp: 2, out: 2, smooth: 4, shadow: 4096, view: 12, mirrored: 0.75, mirror: 1, rain: 1, plants: 1, detail: 2, gauges: 60, blur: 13, shade: 1 } },
 };
 const OLD = { low: 'performance', medium: 'balanced', high: 'quality' };
 
@@ -32,14 +32,18 @@ const LADDER = [
   { ...level('performance'), id: 'lowest', name: 'Lowest', cost: 0.2, draw: { ...GRAPHICS.performance.draw, pixels: 0.5, view: 5, plants: 0.4 } },
   level('performance'),
   level('balanced'),
-  { ...level('quality'), id: 'quality-light', name: 'Quality, lighter', cost: 0.78, draw: { ...GRAPHICS.quality.draw, pixels: 0.9, sharp: 1.25, smooth: 2, shade: 0 } },
+  { ...level('quality'), id: 'quality-light', name: 'Quality, lighter', cost: 0.78, draw: { ...GRAPHICS.quality.draw, pixels: 0.77, sharp: 1.25, out: 2, smooth: 2, shade: 0 } },
   level('quality'),
 ];
 
 // The big or rare ones a phone does without.
 const SPARED = ['t_bus', 't_hauler', 't_luxe', 't_modern', 't_wagon'];
 /** Which traffic cars to load. */
-export const trafficFor = (ids, phone) => (phone ? ids.filter(id => !SPARED.includes(id)) : [...ids]);
+/** Traffic cars that come after the game has started: on a computer one by one, on a phone only when a friend drives one. */
+export const LATER = ['t_van', 't_trail', 't_drover', 't_bantam', 't_touring', 't_muscle', 't_rally', 't_medic', 't_rod', 't_astral', 't_concept'];
+/** The few that are there when the menu opens. */
+export const SOON = ['t_sedan', 't_hatch', 't_compact'];
+export const trafficFor = (ids, phone) => (phone ? ids.filter(id => !SPARED.includes(id) && !LATER.includes(id)) : [...ids]);
 
 const LONG = 500;
 const NOTICE = 0.8;
