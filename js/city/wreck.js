@@ -25,7 +25,7 @@ export const smoke = h => (h.dead ? 'fire' : h.all > .74 ? 'dark' : h.all > .42 
 export const shape = h => (h.dead ? [-(h.at[0] + .001), h.at[1], h.at[2], h.at[3]] : h.at);
 
 /** A car thrown into the air: hop is how high, over how far it has rolled. True while it moves. */
-export function throwUp(c, into, side) { if (into < 11) return false; c.up = Math.min(6.5, (into - 8) * .3); c.over ??= 0; c.overV = clamp((Math.abs(side) < .2 ? .2 * (side < 0 ? -1 : 1) : side) * into * .32, -7, 7); c.hop ??= 0; return true; }
+export function throwUp(c, into, side) { if (into < 11) return false; c.up = Math.min(4.7, (into - 8) * .27); c.over ??= 0; c.overV = clamp((Math.abs(side) < .2 ? .2 * (side < 0 ? -1 : 1) : side) * into * .32, -7, 7); c.hop ??= 0; return true; }
 export function tumble(c, dt) {
   if (c.up === undefined) return false;
   c.up -= 9.8 * dt; c.hop += c.up * dt; c.over += c.overV * dt;
@@ -39,3 +39,26 @@ export function tumble(c, dt) {
 }
 /** Where to draw a car that lies on its side or roof: how far its foot moves sideways and up. */
 export function lie(over, wide, tall) { const c = Math.cos(over), s = Math.sin(over); return { x: s * tall / 2, y: Math.abs(c) * tall / 2 + Math.abs(s) * wide / 2 - c * tall / 2 }; }
+
+/** What damage does to the way a car drives: it pulls towards the bent corner and the engine loses breath. It always still gets you home. */
+export function limp(h) {
+  if (h.dead) return { power: 0, top: .3, pull: 0, shake: 0 };
+  const front = Math.max(h.at[0], h.at[1]), bent = h.at[1] - h.at[0] + (h.at[3] - h.at[2]) * .4, k = clamp((h.all - .25) / .6);
+  return { power: 1 - .38 * clamp((front - .35) / .6), top: 1 - .28 * k, pull: clamp(bent, -1, 1) * .11 * clamp(Math.abs(bent) * 2 - .15), shake: k };
+}
+/** Bodywork that comes off when a corner has had enough: names of what is gone. */
+export const FALLS = { nose: .5, tail: .5, bonnet: .84 };
+export function gone(h) { const f = (h.at[0] + h.at[1]) / 2, b = Math.max(h.at[2], h.at[3]), out = []; if (Math.max(h.at[0], h.at[1]) > FALLS.nose) out.push('nose'); if (b > FALLS.tail) out.push('tail'); if (f > FALLS.bonnet || h.dead) out.push('bonnet'); return out; }
+/** How far the bonnet has sprung open, 0 to 1. */
+export const sprung = h => (h.dead ? 1 : clamp(((h.at[0] + h.at[1]) / 2 - .3) / .4));
+
+/** Seconds until a burning wreck goes up. The same on every screen, from the car's own number. */
+export const fuse = seed => 3.2 + ((seed * .618) % 1) * 3.6;
+export const SHOCK = 10;
+/** A wreck goes up: everybody near is thrown away from it. list: anything with x and s. Gives { q, into, vx, vs, on } for each. */
+export function shock(x, s, list, power = 1) {
+  const out = [];
+  for (const q of list) { const dx = q.x - x, ds = q.s - s, d = Math.hypot(dx, ds); if (d < .3 || d > SHOCK) continue; const k = (1 - d / SHOCK) * power, nx = dx / d, ns = ds / d, yaw = q.yaw || 0;
+    out.push({ q, k, into: 13 * k, vx: nx * 9 * k, vs: ns * 9 * k, on: { side: clamp(-(nx * Math.cos(yaw) - ns * Math.sin(yaw)) * 1.3, -1, 1), along: clamp(-(nx * Math.sin(yaw) + ns * Math.cos(yaw)) * 1.3, -1, 1) } }); }
+  return out;
+}

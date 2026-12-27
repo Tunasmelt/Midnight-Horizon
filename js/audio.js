@@ -97,7 +97,8 @@ export class Audio{
  /** Things breaking, and the police. */
  breaks({kind,f}){
   const t=this.c.currentTime,X=this.sfx,R=this.R,tick=(n,span,fr,q,d,v)=>{for(let i=0;i<n;i++)this.hit(t+R()*span,v*f*(.4+R()*.6),fr*(.6+R()*.9),q,d,'bandpass',X)};
-  if(this.lastB>t-.035)return;this.lastB=t;
+  if(this.lastB>t-.035&&kind!='boom')return;this.lastB=t;
+  if(kind=='boom'){this.hit(t,1.25*f,70,.5,1.5,'lowpass',X);this.hit(t,.8*f,420,.5,.55,'lowpass',X);this.hit(t+.02,.3*f,2400,.4,.3,'highpass',X);this.hit(t+.18,.5*f,120,.4,2.6,'lowpass',X);tick(14,1.4,1900,5,.1,.22);return}
   if(kind=='glass'){this.hit(t,.22*f,5200,.6,.16,'highpass',X);tick(12,.42,5600,9,.05,.22)}
   else if(kind=='wood'){this.hit(t,.4*f,320,1.4,.09,'bandpass',X);tick(6,.2,780,5,.05,.34)}
   else if(kind=='water'){this.hit(t,.4*f,900,.5,.12,'bandpass',X);this.hit(t+.05,.16*f,2600,.3,2.6,'highpass',X)}

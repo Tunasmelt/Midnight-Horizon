@@ -26,10 +26,10 @@ export class Post{
   // The camera's work: corners and gaps darken, and what moves past smears along its way. Both read how far away every point is.
   const back=`uniform highp sampler2D d;uniform vec2 uNF,uTan;float far_(vec2 u){float z=textureLod(d,u,0.).r;return z>.999999?1e5:uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}vec3 at_(vec2 u){float z=far_(u);return vec3((u*2.-1.)*uTan*z,-z);}`;
   this.D={d:{value:null},uNF:{value:new THREE.Vector2(.3,3600)},uTan:{value:new THREE.Vector2(1,1)}};
-  this.shade=M(`${back}uniform vec2 p;void main(){vec3 o=at_(vU);if(-o.z>140.){gl_FragColor=vec4(1.);return;}
-   vec3 a=at_(vU+vec2(p.x,0.))-o,b=o-at_(vU-vec2(p.x,0.)),e=at_(vU+vec2(0.,p.y))-o,f=o-at_(vU-vec2(0.,p.y));vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(e.z)<abs(f.z)?e:f));
+  this.shade=M(`${back}uniform vec2 p;vec2 mid(vec2 u){return(floor(u/p+.25)+.5)*p;}void main(){vec2 m=mid(vU);vec3 o=at_(m);if(-o.z>140.){gl_FragColor=vec4(1.);return;}
+   vec3 a=at_(m+vec2(p.x,0.))-o,b=o-at_(m-vec2(p.x,0.)),e=at_(m+vec2(0.,p.y))-o,f=o-at_(m-vec2(0.,p.y));vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(e.z)<abs(f.z)?e:f));
    float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853,s=0.,R=1.2,q=clamp(R/(-o.z*uTan.y*2.),.003,.16);
-   for(int i=0;i<12;i++){float t=(float(i)+.5)/12.,w=g+float(i)*2.3999632;vec2 u=vU+vec2(cos(w)*uTan.y/uTan.x,sin(w))*q*sqrt(t);if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)continue;vec3 v=at_(u)-o;float l=dot(v,v);s+=max(0.,dot(v,n)/sqrt(l+1e-4)-.12-.0009*-o.z)*smoothstep(R*R*2.2,R*R*.15,l);}
+   for(int i=0;i<12;i++){float t=(float(i)+.5)/12.,w=g+float(i)*2.3999632;vec2 u=mid(m+vec2(cos(w)*uTan.y/uTan.x,sin(w))*q*sqrt(t));if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)continue;vec3 v=at_(u)-o;float l=dot(v,v);s+=max(0.,dot(v,n)/sqrt(l+1e-4)-.12-.0009*-o.z)*smoothstep(R*R*2.2,R*R*.15,l);}
    gl_FragColor=vec4(vec3(mix(clamp(1.-s/12.*2.9,0.,1.),1.,smoothstep(70.,140.,-o.z))),1.);}`,{...this.D,p:{value:new THREE.Vector2}});
   this.lens=M(`${back}uniform sampler2D t,s;uniform vec2 p;uniform mat4 uWorld_,uWas;uniform vec3 uMove;uniform float uSmear,uShade,uHaze;uniform int uN,uC;uniform vec4 uCa[9],uCb[9];
    // Inside one of the cars? The first is the player's own: it moves with the camera, so it stays sharp.

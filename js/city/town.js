@@ -15,7 +15,8 @@ import { Bits } from './bits.js';
 import { Cop, Raider } from './police.js';
 import { Heist, sideOf, other } from './heist.js';
 import { Told, packCars, packHurt, readHurt, portion, okBroken, BEAT } from '../net/share.js';
-import { blow, newHurt, smoke, throwUp, toughness, SOFT } from './wreck.js';
+import { blow, newHurt, throwUp, toughness, fuse, shock, limp, SOFT } from './wreck.js';
+import { FRESH, tough as holds, shed, fume } from '../harm.js';
 import { draw as drawAtlas, spot } from './atlas.js';
 import { Crowd } from './crowd.js';
 
@@ -25,7 +26,7 @@ const HOURS = { cruise: 'day', blitz: 'golden', checkpoint: 'day', circuit: 'dus
 /** Which traffic model stands in for each player car when it is seen from outside. */
 export const STANDIN = { sedan: 't_sedan', wagon: 't_wagon', muscle: 't_sedan', touring: 't_modern', compact: 't_compact', cab: 't_cab', hauler: 't_hauler', concept: 't_luxe' };
 const angle = a => Math.atan2(Math.sin(a), Math.cos(a)), ord = n => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
-export const FRESH = 2.8, HERE = 18;
+export const HERE = 18;
 export const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 export class Town {
@@ -83,9 +84,10 @@ export class Town {
   step(dt, input, grip) {
     const g = this.g, p = g.player, R = this.race, d = p.d, menu = g.mode === 'menu', room = this.room, hold = menu || !R.going || this.done || this.out > 0 || !!room && !room.going;
     Object.assign(d, { car: p.id, v: p.v, held: 0 }); const at = { x: p.lat, s: p.s, yaw: p.yaw }, size = { len: p.len, wid: p.wid, mass: p.C.mass };
-    const inp = hold ? { ...FREE, brk: menu || Math.abs(p.v) < .2 ? 0 : .8 } : input, friends = this.near, solid = [...this.streets.cars, ...(this.rivals || []), ...this.cops, ...this.away, ...friends];
+    const inp = hold ? { ...FREE, brk: menu || Math.abs(p.v) < .2 ? 0 : .8 } : { ...input }, friends = this.near, solid = [...this.streets.cars, ...(this.rivals || []), ...this.cops, ...this.away, ...friends];
     const vx0 = p.v * Math.sin(p.yaw), vs0 = p.v * Math.cos(p.yaw);
-    const hits = roam(d, at, this.r, inp, { grip, setup: p.setup, assists: { steerHelp: p.steerHelp, curveHelp: 1 }, city: this.city, cars: solid, size }, dt);
+    const bad = p.hurt.all > 0 ? limp(p.hurt) : null; if (bad && p.v > 3 && !hold) inp.steer = clamp(inp.steer + bad.pull, -1, 1);
+    const hits = roam(d, at, this.r, inp, { grip, setup: bad ? { ...p.setup, power: p.setup.power * bad.power, top: p.setup.top * bad.top } : p.setup, assists: { steerHelp: p.steerHelp, curveHelp: 1 }, city: this.city, cars: solid, size }, dt);
     p.odo += Math.hypot(at.x - p.lat, at.s - p.s);
     Object.assign(p, { lat: at.x, s: at.s, yaw: at.yaw, v: d.v, set: 0, steer: d.steer, thr: d.thr, brk: d.brk, gear: d.gear, rpm: d.rpm, y: this.r.y, tip: this.r.tip, a: damp(p.a, d.ax, 9, dt), vWorld: d.v });
     p.slip = damp(p.slip, Math.max(0, d.slip - 4) * .12 + (inp.hand && p.v > 6 ? 1 : 0), 8, dt); p.contact = Math.max(0, p.contact - dt * 4); p.scrape = 0;
@@ -96,7 +98,7 @@ export class Town {
     if (this.r.fell && !this.wet) { this.wet = .9; g.ui.toast('Splash. Back on the road in a moment.', 1.6); } if (this.wet) { this.wet -= dt; d.v = p.v *= .96; if (this.wet <= 0) { this.wet = 0; g.recover(); } }
     // Everyone else.
     const me = { x: p.lat, s: p.s, yaw: p.yaw, v: p.v, len: p.len, wid: p.wid }, others = [me, ...(this.rivals || []), ...this.cops, ...this.away.map(c => ({ x: c.x, s: c.s, yaw: c.yaw, v: c.v, len: c.T.ln, wid: c.T.wd, hurt: c.hurt })), ...friends];
-    this.streets.step(dt, others); this.chain(); if (!menu) this.patrol(dt, me);
+    this.streets.step(dt, others); this.chain(); this.fuses(dt); if (!menu) this.patrol(dt, me);
     if (this.rivals?.length && R.gold) this.raid(dt, me); else if (this.rivals?.length) { const block = [me, ...this.streets.cars, ...this.rivals, ...this.cops]; for (const r of this.rivals) { const goal = this.nearest(r.id, r.x, r.s); if (goal && r.want !== goal.i) { r.want = goal.i; r.aim = { x: goal.x, s: goal.s }; } r.step(dt, goal ? r.aim : null, block, R.going); } this.part(this.rivals); }
     this.even = !this.even; if (this.even) this.people.step(dt * 2, [...others, ...this.streets.cars.filter(c => c.hit > 0 || c.hurt?.dead || Math.hypot(c.ox, c.os) > 1.5).map(c => ({ x: c.x, s: c.s, yaw: c.yaw, v: c.hit > 0 || c.hurt?.dead ? Math.hypot(c.vx, c.vs) : c.v, len: c.T.ln, wid: c.T.wd }))]);
     if ((this.refill -= dt) < 0) { this.refill = .4; const m = this.amount; this.streets.fill(p.lat, p.s, m.cars, { parked: m.parked, friends, others: this.away }); this.people.fill(p.lat, p.s, m.people, { clear: 45, far: 105 }); }
@@ -164,8 +166,9 @@ export class Town {
       if (!(h.into > SOFT) || !h.on || D === 'off') continue;
       const had = p.hurt.all, cost = blow(p.hurt, { into: h.into, ...h.on, share: h.type === 'car' ? 2 * h.part : 1 }, { tough, end: D !== 'looks' }); if (!cost) continue;
       p.dent(); const [x, s] = this.at(p.lat, p.s, p.yaw, p.len, p.wid, h.on); if (cost > .05) { this.bits.burst('metal', x, (p.y || 0) + .5, s, { n: 2 + cost * 14, col: this.paintOf(p), vx: p.v * Math.sin(p.yaw) * .4, vs: p.v * Math.cos(p.yaw) * .4 }); this.sparks(x, .4, s, 0, 0, 5 + cost * 20); }
+      if (D !== 'looks') shed(this.bits, p, { x: p.lat, y: p.y || 0, s: p.s, yaw: p.yaw, len: p.len, wid: p.wid, col: this.paintOf(p), vx: Math.sin(p.yaw) * p.v, vs: Math.cos(p.yaw) * p.v }, p.hurt);
       if (had < .25 && p.hurt.all >= .25 || cost > .3) this.crack(x, s, 1);
-      if (p.hurt.dead) { this.out = FRESH; this.bits.burst('metal', p.lat, .7, p.s, { n: 22, col: this.paintOf(p), wide: 1.6, lift: 6, big: 1.3 }); this.crack(p.lat, p.s, 1.4); this.bits.puff('fire', p.lat, .8, p.s, { n: 12, k: 1.8 }); p.emit('break', { kind: 'wreck', f: 1 }); this.g.ui.toast('Wrecked', FRESH, 'A fresh car is on its way'); }
+      if (p.hurt.dead) { this.out = FRESH; this.crack(p.lat, p.s, 1.4); this.blast({ x: p.lat, y: p.y || 0, s: p.s, col: this.paintOf(p) }, 1); this.g.ui.toast('Wrecked', FRESH, 'A fresh car is on its way'); }
     }
   }
   paintOf(p) { return p.paintC || p.C.paint || [.6, .45, .05]; }
@@ -176,13 +179,23 @@ export class Town {
   /** Any car but the player's: dents, a pause to get over it, the air, or the end. */
   dentCar(q, into, on, share, h) {
     if (q.away) { if (into > 1) this.room?.send({ t: 'hit', to: q.from, car: q.n, vx: q.vx, vs: q.vs, turn: q.turning || 0, into: Math.min(80, into), side: on.side, along: on.along }, true); if (into > SOFT) { const [x, s] = this.at(q.x, q.s, q.yaw, q.T.ln, q.T.wd, on); this.sparks(x, .5, s, 0, 0, 5); } return; }
-    const D = this.g.set.damage; if (q.solid || !(into > SOFT) || D === 'off') return; const p = this.g.player, had = q.hurt?.dead; q.hurt ??= newHurt(); const cost = blow(q.hurt, { into, ...on, share }, { tough: toughness(q.T.ln > 9 ? 6 : q.T.ln > 6 ? 3.2 : 1.4), end: D !== 'looks' }), near = Math.max(0, 1 - Math.hypot(q.x - p.lat, q.s - p.s) / 90);
+    const D = this.g.set.damage; if (q.solid || !(into > SOFT) || D === 'off') return; const p = this.g.player, had = q.hurt?.dead; q.hurt ??= newHurt(); const cost = blow(q.hurt, { into, ...on, share }, { tough: holds(q.T), end: D !== 'looks' }), near = Math.max(0, 1 - Math.hypot(q.x - p.lat, q.s - p.s) / 90);
     if (q.T.ln < 7 && throwUp(q, into * Math.min(1.2, share), on.side * -1)) { if (!had) q.y ??= 0; }
     if (!cost && !had) return; const [x, s] = this.at(q.x, q.s, q.yaw, q.T.ln, q.T.wd, on);
     if (cost > .04) { this.bits.burst('metal', x, .6, s, { n: 2 + cost * 12, col: q.col, vx: (q.vx || 0) * .4, vs: (q.vs || 0) * .4 }); this.sparks(x, .5, s, 0, 0, 3 + cost * 12); if (cost > .16) { this.bits.burst('glass', x, 1, s, { n: 10 }); if (near > .2) p.emit('break', { kind: 'glass', f: near * .7 }); } }
-    if (q.hurt.dead && !had) { this.bits.burst('metal', q.x, .8, q.s, { n: 14, col: q.col, wide: 1.6, lift: 5, big: 1.25, vx: (q.vx || 0) * .5, vs: (q.vs || 0) * .5 }); this.bits.puff('fire', q.x, .8, q.s, { n: 8, k: 1.5 }); if (near > .1) p.emit('break', { kind: 'wreck', f: near }); if (h) this.wrecks = (this.wrecks || 0) + 1; }
+    if (D !== 'looks') shed(this.bits, q, { x: q.x, y: (q.y || 0) + (q.hop || 0), s: q.s, yaw: q.yaw, len: q.T.ln, wid: q.T.wd, col: q.col, vx: (q.vx || 0) * .8, vs: (q.vs || 0) * .8 }, q.hurt);
+    if (q.hurt.dead && !had) { q.fuse = fuse((q.n ?? q.id ?? 0).length ? q.seed * 97 : q.n ?? q.id); if (!q.police && !q.rival && !q.parked) this.people.out(q.x + Math.cos(q.yaw) * -1.6, q.s + Math.sin(q.yaw) * 1.6, q.yaw); this.people.scare(q.x, q.s); this.bits.burst('metal', q.x, .8, q.s, { n: 14, col: q.col, wide: 1.6, lift: 5, big: 1.25, vx: (q.vx || 0) * .5, vs: (q.vs || 0) * .5 }); this.bits.puff('fire', q.x, .8, q.s, { n: 8, k: 1.5 }); if (near > .1) p.emit('break', { kind: 'wreck', f: near }); if (h) this.wrecks = (this.wrecks || 0) + 1; }
     else if (cost > .1 && !q.rival) q.shock = Math.max(q.shock || 0, 3 + Math.random() * 4);
   }
+  /** A wreck goes up, and takes along what stands close. */
+  blast(c, big = 1) {
+    const p = this.g.player, near = clamp(1.15 - Math.hypot(c.x - p.lat, c.s - p.s) / 150); this.bits.boom(c.x, c.y || 0, c.s, c.col); this.people.scare(c.x, c.s, 20); if (near > 0) p.emit('break', { kind: 'boom', f: near });
+    for (const b of shock(c.x, c.s, [...this.streets.cars, ...this.cops, ...(this.rivals || [])].filter(q => q !== c), big)) { Object.assign(b.q, { vx: (b.q.vx || 0) + b.vx, vs: (b.q.vs || 0) + b.vs, hit: .8, turning: (Math.random() - .5) * 2 * b.k }); this.dentCar(b.q, b.into, b.on, .8); }
+    if (c.x !== p.lat) for (const b of shock(c.x, c.s, [{ x: p.lat, s: p.s, yaw: p.yaw }], big)) { const f = Math.sin(p.yaw) * b.vx + Math.cos(p.yaw) * b.vs; p.d.v = p.v = p.v + f * .6; p.d.vy += (Math.cos(p.yaw) * b.vx - Math.sin(p.yaw) * b.vs) * .5; this.g.trauma = Math.max(this.g.trauma || 0, b.k); this.harm([{ type: 'blast', into: b.into * .8, on: b.on }]); }
+    const list = []; for (const q of this.scene.close(c.x, c.s, 5)) { const dx = q.x - c.x, ds = q.s - c.s, d = Math.hypot(dx, ds) || 1, k = 11 * (1 - d / 7); this.scene.toss(q, dx / d * k, ds / d * k); list.push(q); if (this.room) this.snapped.push([q.no, Math.round(dx / d * k), Math.round(ds / d * k)]); } for (const q of list) this.litter(q, 0, 0);
+  }
+  /** Burning wrecks burn down to the end of their fuse. Those of friends go up here too, but only push what this game drives. */
+  fuses(dt) { for (const c of [...this.streets.cars, ...this.cops, ...(this.rivals || []), ...this.away]) { if (!c.hurt?.dead) { c.burst = false; continue; } if (c.burst) continue; c.fuse ??= fuse(typeof c.id === 'number' ? c.id : c.n ?? c.seed * 97); if ((c.fuse -= dt) <= 0) { c.burst = true; c.fuse = undefined; this.blast(c); } } }
   /** Traffic that was thrown into other traffic. */
   chain() { for (const { a, b, into, nx, ns } of this.streets.crashes.splice(0)) { const way = (c, x, s) => ({ side: clamp((x * Math.cos(c.yaw) - s * Math.sin(c.yaw)) * 1.3, -1, 1), along: clamp((x * Math.sin(c.yaw) + s * Math.cos(c.yaw)) * 1.3, -1, 1) }); this.dentCar(a, into, nx === undefined ? { side: 0, along: 1 } : way(a, -nx, -ns), 1); if (b) this.dentCar(b, into, way(b, nx, ns), 1); const f = Math.max(0, 1 - Math.hypot(a.x - this.g.player.lat, a.s - this.g.player.s) / 80) * clamp(into / 14); if (f > .08) this.g.player.emit('break', { kind: 'metal', f }); } }
   /** Small things that were driven into. */
@@ -206,7 +219,7 @@ export class Town {
   }
   /** Smoke, steam, fire and water, for as long as there is something to see. */
   fumes(dt) {
-    const p = this.g.player, B = this.bits, few = B.few || 1, from = (x, y, s, yaw, len, h, v, id) => { const kind = smoke(h); if (!kind) return; const f = len * .34, n = (kind === 'fire' ? 13 : kind === 'dark' ? 15 : 9) * few; if (Math.random() > dt * n) return; const o = { vx: Math.sin(yaw) * v * .45, vs: Math.cos(yaw) * v * .45, k: len > 7 ? 1.6 : 1 }; x += Math.sin(yaw) * f; s += Math.cos(yaw) * f; B.puff(kind === 'steam' ? 'steam' : 'dark', x, y + .95, s, o); if (kind === 'fire') B.puff('fire', x, y + .75, s, { ...o, n: 2 }); };
+    const p = this.g.player, B = this.bits, few = B.few || 1, from = (x, y, s, yaw, len, h, v) => fume(B, dt, x, y, s, yaw, len, h, v);
     from(p.lat, p.y || 0, p.s, p.yaw, p.len, p.hurt, p.v, 0); for (const c of [...this.streets.cars, ...(this.rivals || []), ...this.cops, ...this.away, ...this.near]) if (c.hurt && Math.abs(c.x - p.lat) < 130 && Math.abs(c.s - p.s) < 130) from(c.x, (c.y || 0) + (c.hop || 0), c.s, c.yaw, c.T.ln, c.hurt, c.hurt.dead ? 0 : c.v, 1);
     for (const j of this.scene.jets) { j.t += dt; const k = clamp((22 - j.t) / 4); if (Math.random() < dt * 60 * few) B.puff('water', j.x, .3, j.s, { vy: 9.5 * k, k: 1.2 }); if (Math.random() < dt * 9 * few) B.puff('mist', j.x, 1.5, j.s, { k: k }); } this.scene.jets = this.scene.jets.filter(j => j.t < 22);
     B.step(dt);
