@@ -57,6 +57,9 @@ export class Race {
     if (this.left !== null) { this.left = Math.max(0, this.left - dt); if (!this.left && [...this.racers.values()].some(r => r.at === null)) { this.over = true; news.push({ type: 'late' }); } }
     return news;
   }
+  /** What a friend in a room says about their own race. */
+  tell(id, { gate, n }) { const r = this.racers.get(id); if (!r || r.at !== null || !(gate >= 0 && gate < this.gates.length) || !(n > 0 && n <= this.goal)) return; if (this.kind === 'checkpoint') r.done.add(gate); else r.next = Math.max(r.next, n); }
+  end(id, at) { const r = this.racers.get(id); if (!r || r.at !== null || !this.gates.length || !(at > 0)) return 0; r.at = at; if (this.kind === 'checkpoint') this.gates.forEach((_, i) => r.done.add(i)); else r.next = this.goal; return this.rank().indexOf(r) + 1; }
   /** First to last: finished ones by time, then by gates taken, then by how near the next gate is. */
   rank() {
     const far = r => Math.min(...this.open(r.id).map(g => Math.hypot(r.x - this.gates[g].x, r.s - this.gates[g].s)), 1e6);
