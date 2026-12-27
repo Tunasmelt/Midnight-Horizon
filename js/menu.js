@@ -13,10 +13,17 @@ const REST = 0.32;
 
 /** Building a scene takes a moment, so it waits until the player has stopped on a choice. */
 export class Rest {
-  constructor() { this.shown = null; this.id = null; this.t = 0; }
+  constructor() {
+    this.shown = null;
+    this.id = null;
+    this.t = 0;
+  }
   /** Call every frame with the present choice. Gives its id once, when its scene should be shown. */
   look(id, dt) {
-    if (id !== this.id) { this.id = id; this.t = 0; }
+    if (id !== this.id) {
+      this.id = id;
+      this.t = 0;
+    }
     if (id === this.shown) return null;
     this.t += dt;
     if (this.t < REST) return null;

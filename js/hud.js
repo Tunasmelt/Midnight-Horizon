@@ -1,9 +1,12 @@
 // What the HUD says, worked out from the drive. js/ui.js draws it.
-const UNITS = { kmh: { name: 'km/h', speed: 3.6, far: 1000, farName: 'km', near: 1, nearName: 'm' }, mph: { name: 'mph', speed: 2.23694, far: 1609.34, farName: 'mi', near: 0.9144, nearName: 'yd' } };
+const UNITS = {
+  kmh: { name: 'km/h', speed: 3.6, far: 1000, from: 1000, farName: 'km', near: 1, nearName: 'm' },
+  mph: { name: 'mph', speed: 2.23694, far: 1609.34, from: 1000, farName: 'mi', near: 0.9144, nearName: 'yd' },
+};
 
 export function distanceText(metres, unit) {
   const u = UNITS[unit] || UNITS.kmh;
-  if (metres < u.far * 0.3) return `${Math.max(0, Math.round(metres / u.near / 10) * 10)} ${u.nearName}`;
+  if (metres < u.from) return `${Math.max(0, Math.round(metres / u.near / 10) * 10)} ${u.nearName}`;
   return `${(metres / u.far).toFixed(1)} ${u.farName}`;
 }
 

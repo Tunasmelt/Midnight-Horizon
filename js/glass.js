@@ -30,7 +30,9 @@ const has = (o, k) => (Object.hasOwn(o, k) ? o[k] : {});
 
 /** The marks a place and its weather lead to, if nothing clears them. */
 export function glassFor(place, weather) {
-  const to = none(), a = has(PLACE, place), b = has(WEATHER, weather);
+  const to = none(),
+    a = has(PLACE, place),
+    b = has(WEATHER, weather);
   for (const k of MARKS) to[k] = Math.max(a[k] || 0, b[k] || 0);
   if (Object.hasOwn(WET, weather)) for (const k of WASHED) to[k] *= WET[weather];
   return to;
@@ -39,16 +41,34 @@ export function glassFor(place, weather) {
 const toward = (now, to, seconds, dt) => to + (now - to) * Math.exp(-dt / seconds);
 
 export class Glass {
-  constructor() { this.to = none(); this.all = none(); this.swept = none(); }
-  go(place, weather) { this.to = glassFor(place, weather); }
+  constructor() {
+    this.to = none();
+    this.all = none();
+    this.swept = none();
+  }
+  go(place, weather) {
+    this.to = glassFor(place, weather);
+  }
   /** Straight to how it looks after a while on this road, with an old wiper arc in it. */
-  snap() { for (const k of MARKS) { this.all[k] = this.to[k]; this.swept[k] = this.to[k] * (k === 'mist' || k === 'frost' ? 1 : 0.4); } }
+  snap() {
+    for (const k of MARKS) {
+      this.all[k] = this.to[k];
+      this.swept[k] = this.to[k] * (k === 'mist' || k === 'frost' ? 1 : 0.4);
+    }
+  }
   step(dt, { rain = 0, wipers = false, defog = false }) {
     for (const k of MARKS) {
       const inside = k === 'mist' || k === 'frost';
-      let to = this.to[k], time = 14;
-      if (rain > 0.02 && WASHED.includes(k)) { to = 0; time = 9 / rain; }
-      if (defog && inside) { to = 0; time = 5; }
+      let to = this.to[k],
+        time = 14;
+      if (rain > 0.02 && WASHED.includes(k)) {
+        to = 0;
+        time = 9 / rain;
+      }
+      if (defog && inside) {
+        to = 0;
+        time = 5;
+      }
       this.all[k] = toward(this.all[k], to, time, dt);
       // Mist and frost sit on the inside or freeze back at once, so the wipers only help a little.
       if (wipers) this.swept[k] = toward(this.swept[k], this.all[k] * (inside ? 0.6 : 0.06), 0.9, dt);
@@ -61,5 +81,7 @@ export class Glass {
     }
   }
   /** The share of the view that still comes through the middle of the glass. */
-  middle() { return 1 - MARKS.reduce((n, k) => n + HIDES[k] * this.swept[k], 0); }
+  middle() {
+    return 1 - MARKS.reduce((n, k) => n + HIDES[k] * this.swept[k], 0);
+  }
 }

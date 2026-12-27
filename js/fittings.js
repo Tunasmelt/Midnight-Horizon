@@ -32,19 +32,30 @@ export const MIRRORS = {
 };
 /** Left and right mirror. An unknown car gets a plain pair at its doors. */
 export function mirrorsOf(id, M) {
-  const m = Object.hasOwn(MIRRORS, id) ? MIRRORS[id] : { kind: 'flag', skin: 'black', size: [0.17, 0.105], at: [M.dim[0] / 2 - 0.06, M.windshield.lo[1] + 0.03, M.steer[2] - 0.08], cut: null };
+  const m = Object.hasOwn(MIRRORS, id)
+    ? MIRRORS[id]
+    : { kind: 'flag', skin: 'black', size: [0.17, 0.105], at: [M.dim[0] / 2 - 0.06, M.windshield.lo[1] + 0.03, M.steer[2] - 0.08], cut: null };
   return [-1, 1].map(side => ({ side, kind: m.kind, skin: m.skin, w: m.size[0], h: m.size[1], cut: m.cut, at: [m.at[0] * side, m.at[1], m.at[2]] }));
 }
 
-const FROM = 0.05, GAP = 0.012;
+const FROM = 0.05,
+  GAP = 0.012;
 /** The longest blade that stays on the glass from this foot, over the whole sweep. */
 function longest(g, x, y, to) {
   let reach = g.w * 0.62;
   for (let i = 0; i <= 40; i++) {
-    const a = FROM + (to - FROM) * i / 40, c = Math.cos(a), s = Math.sin(a), on = r => Math.abs(x + c * r) <= g.w / 2 - GAP && y + s * r <= g.top(x + c * r) - GAP;
+    const a = FROM + ((to - FROM) * i) / 40,
+      c = Math.cos(a),
+      s = Math.sin(a),
+      on = r => Math.abs(x + c * r) <= g.w / 2 - GAP && y + s * r <= g.top(x + c * r) - GAP;
     if (on(reach)) continue;
-    let lo = 0, hi = reach;
-    for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; if (on(m)) lo = m; else hi = m; }
+    let lo = 0,
+      hi = reach;
+    for (let k = 0; k < 12; k++) {
+      const m = (lo + hi) / 2;
+      if (on(m)) lo = m;
+      else hi = m;
+    }
     reach = lo;
   }
   return reach;
@@ -54,32 +65,52 @@ function longest(g, x, y, to) {
  * All blades turn together from `from` to `to`. Low glass gets a third blade and a wider sweep.
  */
 export function wipersOf(g) {
-  const n = g.w / g.h > 3.2 ? 3 : 2, y = 0.004;
+  const n = g.w / g.h > 3.2 ? 3 : 2,
+    y = 0.004;
   let best = null;
-  for (let to = 1.45; to <= (n === 3 ? 2.5 : 1.95); to += 0.1) for (let first = -0.46; first <= -0.2; first += 0.03) for (let step = 0.2; step <= 0.56; step += 0.04) {
-    const feet = [...Array(n)].map((_, i) => (first + step * i) * g.w);
-    if (feet.at(-1) > g.w * 0.3) continue;
-    const blades = feet.map(x => ({ at: [x, y], reach: longest(g, x, y, to) }));
-    if (blades.some(b => b.reach < g.h * 0.72)) continue;
-    const W = { from: FROM, to, blades }, long = Math.max(...blades.map(b => b.reach));
-    const score = cleared(W, g, -g.w * 0.44, -g.w * 0.02, 10) * 1.2 + cleared(W, g, -g.w / 2, g.w / 2, 12) + Math.min(long / g.h, 1) * 1.5 - Math.abs(to - 1.65) * 0.1;
-    if (!best || score > best.score) best = { ...W, score };
-  }
+  for (let to = 1.45; to <= (n === 3 ? 2.5 : 1.95); to += 0.1)
+    for (let first = -0.46; first <= -0.2; first += 0.03)
+      for (let step = 0.2; step <= 0.56; step += 0.04) {
+        const feet = [...Array(n)].map((_, i) => (first + step * i) * g.w);
+        if (feet.at(-1) > g.w * 0.3) continue;
+        const blades = feet.map(x => ({ at: [x, y], reach: longest(g, x, y, to) }));
+        if (blades.some(b => b.reach < g.h * 0.72)) continue;
+        const W = { from: FROM, to, blades },
+          long = Math.max(...blades.map(b => b.reach));
+        const score =
+          cleared(W, g, -g.w * 0.44, -g.w * 0.02, 10) * 1.2 + cleared(W, g, -g.w / 2, g.w / 2, 12) + Math.min(long / g.h, 1) * 1.5 - Math.abs(to - 1.65) * 0.1;
+        if (!best || score > best.score) best = { ...W, score };
+      }
   if (!best) best = { from: FROM, to: 1.6, blades: [-0.36, 0.04].map(k => ({ at: [k * g.w, y], reach: longest(g, k * g.w, y, 1.6) })) };
   return { from: best.from, to: best.to, blades: best.blades };
 }
 /** Share of the glass between two places that a blade passes. */
 export function cleared(W, g, x0, x1, n = 40) {
-  let all = 0, wiped = 0;
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-    const u = x0 + (x1 - x0) * (i + 0.5) / n, v = g.h * (j + 0.5) / n;
-    if (Math.abs(u) > g.w / 2 || v > g.top(u)) continue;
-    all++;
-    if (W.blades.some(b => { const x = u - b.at[0], y = v - b.at[1], r = Math.hypot(x, y), a = Math.atan2(y, x); return r <= b.reach && r >= b.reach * 0.1 && a >= W.from && a <= W.to; })) wiped++;
-  }
+  let all = 0,
+    wiped = 0;
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < n; j++) {
+      const u = x0 + ((x1 - x0) * (i + 0.5)) / n,
+        v = (g.h * (j + 0.5)) / n;
+      if (Math.abs(u) > g.w / 2 || v > g.top(u)) continue;
+      all++;
+      if (
+        W.blades.some(b => {
+          const x = u - b.at[0],
+            y = v - b.at[1],
+            r = Math.hypot(x, y),
+            a = Math.atan2(y, x);
+          return r <= b.reach && r >= b.reach * 0.1 && a >= W.from && a <= W.to;
+        })
+      )
+        wiped++;
+    }
   return all ? wiped / all : 0;
 }
 
 /** The black edge baked onto every windscreen: how dark, d metres in from the outline. The shader has the same line. */
 export const EDGE = [0.018, 0.05];
-export const edgeOf = d => { const k = clamp((EDGE[1] - d) / (EDGE[1] - EDGE[0])); return k * k * (3 - 2 * k); };
+export const edgeOf = d => {
+  const k = clamp((EDGE[1] - d) / (EDGE[1] - EDGE[0]));
+  return k * k * (3 - 2 * k);
+};

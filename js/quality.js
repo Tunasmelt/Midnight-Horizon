@@ -8,14 +8,98 @@
  * blur = samples along the smear at speed (0 is none), air = steps through lit fog (0 is none), shade = soft dark in corners and under things.
  */
 export const GRAPHICS = {
-  performance: { name: 'Performance', note: 'For laptops without a graphics card', cost: 0.32,
-    draw: { pixels: 0.65, sharp: 1, out: 1.5, smooth: 0, shadow: 1024, view: 6, mirrored: 0, mirror: 0.34, rain: 0.4, plants: 0.55, detail: 0.5, shades: 0.34, gauges: 30, blur: 0, air: 0, shade: 0 } },
-  balanced: { name: 'Balanced', note: 'Reflections and shadows, a little softer', cost: 0.58,
-    draw: { pixels: 0.72, sharp: 1.25, out: 1.75, smooth: 2, shadow: 1024, view: 8, mirrored: 0.35, mirror: 0.5, rain: 0.7, plants: 0.8, detail: 0.7, shades: 0.5, gauges: 60, blur: 5, air: 0, shade: 0 } },
-  quality: { name: 'Quality', note: 'The look the game was made for', cost: 1,
-    draw: { pixels: 1, sharp: 1.5, out: 2, smooth: 4, shadow: 2048, view: 10, mirrored: 0.5, mirror: 0.5, rain: 1, plants: 1, detail: 1, shades: 1, gauges: 60, blur: 9, air: 14, shade: 1 } },
-  ultra: { name: 'Ultra', note: 'Sharper everything, for a strong graphics card', cost: 1.8,
-    draw: { pixels: 1, sharp: 2, out: 2, smooth: 4, shadow: 4096, view: 12, mirrored: 0.75, mirror: 1, rain: 1, plants: 1, detail: 2, shades: 1, gauges: 60, blur: 13, air: 22, shade: 1 } },
+  performance: {
+    name: 'Performance',
+    note: 'For laptops without a graphics card',
+    cost: 0.32,
+    draw: {
+      pixels: 0.65,
+      sharp: 1,
+      out: 1.5,
+      smooth: 0,
+      shadow: 1024,
+      view: 6,
+      mirrored: 0,
+      mirror: 0.34,
+      rain: 0.4,
+      plants: 0.55,
+      detail: 0.5,
+      shades: 0.34,
+      gauges: 30,
+      blur: 0,
+      air: 0,
+      shade: 0,
+    },
+  },
+  balanced: {
+    name: 'Balanced',
+    note: 'Reflections and shadows, a little softer',
+    cost: 0.58,
+    draw: {
+      pixels: 0.72,
+      sharp: 1.25,
+      out: 1.75,
+      smooth: 2,
+      shadow: 1024,
+      view: 8,
+      mirrored: 0.35,
+      mirror: 0.5,
+      rain: 0.7,
+      plants: 0.8,
+      detail: 0.7,
+      shades: 0.5,
+      gauges: 60,
+      blur: 5,
+      air: 0,
+      shade: 0,
+    },
+  },
+  quality: {
+    name: 'Quality',
+    note: 'The look the game was made for',
+    cost: 1,
+    draw: {
+      pixels: 1,
+      sharp: 1.5,
+      out: 2,
+      smooth: 4,
+      shadow: 2048,
+      view: 10,
+      mirrored: 0.5,
+      mirror: 0.5,
+      rain: 1,
+      plants: 1,
+      detail: 1,
+      shades: 1,
+      gauges: 60,
+      blur: 9,
+      air: 14,
+      shade: 1,
+    },
+  },
+  ultra: {
+    name: 'Ultra',
+    note: 'Sharper everything, for a strong graphics card',
+    cost: 1.8,
+    draw: {
+      pixels: 1,
+      sharp: 2,
+      out: 2,
+      smooth: 4,
+      shadow: 4096,
+      view: 12,
+      mirrored: 0.75,
+      mirror: 1,
+      rain: 1,
+      plants: 1,
+      detail: 2,
+      shades: 1,
+      gauges: 60,
+      blur: 13,
+      air: 22,
+      shade: 1,
+    },
+  },
 };
 const OLD = { low: 'performance', medium: 'balanced', high: 'quality' };
 
@@ -32,7 +116,13 @@ const LADDER = [
   { ...level('performance'), id: 'lowest', name: 'Lowest', cost: 0.2, draw: { ...GRAPHICS.performance.draw, pixels: 0.5, view: 5, plants: 0.4 } },
   level('performance'),
   level('balanced'),
-  { ...level('quality'), id: 'quality-light', name: 'Quality, lighter', cost: 0.78, draw: { ...GRAPHICS.quality.draw, pixels: 0.77, sharp: 1.25, out: 2, smooth: 2, air: 10, shade: 0 } },
+  {
+    ...level('quality'),
+    id: 'quality-light',
+    name: 'Quality, lighter',
+    cost: 0.78,
+    draw: { ...GRAPHICS.quality.draw, pixels: 0.77, sharp: 1.25, out: 2, smooth: 2, air: 10, shade: 0 },
+  },
   level('quality'),
 ];
 
@@ -64,11 +154,25 @@ export class Governor {
     this.tried = 0;
     this.fresh();
   }
-  want(target) { this.target = target || 60; this.limit(); }
+  want(target) {
+    this.target = target || 60;
+    this.limit();
+  }
   /** The screen's own refresh time in ms. No machine can beat it, so a 50 Hz screen is not a slow machine. */
-  screen(refresh) { this.refresh = Math.min(22, Math.max(4, refresh)); this.limit(); }
-  limit() { this.late = Math.max(1000 / this.target, this.refresh || 0) * SLOW; this.fresh(); }
-  fresh() { this.times = []; this.spent = 0; this.calm = 0; this.stuck = 0; }
+  screen(refresh) {
+    this.refresh = Math.min(22, Math.max(4, refresh));
+    this.limit();
+  }
+  limit() {
+    this.late = Math.max(1000 / this.target, this.refresh || 0) * SLOW;
+    this.fresh();
+  }
+  fresh() {
+    this.times = [];
+    this.spent = 0;
+    this.calm = 0;
+    this.stuck = 0;
+  }
 
   /** One frame's time in milliseconds. */
   frame(ms) {
@@ -82,7 +186,9 @@ export class Governor {
     this.spent += ms / 1000;
     if (this.spent < NOTICE || this.times.length < 8) return;
     // The average without the odd ones out: a held rate mixes shorter and longer waits, and one hitch is not a slow machine.
-    const cut = Math.ceil(this.times.length / 10), kept = this.times.sort((a, b) => a - b).slice(cut, -cut), spent = this.spent;
+    const cut = Math.ceil(this.times.length / 10),
+      kept = this.times.sort((a, b) => a - b).slice(cut, -cut),
+      spent = this.spent;
     const usual = kept.reduce((a, b) => a + b, 0) / kept.length;
     this.ms = usual;
     this.times = [];
@@ -95,7 +201,7 @@ export class Governor {
     // A step up that didn't work out makes the next try wait much longer.
     if (this.tried > 0) this.patience = Math.min(600, this.patience * 3);
     if (i > 0) {
-      const fits = this.level.cost * this.late / ms;
+      const fits = (this.level.cost * this.late) / ms;
       let to = i - 1;
       while (to > 0 && LADDER[to].cost > fits) to--;
       this.level = LADDER[to];
@@ -116,11 +222,17 @@ export class Governor {
 
 /** Decides which screen refreshes get a new frame, so a held frame rate is even. 0 means every refresh. */
 export class Pacer {
-  constructor(rate = 0) { this.rate = rate; this.next = null; }
+  constructor(rate = 0) {
+    this.rate = rate;
+    this.next = null;
+  }
   due(now) {
     if (!this.rate) return true;
     const wait = 1000 / this.rate;
-    if (this.next === null || now - this.next > wait * 3) { this.next = now + wait; return true; }
+    if (this.next === null || now - this.next > wait * 3) {
+      this.next = now + wait;
+      return true;
+    }
     if (now < this.next - 2) return false;
     this.next += wait;
     return true;

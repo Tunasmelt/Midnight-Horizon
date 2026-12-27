@@ -68,7 +68,11 @@ export function loadKeys(saved) {
 /** The keys from before there was a map used M for the radio. Whoever never changed that gets M for the map; a key chosen by hand stays. */
 export function mapKey(saved) {
   if (!saved || typeof saved !== 'object' || Array.isArray(saved) || saved.map !== undefined || saved.radio !== 'KeyM') return saved;
-  const used = new Set(Object.entries(saved).filter(([k]) => k !== 'radio').map(([, code]) => code));
+  const used = new Set(
+    Object.entries(saved)
+      .filter(([k]) => k !== 'radio')
+      .map(([, code]) => code),
+  );
   return { ...saved, map: 'KeyM', radio: ['KeyJ', 'KeyG', 'KeyI', 'KeyU', 'Digit0'].find(k => !used.has(k)) };
 }
 
@@ -79,14 +83,77 @@ export function shapeStick(x, dead, curve) {
   return Math.sign(x) * ((size - dead) / (1 - dead)) ** curve;
 }
 
-const NAMES = { Space: 'Space', Tab: 'Tab', Escape: 'Esc', Comma: ',', Period: '.', BracketLeft: '[', BracketRight: ']', Backquote: '`', Slash: '/', Semicolon: ';', Quote: "'", Minus: '-', Equal: '=', Backslash: '\\', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', ShiftLeft: 'Left Shift', ShiftRight: 'Right Shift', Enter: 'Enter', Backspace: 'Backspace' };
+const NAMES = {
+  Space: 'Space',
+  Tab: 'Tab',
+  Escape: 'Esc',
+  Comma: ',',
+  Period: '.',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Backquote: '`',
+  Slash: '/',
+  Semicolon: ';',
+  Quote: "'",
+  Minus: '-',
+  Equal: '=',
+  Backslash: '\\',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  ArrowLeft: '←',
+  ArrowRight: '→',
+  ShiftLeft: 'Left Shift',
+  ShiftRight: 'Right Shift',
+  Enter: 'Enter',
+  Backspace: 'Backspace',
+};
 export const keyName = code => NAMES[code] || code.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ');
 
 /** Ready-made sets of keys. Modern is what a new player gets. */
 export const LAYOUTS = {
   modern: { name: 'Modern', note: 'Everything within reach of W A S D', keys: defaultKeys() },
-  classic: { name: 'Classic', note: 'The keys from the first version', keys: { ...defaultKeys(), view: 'KeyC', lookBack: 'KeyX', blinkLeft: 'Comma', blinkRight: 'Period', nextStation: 'KeyR', prevStation: 'KeyT', louder: 'BracketRight', quieter: 'BracketLeft', recover: 'KeyG', autodrive: 'KeyY', preset: 'KeyU' } },
-  left: { name: 'Right hand on the arrows', note: 'Drive with the arrow keys, everything else around them', keys: { ...defaultKeys(), go: 'ArrowUp', brake: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', hand: 'ShiftRight', horn: 'Enter', recover: 'Backspace', view: 'Slash', lookLeft: 'Semicolon', lookRight: 'Quote', lookBack: 'KeyL', lights: 'KeyJ', blinkLeft: 'BracketLeft', blinkRight: 'BracketRight', autodrive: 'KeyU', preset: 'KeyI', radio: 'KeyG' } },
+  classic: {
+    name: 'Classic',
+    note: 'The keys from the first version',
+    keys: {
+      ...defaultKeys(),
+      view: 'KeyC',
+      lookBack: 'KeyX',
+      blinkLeft: 'Comma',
+      blinkRight: 'Period',
+      nextStation: 'KeyR',
+      prevStation: 'KeyT',
+      louder: 'BracketRight',
+      quieter: 'BracketLeft',
+      recover: 'KeyG',
+      autodrive: 'KeyY',
+      preset: 'KeyU',
+    },
+  },
+  left: {
+    name: 'Right hand on the arrows',
+    note: 'Drive with the arrow keys, everything else around them',
+    keys: {
+      ...defaultKeys(),
+      go: 'ArrowUp',
+      brake: 'ArrowDown',
+      left: 'ArrowLeft',
+      right: 'ArrowRight',
+      hand: 'ShiftRight',
+      horn: 'Enter',
+      recover: 'Backspace',
+      view: 'Slash',
+      lookLeft: 'Semicolon',
+      lookRight: 'Quote',
+      lookBack: 'KeyL',
+      lights: 'KeyJ',
+      blinkLeft: 'BracketLeft',
+      blinkRight: 'BracketRight',
+      autodrive: 'KeyU',
+      preset: 'KeyI',
+      radio: 'KeyG',
+    },
+  },
 };
 /** The layout these keys match, or null when the player has made their own. */
 export const layoutOf = keys => Object.keys(LAYOUTS).find(id => Object.keys(ACTIONS).every(a => LAYOUTS[id].keys[a] === keys[a])) || null;

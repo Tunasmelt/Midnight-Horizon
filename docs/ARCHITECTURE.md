@@ -11,7 +11,7 @@ Stack: see SPEC.md Tech stack.
 | ID | Component | Allowed imports |
 | --- | --- | --- |
 | COMP-01 | Core: maths, road shape, shared shader code (`js/core.js`) | three |
-| COMP-02 | World: places, route, terrain, scenery (`js/world.js`, `landmarks.js`, `scenery.js`) | COMP-01, three, GLTFLoader |
+| COMP-02 | World: places, route, terrain, scenery (`js/world.js`, `landmarks.js`, `scenery.js`, `names.js`) | COMP-01, three, GLTFLoader |
 | COMP-03 | Sky: skies, weather, sun, rain and snow (`js/sky.js`, `js/skyline.js`) | COMP-47, COMP-01, three |
 | COMP-04 | Car: player car, physics, collisions, interior, glass (`js/car.js`) | COMP-01, COMP-11, COMP-17, COMP-18, COMP-44, COMP-45, COMP-46, three |
 | COMP-05 | Traffic: traffic cars and their lamps (`js/traffic.js`) | COMP-48, COMP-01, COMP-13, COMP-14, three |
@@ -29,7 +29,7 @@ Stack: see SPEC.md Tech stack.
 | COMP-18 | Wheels: steering angles, blur, when a tyre leaves a mark (`js/wheels.js`, pure numbers), and the tyre marks (`js/marks.js`) | COMP-01, three |
 | COMP-19 | Touch: where the touch buttons go and what the fingers press (`js/touch.js`). Pure numbers | none |
 | COMP-20 | City rules: map, free driving, traffic, pedestrians, events, rivals (`js/city/map.js`, `bump.js`, `roam.js`, `streets.js`, `people.js`, `race.js`, `rival.js`). Pure numbers | COMP-48, COMP-11 |
-| COMP-21 | City picture: ground, buildings, crowd, birds, gates, map (`js/city/scene.js`, `crowd.js`, `birds.js`, `living.js`, `town.js`) | COMP-47, COMP-48, COMP-01, COMP-02, COMP-05, COMP-20, three |
+| COMP-21 | City picture: ground, buildings, crowd, birds, gates, map (`js/city/scene.js`, `crowd.js`, `birds.js`, `living.js`, `town.js`, `gate.js`) | COMP-47, COMP-48, COMP-01, COMP-02, COMP-05, COMP-20, three |
 | COMP-24 | Breaking things: how cars fold and end, what flies off, police, the full map (`js/city/wreck.js`, `police.js`, `atlas.js`, `bits.js`, `js/crush.js`) | COMP-01, COMP-20, three |
 | COMP-25 | The camera's work: smear, dark in corners, what a graphics mode allows, cake (`js/optics.js`) | — |
 | COMP-26 | Cops and Robbers: the gold and the two sides (`js/city/heist.js`). Pure numbers | COMP-20, COMP-24 |
@@ -53,7 +53,9 @@ Stack: see SPEC.md Tech stack.
 | COMP-45 | Fittings: side mirrors, wipers, the edge of the windscreen (`js/fittings.js`, pure numbers; drawn by `js/cockpit.js`) | none |
 | COMP-46 | Presets: help, slides and setup changes of each named way of driving (`js/presets.js`, pure numbers) | COMP-11 |
 | COMP-47 | What needs drawing: who is in the picture, when light is worked out again, work in portions (`js/city/view.js`, pure numbers) | none |
-| COMP-48 | City life: temper, what people do with props, poses, birds (`js/city/temper.js`, `life.js`, `poses.js`, `flock.js`, pure numbers; drawn by `js/city/crowd.js` and `bits.js`) | COMP-20 |
+| COMP-48 | City life: temper, what people do with props, poses, birds (`js/city/temper.js`, `life.js`, `poses.js`, `flock.js`, `wear.js`, pure numbers; drawn by `js/city/crowd.js` and `bits.js`) | COMP-20 |
+| COMP-49 | Sunset Run: its stages, clock and end (`js/run.js`, pure numbers) | none |
+| COMP-50 | Self-driver: which lane, how fast, which indicator (`js/pilot.js`, pure numbers) | none |
 | COMP-37 | Settings: usual values, which page each belongs to, cleaning what was saved (`js/settings.js`, pure numbers) | COMP-11, COMP-12, COMP-14, COMP-19, COMP-20, COMP-28, COMP-34, COMP-36 |
 | COMP-22 | Room server: who is in which room, passes messages on (`server/rooms.js`, `api/ws.js`) | ws |
 | COMP-23 | Rooms in the game: finding friends, links between players, friends in motion, shared traffic and dents (`js/net/`) | COMP-20 |
