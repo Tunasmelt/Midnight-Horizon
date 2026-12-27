@@ -4,7 +4,7 @@ import { BLOCK } from '../city/map.js';
 import * as THREE from 'three';
 import { Room, cleanCode } from './room.js';
 import { peer } from './peer.js';
-import { PAINTS, CARS } from '../car.js';
+import { PAINTS, GARAGE } from '../car.js';
 import { EVENTS, COURSES, LIVE } from '../city/race.js';
 const $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const WHY = { none: 'No room has that code. Check the letters, or ask your friend if the room is still open.', full: 'That room is full. Six can drive together.', short: 'A room code has four letters.', slow: 'Too many tries from here. Wait ten minutes and try again.', busy: 'Too many rooms are open right now. Try again in a few minutes.', lost: 'Could not reach the room server.' };
@@ -24,7 +24,7 @@ export class Party {
   get name() { return typeof this.g.set.name === 'string' ? this.g.set.name : ''; }
   get on() { return !!this.room; }
   courses() { const list = COURSES[$('rmEvent').value] || []; $('rmCourse').replaceChildren(...list.map((c, i) => { const o = el('option', 0, c.name); o.value = i; return o; })); $('rmCourseBox').hidden = !list.length; $('rmLine').textContent = EVENTS[$('rmEvent').value].room; }
-  look() { const S = this.g.set; return { car: S.car, col: PAINTS[S.paint]?.[1] || CARS[S.car].paint }; }
+  look() { const S = this.g.set; return { car: S.car, col: PAINTS[S.paint]?.[1] || GARAGE[S.car].paint }; }
 
   enter(how) {
     if (this.room) return; this.g.set.name = $('rmName').value.trim().slice(0, 14); this.g.save(); this.note = 'Looking for the room'; const { car, col } = this.look();
@@ -77,7 +77,7 @@ export class Party {
   text() {
     const r = this.room, inn = !!r?.id, S = this.shown = r?.state; $('rmFind').hidden = !!r; $('rmIn').hidden = !inn; $('rmLeave').textContent = inn ? 'Leave the room' : r ? 'Stop looking' : 'Back';
     $('rmNote').textContent = S === 'back' ? 'The connection dropped. Coming back.' : this.note; $('rmLead').textContent = inn ? 'Read this code to your friends, or send them the link.' : 'Up to six of you in Downtown, each on your own device. No sign-up.'; if (!inn) return;
-    $('rmCodeNow').textContent = r.code; $('rmPeople').replaceChildren(...r.people.map((p, i) => { const li = el('li'), dot = el('i'), mine = p.id === r.id; dot.style.background = `rgb(${p.col.map(v => Math.round(255 * Math.min(1, Math.max(0, +v || 0)) ** (1 / 2.2))).join()})`; li.append(dot, el('b', 0, p.name + (mine ? ' (you)' : '')), el('span', 0, CARS[p.car]?.name || ''), el('em', 0, i === 0 ? 'Host' : '')); return li; }));
+    $('rmCodeNow').textContent = r.code; $('rmPeople').replaceChildren(...r.people.map((p, i) => { const li = el('li'), dot = el('i'), mine = p.id === r.id; dot.style.background = `rgb(${p.col.map(v => Math.round(255 * Math.min(1, Math.max(0, +v || 0)) ** (1 / 2.2))).join()})`; li.append(dot, el('b', 0, p.name + (mine ? ' (you)' : '')), el('span', 0, GARAGE[p.car]?.name || ''), el('em', 0, i === 0 ? 'Host' : '')); return li; }));
     $('rmPick').hidden = !r.host; $('rmStart').textContent = r.people.length > 1 ? 'Start' : 'Start alone'; if (!r.host && !this.note) $('rmNote').textContent = S === 'back' ? $('rmNote').textContent : `${r.people[0]?.name || 'The host'} picks the event and starts it.`;
   }
   async share() {

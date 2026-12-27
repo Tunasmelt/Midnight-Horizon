@@ -29,9 +29,9 @@ describe('world', () => {
 
 describe('content', () => {
   const file = p => fs.existsSync(new URL(`../../${p}`, import.meta.url));
-  it('has seventeen player cars and twenty-three traffic types, all with models', () => {
+  it('has seventeen player cars and twenty-eight traffic types, all with models', () => {
     expect(Object.keys(CARS)).toHaveLength(17);
-    expect(TYPES).toHaveLength(23);
+    expect(TYPES).toHaveLength(28);
     for (const id of [...Object.keys(CARS), ...TYPES.map(t => t.id)]) expect(file(`assets/${id}.glb`), id).toBe(true);
   });
   it('keeps the first five stations, each with a recorded track', () => { const all = JSON.parse(fs.readFileSync(new URL('../../assets/radio/tracks.json', import.meta.url), 'utf8')).stations; for (const id of ['lowlight', 'chrome', 'salt', 'meridian', 'blue']) expect(all.find(s => s.id === id)?.tracks.length, id).toBeGreaterThan(0); });

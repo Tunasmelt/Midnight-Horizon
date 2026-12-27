@@ -72,6 +72,7 @@ kbd{font:700 14px/1.6 var(--font);min-width:30px;padding:0 8px;text-align:center
 #speed .red{stroke:#ff5a36;stroke-dasharray:14 200;stroke-dashoffset:-86;stroke-width:3}
 #rev{stroke:var(--line);stroke-dasharray:0 200}
 #speed.hot #rev{stroke:#ff7a50}
+#speed .rail.thin{stroke-width:9}#nos{stroke:#59b8ff;stroke-width:5!important}#speed.dry #nos{stroke:#7d8794}#speed.blast #nos{stroke:#d6f0ff}
 #speed>*:not(svg){position:absolute;left:0;right:0;text-align:center}
 #speed #spd{top:26%;font-size:calc(62px*var(--k));line-height:1}
 #speed #spdU{top:69%;font-size:calc(17px*var(--k))}
@@ -175,7 +176,7 @@ button[role=tab][aria-selected=true]{background:none;border:0;color:var(--amber)
 .fingers[data-ui=game] #touch{display:block}
 #touch button{position:absolute;display:grid;place-items:center;min-height:0;padding:0;border:1px solid rgba(244,239,226,.28);border-radius:14px;background:rgba(8,12,24,.5);color:var(--line);pointer-events:auto}
 #touch button svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#touch :is([data-touch-key=left],[data-touch-key=right],[data-touch-key=gas],[data-touch-key=brake]){border-radius:22px;background:rgba(8,12,24,.42);border-width:2px}
+#touch :is([data-touch-key=left],[data-touch-key=right],[data-touch-key=gas],[data-touch-key=brake],[data-touch-key=nos]){border-radius:22px;background:rgba(8,12,24,.42);border-width:2px}
 #touch button[data-on]{background:var(--amber);border-color:var(--amber);color:var(--ink)}
 #touch,#touch *,.fingers #view{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #tPad{position:absolute;pointer-events:auto}
@@ -269,6 +270,18 @@ body[data-ui=garage] #garage{bottom:78px;padding-bottom:12px}
 /* ---- settings: resets, and the menu stepping aside while light is being changed ---- */
 .reset{justify-self:start;margin-top:6px}[role=tabpanel] h3{margin-top:8px}[role=tabpanel]>h3:first-child{margin-top:0}
 #lightGrid label,#lightGrid output,#mixes button{transition:opacity .15s}
-#settings.peek{background:none}#settings.peek>:not(#tab-picture),#settings.peek #tab-picture>:not(#lightGrid),#settings.peek #lightGrid label:not(.now){opacity:0}
+#settings.peek{background:none}#settings.peek :is(header,#tabs,h3,p,summary,select,label:not(.now),button,output,input,.chips,.ends,nav){opacity:0}#settings.peek .now :is(output,input,.ends){opacity:1}#settings.peek.mix #mixes button{opacity:1}
 #settings.peek #lightGrid .now{background:rgba(8,12,24,.72);box-shadow:0 0 0 12px rgba(8,12,24,.72);border-radius:2px}
 #settings.peek.mix #tab-picture>#mixes{opacity:1}
+
+#touch [data-touch-key=nos]{font-weight:800;font-size:16px;letter-spacing:.02em;background:linear-gradient(to top,rgba(60,150,235,.6) calc(var(--left,1)*100%),rgba(8,12,24,.45) calc(var(--left,1)*100%))}
+
+/* settings: stars, the player's own set, and what is folded away */
+[data-pin]{position:relative}#settings .pin{position:absolute;right:-4px;top:-9px;z-index:1;display:grid;place-items:center;width:36px;height:36px;min-height:0;padding:0;border:0;background:none;box-shadow:none;color:rgba(244,239,226,.4)}
+#settings .pin svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}#settings .pin:hover,#settings .pin:focus-visible{color:#fff}#settings .pin[aria-pressed=true]{color:var(--amber)}#settings .pin[aria-pressed=true] svg{fill:currentColor}
+.grid label[data-pin]{padding-right:32px}.grid label[data-pin]:not(.ck)>.pin{grid-column:auto}[data-pin]:not(label){padding-right:36px}.grid label[data-pin]:has(output)>.pin{grid-column:auto}
+#setBox>:not(label){grid-column:1/-1}#setBox h3{margin-top:0}
+.more{border-top:1px solid rgba(244,239,226,.16);padding-top:4px}.more>summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}.more[open]{display:grid;gap:14px}.more>*+.rows{margin-top:0}
+#machine{font-size:15px;color:rgba(244,239,226,.75)}
+@media(pointer:coarse){#settings .pin{width:44px;height:44px;right:-8px;top:-12px}.grid label[data-pin],[data-pin]:not(label){padding-right:40px}}
+.fingers [data-pin=keys]{display:none}

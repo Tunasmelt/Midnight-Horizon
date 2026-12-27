@@ -25,6 +25,11 @@ Models under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: 
 - Prototipo Speciale '95 - Low poly model, by DanielZhabotinsky: https://sketchfab.com/3d-models/3ab977050c334c13b6abb5de078b4957
 - Italian Group A '89 Hot Hatch - Low poly model, by DanielZhabotinsky: https://sketchfab.com/3d-models/97b15b067111443ebe05840137b49c65
 - Jeep CJ6 Extended - Low poly model, by DanielZhabotinsky: https://sketchfab.com/3d-models/22732575b0644cc9b65cf21857288189
+- '67 Mustang, by nickbroad: https://sketchfab.com/3d-models/e06683c225c24937bb0dab09a17840da (badges and plates removed)
+- Nissan Skyline R32 GT-R, by Lexyc16: https://sketchfab.com/3d-models/8810e677eca543a6b840cf67dd064aa4 (badges and plates removed)
+- [FREE] Datsun 280Z, by Bexxie: https://sketchfab.com/3d-models/0789ab2ece9442de94b3c41595e0ecbd (badges and plates removed)
+- Porsche 911 (930) Turbo 1975, by Lexyc16: https://sketchfab.com/3d-models/de1ffd344c41481892511f7fd332c136 (badges and plates removed)
+- Bugatti Veyron, by David_Holiday: https://sketchfab.com/3d-models/653d089ba9304657ab7f0e3552a8f87b (badges and plates removed)
 - Date Palm, by evolveduk: https://sketchfab.com/3d-models/11acf710e6c149daa8d6fb8cdc5d087f
 - Cactus 2 (saguaro), by evolveduk: https://sketchfab.com/3d-models/e7ba6d448e2c44ce89c716fa71cbb716
 - Cactus (saguaro), by evolveduk: https://sketchfab.com/3d-models/d98fcb4869c6413f943fb127d60edb6e
@@ -34,7 +39,7 @@ Logo lettering: shapes drawn from Yellowtail, Apache License 2.0 (https://fonts.
 
 CC0: skies, ground scans, rocks, trees from Poly Haven (https://polyhaven.com); building facades from ambientCG (https://ambientcg.com).
 
-Code: three.js, MIT (vendor/LICENSE-three.txt). The room server uses ws, MIT (https://github.com/websockets/ws). Sound effects are generated in js/audio.js. The five radio tracks in assets/radio were generated for this game with ElevenLabs Music (model eleven_music_v2_5); check your ElevenLabs plan's terms before commercial use.
+Code: three.js, MIT (vendor/LICENSE-three.txt). The room server uses ws, MIT (https://github.com/websockets/ws). Sound effects are listed below; where a file does not load, js/audio.js makes the sound in code. The five radio tracks in assets/radio were generated for this game with ElevenLabs Music (model eleven_music_v2_5); check your ElevenLabs plan's terms before commercial use.
 
 "The Long Way Home" (assets/radio/velvet-1.mp3) was generated for this game with ACE-Step 1.5 (https://github.com/ace-step/ACE-Step-1.5, MIT), with original lyrics, through a public Hugging Face demo.
 
@@ -94,3 +99,28 @@ Radio tracks by artists on ccMixter (https://ccmixter.org), used under CC BY 3.0
 
 ## Fonts
 Overpass by The Overpass Project Authors and Silkscreen by The Silkscreen Project Authors, SIL Open Font License 1.1. The licences are in `assets/fonts`.
+
+## Sound files (assets/sfx)
+All free of rights (CC0) or made for this game. They were cut, layered, filtered and brought to one loudness. `assets/sfx/list.json` names the source of every file.
+
+| Sounds | From |
+| --- | --- |
+| engine, nos.off, road, seam, spray, squeal, wiper | Made for this game with a sound model written in code |
+| horn, start | https://opengameart.org/content/car-sound-effects-pack-low-quality |
+| scrape | https://huggingface.co/datasets/flreey/sfxmint-cc0-sound-effects (steel-spike-scrape-01, made with AI) |
+| wind | https://opengameart.org/content/wind1 |
+| gale | https://opengameart.org/content/storm-arwen-2022 |
+| rain, roof | https://opengameart.org/content/amb-rain-loop-1 |
+| thunder | https://opengameart.org/content/rain-long-thunder |
+| nos | https://huggingface.co/datasets/flreey/sfxmint-cc0-sound-effects (jet-engine-01, made with AI) |
+| nos.on | https://huggingface.co/datasets/flreey/sfxmint-cc0-sound-effects (flamethrower-01, made with AI) |
+| crash.hard, wreck | https://opengameart.org/content/crash-collision and https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx and https://opengameart.org/content/100-cc0-sfx |
+| crash.soft | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx and https://opengameart.org/content/metal-impact-sounds |
+| glass, metal, soft | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx |
+| wood | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx and https://huggingface.co/datasets/flreey/sfxmint-cc0-sound-effects (impact-crate-break-08, made with AI) |
+| splash | https://opengameart.org/content/6-short-water-splashes |
+| boom | https://opengameart.org/content/chunky-explosion, https://opengameart.org/content/muffled-distant-explosion, https://opengameart.org/content/explosion-0 and https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx |
+| boom.far | https://opengameart.org/content/muffled-distant-explosion |
+| fire | https://huggingface.co/datasets/flreey/sfxmint-cc0-sound-effects (fire burning, made with AI) |
+| tick | https://opengameart.org/content/100-cc0-sfx |
+| siren | https://huggingface.co/datasets/flreey/sfxmint-cc0-sound-effects (mechanical-siren-02, made with AI) |

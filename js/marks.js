@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { G, ROAD, BEND_GLSL } from './core.js';
 
-const QUADS = 1500, STEP = 0.3, LIFE = 45;
+const QUADS = 9000, STEP = 0.3, LONG = 3, BENT = 0.006, LIFE = 45;
 
 /** How fast snow fills a track, against the clock: hardly at all under a clear sky, twice as fast in a heavy fall. fall: 0 to 1. */
 export const filling = fall => 0.2 + 1.9 * Math.min(1, Math.max(0, fall));
@@ -21,7 +21,7 @@ export class Marks {
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       uniforms: { ...G, ...this.own }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       vertexShader: `${BEND_GLSL}attribute vec3 info;varying vec3 vI;varying float vD;varying vec2 vG;uniform float uNow,uFill;varying float vAge;void main(){vG=position.xz;vAge=info.y<0.?uFill-info.z:uNow-info.z;vec4 p=modelMatrix*vec4(position,1.);vD=length(p.xz);p.xy+=bendOff(-p.z);vI=info;gl_Position=projectionMatrix*viewMatrix*p;gl_Position.z-=.0003*gl_Position.w;}`,
-      fragmentShader: `varying vec3 vI;varying float vD;varying vec2 vG;varying float vAge;uniform vec3 uInk,uSnowInk;uniform float uNight;void main(){float a=abs(vI.y)*smoothstep(1.,.55,abs(vI.x))*(.82+.18*sin(vI.x*19.))*smoothstep(${LIFE}.,${LIFE - 14}.,vAge)*smoothstep(260.,120.,vD);if(a<.004)discard;if(vI.y>0.){gl_FragColor=vec4(uInk,a*.62);return;}
+      fragmentShader: `varying vec3 vI;varying float vD;varying vec2 vG;varying float vAge;uniform vec3 uInk,uSnowInk;uniform float uNight;void main(){float a=abs(vI.y)*smoothstep(1.,.55,abs(vI.x))*(.82+.18*sin(vI.x*19.))*smoothstep(${LIFE}.,${LIFE - 14}.,vAge)*smoothstep(260.,120.,vD);if(a<.004)discard;if(vI.y>0.){gl_FragColor=vec4(uInk,a*.78);return;}
         // In snow the tyre presses a groove: tread at the bottom, and a pushed-up edge on both sides that catches the light.
         float e=abs(vI.x),bars=smoothstep(-.25,.35,sin((vG.x+vG.y)*31.+e*5.))*smoothstep(60.,14.,vD),rim=smoothstep(.62,.8,e)*smoothstep(1.,.86,e);vec3 c=mix(uSnowInk*(1.6+2.2*bars),vec3(.6,.65,.74)*(vI.x>0.?1.1:.8),rim);gl_FragColor=vec4(c*(1.-.72*uNight),max(a*(.72-.22*bars),rim*abs(vI.y)*.26*smoothstep(${LIFE}.,${LIFE - 14}.,vAge)*smoothstep(140.,60.,vD)));}`,
     }));
@@ -61,18 +61,24 @@ export class Marks {
       if (!was || Math.hypot(to.s - was.s, to.x - was.x) > 5) { this.last[k] = { ...to }; continue; }
       const ds = to.s - was.s, dx = to.x - was.x, far = Math.hypot(ds, dx);
       if (far < STEP) continue;
-      if (to.a > 0.03 || was.a > 0.03) this.lay(was, to, ds / far, dx / far, now, snow > 0.05 ? -1 : 1);
-      this.last[k] = { ...to, nx: ds / far, ns: -dx / far };
+      const kind = snow > 0.05 ? -1 : 1, nx = ds / far, ns = -dx / far;
+      if (!(to.a > 0.03 || was.a > 0.03)) { this.last[k] = { ...to, nx, ns }; continue; }
+      // On a straight line the last piece grows instead of a new one being laid, so the store lasts much longer.
+      const o = was.open, same = o && o.kind === kind && Math.hypot(to.s - o.from.s, to.x - o.from.x) < LONG && Math.abs(nx * o.ns - ns * o.nx) < BENT && Math.abs(to.a - o.from.a) < 0.1;
+      const open = same ? o : { from: was, nx, ns, kind, at: this.next };
+      if (!same) this.next = (this.next + 1) % QUADS;
+      this.lay(open.at, open.from, to, nx, -ns, now, kind, same);
+      this.last[k] = { ...to, nx, ns, open };
     }
     this.mesh.visible = this.until > now;
   }
 
-  lay(was, to, along, side, now, kind) {
-    const i = this.next, P = this.pos.array, I = this.info.array, w = to.w / 2, y = ROAD.top + 0.012 + (to.y || 0);
-    this.next = (i + 1) % QUADS;
+  lay(i, was, to, along, side, now, kind, grown) {
+    const P = this.pos.array, I = this.info.array, w = to.w / 2, y = ROAD.top + 0.012 + (to.y || 0);
     // Each piece starts across the end of the one before, so a curved mark has no gaps.
     const across = [[was, was.nx ?? along, was.ns ?? -side], [to, along, -side]];
     across.forEach(([p, nx, ns], e) => [-1, 1].forEach((q, c) => {
+      if (grown && !e) return;
       const o = (i * 4 + e * 2 + c) * 3;
       P[o] = p.x + nx * w * q; P[o + 1] = y; P[o + 2] = -(p.s + ns * w * q - this.from);
       I[o] = q; I[o + 1] = p.a * kind; I[o + 2] = kind < 0 ? this.own.uFill.value : now;

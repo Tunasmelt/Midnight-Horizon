@@ -9,9 +9,9 @@ export const newRoam = () => ({ y: 0, up: 0, tip: 0, air: false, fell: false, la
 
 /**
  * One step. d is the driving model's state; at = { x, s, yaw }; r the state from newRoam.
- * size: { len, wid, mass }. cars: [{ x, s, yaw, v, T | len+wid, ... }]. Gives back what was hit.
+ * size: { len, wid, mass }. wind: m/s it carries the car to the east. cars: [{ x, s, yaw, v, T | len+wid, ... }]. Gives back what was hit.
  */
-export function roam(d, at, r, input, { grip, setup, assists, city, cars = [], size }, dt) {
+export function roam(d, at, r, input, { grip, setup, assists, city, cars = [], size, wind = 0 }, dt) {
   const hits = r.hits = [], h = at.yaw, f = [Math.sin(h), Math.cos(h)], foot = ground(at.x, at.s);
   // The model always believes it points straight up the road; only the change is used.
   d.s = d.lat = d.yaw = 0;
@@ -19,7 +19,7 @@ export function roam(d, at, r, input, { grip, setup, assists, city, cars = [], s
   else {
     const ahead = ground(at.x + f[0] * 1.5, at.s + f[1] * 1.5), slope = Math.abs(ahead - foot) < 1 ? (ahead - foot) / 1.5 : 0;
     // City corners are tight, so even the truck steers at a brisk pace here.
-    stepDrive(d, input, { grip, curve: 0, slope, cruise: false }, setup.steering < 1 ? { ...setup, steering: 1 } : setup, assists, dt);
+    stepDrive(d, input, { grip, curve: 0, slope, cruise: false, side: wind * f[1] }, setup.steering < 1 ? { ...setup, steering: 1 } : setup, assists, dt);
     at.x += d.s * f[0] + d.lat * f[1]; at.s += d.s * f[1] - d.lat * f[0]; at.yaw += d.yaw;
   }
   height(d, at, r, foot, dt, hits);

@@ -1,5 +1,6 @@
 // How each player car drives. Pure numbers: no graphics, no page, so it can be tested on its own.
 // Units are metres, seconds and radians. Right is positive for lat, yaw, steer and turn rate.
+import { CLASSIC_DRIVE } from './classics.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (a, b, rate, dt) => lerp(a, b, 1 - Math.exp(-rate * dt));
@@ -12,6 +13,8 @@ const AIM = 3.04, CHASE = 0.197, CATCH = -0.166, SMOOTH = 20.4, TURN = 1.32;
 const EAGER = 0.6, PUSH = 1, TUCK = 0.3;
 const LOCK = 0.6;
 const MAX_REVERSE = 7;
+// The push of NOS, m/s². It comes from the bottle, so a slow car gains as much as a fast one.
+const NOS = 9;
 
 /**
  * What a player may change, with its range. `power` is watts per kilogram.
@@ -52,6 +55,7 @@ export const DRIVE = {
   medic: { drive: 'Rear', base: 3.35, front: 0.52, tall: 0.98, answer: 0.82, swing: 1.1, rock: 0.66, bite: 1.15, gears: 4, power: 92, top: 48, brakes: 8.8, grip: 0.95, steering: 0.86, balance: 0.482, springs: 0.85, coast: 0.8 },
   patrol: { drive: 'Rear', base: 2.58, front: 0.55, tall: 0.64, answer: 1.3, swing: 0.98, rock: 1, bite: 1.25, gears: 4, power: 118, top: 58, brakes: 10, grip: 1.05, steering: 1.12, balance: 0.496, springs: 0.85, coast: 0.8 },
   astral: { drive: 'Rear', base: 2.71, front: 0.42, tall: 0.4, answer: 2.2, swing: 0.88, rock: 1.4, bite: 1.5, gears: 6, power: 255, top: 78, brakes: 12.4, grip: 1.18, steering: 1.32, balance: 0.503, springs: 1.45, coast: 1 },
+  ...CLASSIC_DRIVE,
 };
 const KEYS = Object.keys(SETUP);
 const isTable = v => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -79,7 +83,7 @@ export function setupFor(car, saved = {}) {
 
 export function newDrive(car = 'sedan', v = 0) {
   return { car, s: 0, lat: 0, v, vy: 0, yaw: 0, rate: 0, steer: 0, wheel: 0, thr: 0, brk: 0, ax: 0, ay: 0, slip: 0, gear: 1, rpm: 0.15, shift: 0, held: v, stopped: false, treadF: v, treadR: v, slideF: 0, slideR: 0,
-    turning: 0, load: 0, pitch: 0, pitching: 0, roll: 0, rolling: 0, heave: 0, heaving: 0 };
+    turning: 0, rush: 0, blown: 0, load: 0, pitch: 0, pitching: 0, roll: 0, rolling: 0, heave: 0, heaving: 0 };
 }
 
 /** The heading the driver asks for at full steering. It narrows with speed, so a tap stays gentle on the motorway. */
@@ -91,7 +95,8 @@ const tyre = (angle, hold, stiff) => hold * Math.tanh(angle * stiff * 9.8 / Math
 /**
  * One step.
  * input: thr, brk 0..1, steer -1..1, hand; optionally `aim`, a heading in radians for lane assist and the self-driver.
- * world: grip 0..1, curve (1/m), slope (rise per metre), cruise (hold speed when the throttle is released).
+ * `boost` is NOS, 0..1.
+ * world: grip 0..1, curve (1/m), slope (rise per metre), cruise (hold speed when the throttle is released), side (m/s the wind carries the car to the right).
  */
 export function stepDrive(d, input, world, setup, assists, dt) {
   const car = DRIVE[d.car] || DRIVE.sedan;
@@ -101,12 +106,18 @@ export function stepDrive(d, input, world, setup, assists, dt) {
   d.steer = ease(d.steer, input.steer, (Math.abs(input.steer) < Math.abs(d.steer) || input.steer * d.steer < 0 ? lerp(20, 12.2, eased) : lerp(15, 60, eased)) * setup.steering, dt);
   d.thr = ease(d.thr, input.thr, input.thr > d.thr ? 14 : 18, dt);
   d.brk = ease(d.brk, input.brk, 20, dt);
+  // NOS lifts the top speed at once; afterwards the extra speed bleeds away slowly.
+  const boost = clamp(input.boost ?? 0);
+  d.rush = ease(d.rush || 0, boost, boost > d.rush ? 8 : 0.4, dt);
+  if (d.rush < 0.001) d.rush = 0;
+  if (d.rush) setup = { ...setup, top: setup.top * (1 + 0.36 * d.rush) };
   const before = d.v;
   pull(d, input, world, setup, car, grip, dt);
   turn(d, input, world, setup, assists, car, grip, dt);
   treads(d, input, setup, car, grip, dt);
   d.s += (d.v * Math.cos(d.yaw) - d.vy * Math.sin(d.yaw)) * dt;
-  d.lat += (d.v * Math.sin(d.yaw) + d.vy * Math.cos(d.yaw)) * dt;
+  d.blown = ease(d.blown || 0, world.side || 0, 3, dt);
+  d.lat += (d.v * Math.sin(d.yaw) + d.vy * Math.cos(d.yaw) + d.blown) * dt;
   d.ax = (d.v - before) / dt;
   gearbox(d, setup, car.gears, dt);
   body(d, world, setup, car, dt);
@@ -122,6 +133,7 @@ function pull(d, input, world, setup, car, grip, dt) {
     const push = Math.min(setup.power / Math.max(speed, 6), traction) * (d.shift > 0 ? 0.55 : 1);
     a += d.thr * push * (1 - (Math.max(d.v, 0) / setup.top) ** 3);
   }
+  if (input.boost > 0 && d.v > -0.3) a += input.boost * NOS * clamp(grip * 1.3) * (1 - (Math.max(d.v, 0) / setup.top) ** 3);
   if (d.v > setup.top) a -= (d.v - setup.top) * 0.8;
   const slowing = brk > 0.02 || hand;
   // Braking to a stop and holding on keeps the car stopped. Reverse needs the pedal pressed again.
@@ -256,7 +268,7 @@ function body(d, world, setup, car, dt) {
   d.load = ease(d.load, clamp(d.ax, -14, 14), 16, dt);
   const speed = Math.abs(d.v);
   const pitch = limit(d.load * 0.0074 * car.tall * soft, 0.06);
-  const roll = limit((d.ay + (world.curve || 0) * d.v * speed * 0.5) * 0.0115 * car.tall * soft, 0.1);
+  const roll = limit((d.ay - (d.blown || 0) * 2.4 + (world.curve || 0) * d.v * speed * 0.5) * 0.0115 * car.tall * soft, 0.1);
   // The road is never perfectly flat. The springs take the sharpness out of it.
   const bump = (Math.sin(d.s * 0.43) * 0.6 + Math.sin(d.s * 1.13 + 2) * 0.4) * 0.007 * clamp(speed / 16) * soft;
   d.pitching += ((pitch - d.pitch) * w * w - d.pitching * slow) * dt;

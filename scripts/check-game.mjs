@@ -60,7 +60,7 @@ try {
     const unit = g.set.unit; g.control('unit'); g.useDriving(); ok('speed unit button lasts', p.unit !== unit && g.set.unit === p.unit); g.control('unit');
     g.pause(true);
     for (const [tab, id] of [['world', 'sLanes'], ['picture', 'sHudSize'], ['picture', 'light-road'], ['sound', 'sRadio'], ['controls', 'sRumble'], ['drive', 'sHelp']]) {
-      g.ui.settings(true, tab); const s = document.getElementById(id); s.value = (+s.min + +s.max) / 2; s.focus(); const from = +s.value;
+      g.ui.settings(true, tab); const s = document.getElementById(id); if (s.closest('details')) s.closest('details').open = true; s.value = (+s.min + +s.max) / 2; s.focus(); const from = +s.value;
       g.ui.steerFocus({ code: 'ArrowRight' }); const up = +s.value; g.ui.steerFocus({ code: 'ArrowLeft' }); g.ui.steerFocus({ code: 'ArrowLeft' });
       ok(`${id} moves both ways by keyboard`, up > from && +s.value < from);
     }
@@ -98,8 +98,8 @@ try {
     g.pause(true); const v = p.v, s = p.s;
     await g.ui.garage(true); ok('showroom opens from the pause menu', g.garage && document.body.dataset.ui === 'garage');
     const seen = [];
-    for (let i = 0; i < 17; i++) { g.ui.stepCar(1); for (let k = 0; k < 90 && !g.room.cars.has(g.room.id); k++) await wait(50); for (let k = 0; k < 20; k++) g.tick(1 / 20, 1 / 20); seen.push(g.room.id); }
-    game.frame(1 / 30); ok('shows every car and comes round', new Set(seen).size === 17 && seen.at(-1) === 'sedan');
+    for (let i = 0; i < 22; i++) { g.ui.stepCar(1); for (let k = 0; k < 90 && !g.room.cars.has(g.room.id); k++) await wait(50); for (let k = 0; k < 20; k++) g.tick(1 / 20, 1 / 20); seen.push(g.room.id); }
+    game.frame(1 / 30); ok('shows every car and comes round', new Set(seen).size === 22 && seen.at(-1) === 'sedan');
     g.room.pick('hauler'); g.ui.newCar(); g.room.show('inside'); game.frame(1 / 30);
     await g.ui.garage(false); ok('the picked car is on the road where the old one was', p.id === 'hauler' && p.m.grp.parent === p.body && Math.abs(p.s - s) < 1 && Math.abs(p.v - v) < 0.5);
     ok('back at the pause menu', document.body.dataset.ui === 'pause'); g.pause(false);

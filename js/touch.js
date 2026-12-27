@@ -22,6 +22,10 @@ export function layout({ w, h, safe = { l: 0, r: 0, t: 0, b: 0 }, swap = false, 
   else if (stacked) { boxes.gas = box(pedals, low); boxes.brake = box(pedals, low - size - GAP); }
   else { boxes.gas = box(swap ? pedals : pedals + size + GAP, low); boxes.brake = box(swap ? pedals + size + GAP : pedals, low); }
 
+  // NOS where the other thumb rests, or over the pedals or arrows when there is no other side.
+  const s = clamp(size * 0.86, 52, 84), over = low - s - GAP, middle = wide - 2 * pair >= s + GAP * 2 && over < h * 0.42;
+  boxes.nos = tower && wide >= pair + s + GAP * 3 ? { x: to - s, y: h - safe.b - EDGE - s, w: s, h: s } : stacked ? { x: arrows + (pair - s) / 2, y: over, w: s, h: s } : middle ? { x: swap ? pedals + pair + GAP : pedals - GAP - s, y: h - safe.b - EDGE - s, w: s, h: s } : { x: pedals + (swap ? 0 : pair - s), y: over, w: s, h: s };
+
   // The rest in as few rows as fit, from the right, with the speed on their left.
   let rows = 1, small = 44, room = 0, beside = false;
   const fits = (n, s) => { const cols = Math.ceil(TOP.length / n); return wide - cols * (s + GAP); };

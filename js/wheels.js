@@ -15,6 +15,9 @@ export function steered(wheel, base, track) {
   return way > 0 ? { L: outer, R: inner } : { L: inner, R: outer };
 }
 
+/** The strength a mark is drawn with: it takes hold at once and lets go within a few metres, so a tyre that grips and slips in turn leaves one line. */
+export function pressing(was, want, dt) { return want > was ? was + (want - was) * (1 - Math.exp(-40 * dt)) : Math.max(want, was - 4.2 * dt); }
+
 /** How far a turning wheel has run together to the eye, 0 to 1. */
 export function blur(tread, radius) {
   const t = clamp((Math.abs(tread) / radius - 14) / 56);

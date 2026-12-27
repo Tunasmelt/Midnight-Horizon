@@ -43,6 +43,12 @@ Stack: see SPEC.md Tech stack.
 | COMP-34 | Techniques: the list, their names, and which of them a graphics mode allows (`js/tech.js`, pure numbers) | none |
 | COMP-35 | Ground rules: the beach, the wash and the wear of snow, with their shader twins (`js/ground.js`, pure numbers) | none |
 | COMP-36 | Light mix: what the six values do to paint, road, glow, sun, lamps and brightness (`js/light.js`, pure numbers) | none |
+| COMP-38 | Cadence: how many refreshes each picture stays (`js/cadence.js`, pure numbers) | none |
+| COMP-39 | Blast: stages, colours and pieces (`js/blast.js`, pure numbers; drawn by `js/city/bits.js`) | none |
+| COMP-40 | NOS: the tank and its push (`js/nitro.js`, pure numbers) | none |
+| COMP-41 | Classic cars: their rows in every table (`js/classics.js`, pure numbers) | none |
+| COMP-42 | Gale: gusts and what flies in them (`js/gale.js`, pure numbers) | none |
+| COMP-43 | Sound files: which there are, engine layers, levels, distance (`js/samples.js`, pure numbers; played by `js/audio.js`) | none |
 | COMP-37 | Settings: usual values, which page each belongs to, cleaning what was saved (`js/settings.js`, pure numbers) | COMP-11, COMP-12, COMP-14, COMP-19, COMP-20, COMP-28, COMP-34, COMP-36 |
 | COMP-22 | Room server: who is in which room, passes messages on (`server/rooms.js`, `api/ws.js`) | ws |
 | COMP-23 | Rooms in the game: finding friends, links between players, friends in motion, shared traffic and dents (`js/net/`) | COMP-20 |
@@ -86,7 +92,7 @@ Downtown is flat and open, so the road bend is switched off (`flat()` in `js/cor
 | What does it do today? | the code |
 
 ## Known limits
-- The scripts that converted the original models are not in this repo. A new car needs them rebuilt.
+- The scripts that converted the original models and built the sound files are not in this repo. A new car needs them rebuilt.
 - Oncoming traffic does not react to anything, because the median can't be crossed.
 - Trees are flat cutouts that face the camera, and can look flat from high up.
 - Source files use very long lines. Split what you touch; don't reformat whole files.

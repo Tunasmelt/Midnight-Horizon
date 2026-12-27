@@ -1,5 +1,5 @@
 // The player's car: driving model, collisions, working cockpit, and every camera.
-import * as THREE from 'three';import {G,ROAD,bend,clamp,lerp,damp,sstep,mod,slopeX,slopeY,curvature,prog,rng,BEND_GLSL} from './core.js';import {LIGHT} from './light.js';import {newDrive,stepDrive,setupFor,axleTurn,wheelTurn} from './drive.js';import {presetSetup} from './presets.js';import {between,follow} from './motion.js';import {Glass} from './glass.js';import {steered,blur,rubber} from './wheels.js';import {Marks} from './marks.js';import {CRUSH_VERT,CRUSH_FRAG,CAKE_FRAG,HOOD_VERT} from './crush.js';import {newHurt,shape,sprung,ownLimp,gone} from './city/wreck.js';
+import * as THREE from 'three';import {G,ROAD,bend,clamp,lerp,damp,sstep,mod,slopeX,slopeY,curvature,prog,rng,BEND_GLSL} from './core.js';import {LIGHT} from './light.js';import {CLASSIC_CARS} from './classics.js';import {newDrive,stepDrive,setupFor,axleTurn,wheelTurn} from './drive.js';import {presetSetup} from './presets.js';import {between,follow} from './motion.js';import {Glass} from './glass.js';import {steered,blur,rubber,pressing} from './wheels.js';import {Marks} from './marks.js';import {CRUSH_VERT,CRUSH_FRAG,CAKE_FRAG,HOOD_VERT} from './crush.js';import {newHurt,shape,sprung,ownLimp,gone} from './city/wreck.js';
 /** Paint and glass as the light mix says. A burnt car stays dull. */
 const glossy=(m,burnt)=>{for(const q of m.paint){q.clearcoatRoughness=LIGHT.coatRough;q.clearcoat=burnt?.05:Math.max(.01,LIGHT.coat);q.roughness=burnt?.95:LIGHT.paintRough}};
 export const CARS={
@@ -20,6 +20,8 @@ export const CARS={
  medic:{name:'Night Medic',kind:'Ambulance, 1995',mass:2.6,paint:null,trim:[1.5,1.5,1.5],eng:[8,34,.75],style:'digital',eye:[0,.31,.52],dash:'#59e3c2'},
  patrol:{name:'Riverside Patrol',kind:'Police sedan, 1988',mass:1.7,paint:null,trim:[1.45,1.4,1.35],eng:[8,42,.8],style:'digital',eye:[0,.285,.50],dash:'#6fb4ff'},
  astral:{name:'Astral P95',kind:'Prototype supercar, 1995',mass:1.25,paint:[.60,.20,.01],trim:[1.2,1.2,1.25],eng:[12,70,.9],style:'digital',eye:[0,.27,.46],dash:'#ff9d3c'}};
+/** Everything that can be driven: these and the classic cars. */
+export const GARAGE={...CARS,...CLASSIC_CARS};
 export const PAINTS=[['Factory',null],['Bone',[.7,.66,.56]],['Ink',[.012,.014,.02]],['Oxblood',[.28,.012,.016]],['Petrol',[.012,.13,.16]],['Marigold',[.72,.33,.02]],['Moss',[.07,.13,.05]],['Fog',[.32,.36,.4]],['Rose',[.55,.16,.2]],['Midnight',[.012,.025,.11]]];
 const RINGS=24;
 /** cars with a wide mirror of their own, close under the roof: the live one takes its place */
@@ -53,7 +55,7 @@ export class Player{
  gloss(){for(const m of Object.values(this.models))glossy(m,!!m.burnt)}
  mend(){this.hurt=newHurt();this.dent()}
  async load(id){if(this.models[id])return this.models[id];prog.t++;const [g,meta]=await Promise.all([this.w.L.loadAsync(`assets/${id}.glb`),this.meta||(this.meta=fetch('assets/cars.json').then(r=>r.json()))]);prog.n++;prog.cb&&prog.cb(prog.n/prog.t);return this.models[id]=this.assemble(id,g.scene,meta[id])}
- assemble(id,sc,M){const C=CARS[id],grp=new THREE.Group;const mdl={id,M,C,grp,under:new THREE.Group,wheels:{},paint:[],tail:[],head:[],blink:[],glass:[],int:[],ext:[]};const ms=[],half=new THREE.Vector2(M.dim[0]/2,M.len/2);const W=M.windshield,nose=W&&W.lo[2]+M.len/2,hood=W&&nose>.95&&M.dim[1]<1.75?new THREE.Vector4(W.lo[2]+.06,W.lo[1]-.02,W.lo[1]-.26,M.dim[0]*.36):null;
+ assemble(id,sc,M){const C=GARAGE[id],grp=new THREE.Group;const mdl={id,M,C,grp,under:new THREE.Group,wheels:{},paint:[],tail:[],head:[],blink:[],glass:[],int:[],ext:[]};const ms=[],half=new THREE.Vector2(M.dim[0]/2,M.len/2);const W=M.windshield,nose=W&&W.lo[2]+M.len/2,hood=W&&nose>.95&&M.dim[1]<1.75?new THREE.Vector4(W.lo[2]+.06,W.lo[1]-.02,W.lo[1]-.26,M.dim[0]*.36):null;
   // Under the bonnet: a dark engine, out of sight until it opens.
   if(hood){const e=new THREE.Mesh(new THREE.BoxGeometry(M.dim[0]*.6,.26,nose*.5),bend(new THREE.MeshStandardMaterial({color:0x0b0b0c,roughness:.8,metalness:.4}),'FLIPY',{key:'engine',noHook:true}));e.position.set(0,W.lo[1]-.44,W.lo[2]-nose*.24);grp.add(e);mdl.engine=e}
   sc.traverse(o=>{if(o.isMesh)ms.push(o)});
@@ -198,7 +200,7 @@ export class Player{
   // Lane assist follows the road by itself; otherwise curve help decides how much the road turns the car for you.
   const free=aim!==undefined&&Math.abs(inp.steer)<.04;
   const bad=this.hurt.all>0?ownLimp(this.hurt):null;if(bad&&this.v>3&&aim===undefined)inp={...inp,steer:clamp(inp.steer+bad.pull,-1,1)};
-  stepDrive(d,{...inp,aim},{grip,curve:curvature(this.s),slope:slopeY(this.s),cruise:this.cruise},bad?{...this.setup,power:this.setup.power*bad.power,top:this.setup.top*bad.top}:this.setup,{steerHelp:this.steerHelp,curveHelp:free?1:this.curveHelp},dt);
+  stepDrive(d,{...inp,aim},{grip,curve:curvature(this.s),slope:slopeY(this.s),cruise:this.cruise,side:this.wind||0},bad?{...this.setup,power:this.setup.power*bad.power,top:this.setup.top*bad.top}:this.setup,{steerHelp:this.steerHelp,curveHelp:free?1:this.curveHelp},dt);
   Object.assign(this,{s:d.s,lat:d.lat,v:d.v,yaw:d.yaw,set:d.held,steer:d.steer,thr:d.thr,brk:d.brk,gear:d.gear,rpm:d.rpm});
   this.a=damp(this.a,d.ax,9,dt);
   this.slip=damp(this.slip,Math.max(0,d.slip-4)*.12+(inp.hand&&this.v>9?1:0)+(d.brk>.8&&this.v>12?(1.05-grip)*2:0),8,dt);
@@ -223,7 +225,7 @@ export class Player{
   for(const k in m.wheels){const w=m.wheels[k],front=k[0]=='F',tread=front?D.treadF:D.treadR;
    w.turn=((w.turn||0)-wheelTurn(tread,w.r,dt))%(Math.PI*2);w.g.rotation.y=front?-turned[k[1]]:0;w.g.rotation.z=this.hurt.dead?({FL:.22,RR:-.13}[k]||0):0;w.sp.rotation.x=w.turn;
    const run=this.effects.blur?blur(tread,w.r):0;for(const U of w.look)U.uBlur.value=run;if(w.disc){w.disc.visible=run>.02;w.disc.material.opacity=run*.93}
-   const [x,,z]=W[k].c,a=this.effects.marks&&!(this.free&&st.air)?rubber({v:this.v,tread,slip:front?0:D.slip,snow,wet}):0;
+   const [x,,z]=W[k].c,press=this.effects.marks&&!(this.free&&st.air)?rubber({v:this.v,tread,slip:front?0:D.slip,snow,wet}):0,a=w.mark=dt>0?pressing(w.mark||0,press,dt):w.mark||0;
    const t=tracks[k]={x:this.lat+x*co+z*si,s:this.s-(z*co-x*si),a,w:m.id=='hauler'&&!front?.42:.17,y:this.y};
    // Loose snow flies off every wheel.
    if(dt>0&&snow>.3&&Math.abs(this.v)>4&&!st.air&&this.t.puffs.length<230&&Math.random()<dt*snow*Math.min(34,8+Math.abs(this.v)*1.1)){const out=Math.sign(x);this.t.puffs.push({s:t.s,x:t.x,y:.1+(this.y||0),v:this.v*(.35+Math.random()*.3)*co,u:-this.v*.4*si+out*co*(.6+Math.random()*2),t:0,k:.05+Math.random()*.09,a:.95,chip:1.4+Math.random()*(1.4+Math.abs(this.v)*.07)})}

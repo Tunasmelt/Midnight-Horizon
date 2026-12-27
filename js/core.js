@@ -28,9 +28,9 @@ export const noiseTex=new THREE.DataTexture(half,NP,NP,THREE.RGBAFormat,THREE.Ha
 /* ---------- uniforms every world material shares ---------- */
 const V=(...a)=>new THREE[`Vector${a.length}`](...a);
 export const G={
- uPX:{value:V(0,0,0)},uPY:{value:V(0,0)},uFlip:{value:1},uS0:{value:0},uTime:{value:0},uCam:{value:V(0,0,0)},
+ uPX:{value:V(0,0,0)},uPY:{value:V(0,0)},uFlip:{value:1},uS0:{value:0},uTime:{value:0},uGale:{value:0},uCam:{value:V(0,0,0)},
  uSkyA:{value:null},uSkyB:{value:null},uSkyMix:{value:0},uSkyRotA:{value:0},uSkyRotB:{value:0},uSkyColA:{value:V(1,1,1)},uSkyColB:{value:V(1,1,1)},
- uSunDir:{value:V(0,1,0)},uSunCol:{value:V(1,1,1)},uFog:{value:V(.0006,.02,0,0)},uFogTint:{value:V(1,1,1)},
+ uSunDir:{value:V(0,1,0)},uSunCol:{value:V(1,1,1)},uFog:{value:V(.0006,.02,0,0)},uFogTint:{value:V(1,1,1)},uGloom:{value:V(1,1,1)},
  uNight:{value:0},uLampOn:{value:0},uLampCol:{value:V(1,.62,.3)},uLampX:{value:20},uLampGap:{value:48},
  uTun:{value:V(1e6,1e6+1,1e6,1e6+1)},uWet:{value:0},uSnow:{value:0},uFlash:{value:0},uNoise:{value:noiseTex},uHalf:{value:ROAD.half},uDebug:{value:0},uTech:{value:V(1,1,1,1)},
  uRefl:{value:null},uReflOn:{value:0},uRes:{value:V(1,1)},uBend:{value:1},uTown:{value:0},uRain:{value:0},uFogStr:{value:1},uHead:{value:V(0,0,0)},uGlow:{value:1},
@@ -44,9 +44,9 @@ uniform vec3 uPX;uniform vec2 uPY;uniform float uFlip,uBend;
 vec2 bendOff(float d){return uBend*vec2(${PX.map(([A,k],i)=>`${f(A)}*(sin(${f(k)}*d+uPX.${'xyz'[i]})-sin(uPX.${'xyz'[i]}))`).join('+')},${PY.map(([A,k],i)=>`${f(A)}*(sin(${f(k)}*d+uPY.${'xy'[i]})-sin(uPY.${'xy'[i]}))`).join('+')});}
 `;
 export const SKY_GLSL=`
-uniform sampler2D uSkyA,uSkyB;uniform float uSkyMix,uSkyRotA,uSkyRotB,uFlash,uFogStr;uniform vec3 uSkyColA,uSkyColB,uSunDir,uSunCol,uFogTint;uniform vec4 uFog;
+uniform sampler2D uSkyA,uSkyB;uniform float uSkyMix,uSkyRotA,uSkyRotB,uFlash,uFogStr;uniform vec3 uSkyColA,uSkyColB,uSunDir,uSunCol,uFogTint,uGloom;uniform vec4 uFog;
 vec3 skyTap(sampler2D t,vec3 d,float rot,vec3 col,float lod){vec2 uv=vec2(atan(d.x,-d.z)/6.2831853+.5+rot,clamp(asin(clamp(d.y,-1.,1.))/1.5707963,.004,.995));return textureLod(t,uv,lod).rgb*col;}
-vec3 skyAt(vec3 d,float lod){vec3 a=skyTap(uSkyA,d,uSkyRotA,uSkyColA,lod);if(uSkyMix>.001)a=mix(a,skyTap(uSkyB,d,uSkyRotB,uSkyColB,lod),uSkyMix);float wk=1.-smoothstep(.3,.75,a.b/max(a.g,1e-4));a.g=mix(a.g,min(a.g,a.r*.66),wk);a.b=mix(a.b,max(a.b,a.g*.42),wk);return a+uFlash*vec3(.55,.6,.8)*(.35+.65*max(d.y,0.));}
+vec3 skyAt(vec3 d,float lod){vec3 a=skyTap(uSkyA,d,uSkyRotA,uSkyColA,lod);if(uSkyMix>.001)a=mix(a,skyTap(uSkyB,d,uSkyRotB,uSkyColB,lod),uSkyMix);float wk=1.-smoothstep(.3,.75,a.b/max(a.g,1e-4));a.g=mix(a.g,min(a.g,a.r*.66),wk);a.b=mix(a.b,max(a.b,a.g*.42),wk);return a*uGloom+uFlash*vec3(.55,.6,.8)*(.35+.65*max(d.y,0.));}
 vec3 hazeCol(vec3 d){vec3 h=normalize(vec3(d.x,.05,d.z));vec3 c=skyAt(h,5.5);c=mix(c,vec3(dot(c,vec3(.3,.59,.11))),.12)*uFogTint;float g=pow(max(dot(d,uSunDir),0.),6.);return c+uSunCol*g*.05*uFogStr;}
 `;
 export const HOOK_GLSL=SKY_GLSL+`
