@@ -23,7 +23,7 @@ const inspect = fingers => {
 for (const [w, h, fingers] of SIZES) {
   await page.setViewport({ width: w, height: h, isMobile: !!fingers, hasTouch: !!fingers }); await page.goto(fingers ? url : url.replace('&fingers', '')); await page.waitForFunction('document.body?.dataset.ui === "menu"', { timeout: 180000 }); await run("g.graphics('performance')");
   const look = async what => { await new Promise(r => setTimeout(r, 450)); for (const t of await page.evaluate(inspect, !!fingers)) { const k = `${what}: ${t}`; wrong.set(k, [...(wrong.get(k) || []), `${w}x${h}`]); } };
-  await look('menu'); for (const t of ['driving', 'setup', 'controls', 'trip', 'music', 'screen', 'credits']) { await run(`g.ui.settings(true,'${t}')`); await look(`settings, ${t}`); } await run('g.ui.settings(false)');
+  await look('menu'); for (const t of ['drive', 'setup', 'controls', 'world', 'picture', 'sound', 'credits']) { await run(`g.ui.settings(true,'${t}')`); await look(`settings, ${t}`); } await run('g.ui.settings(false)');
   await run('await g.ui.garage(true);g.room.update(1/30);g.fade=0;game.frame(1/60)'); await look('showroom'); await run('await g.ui.garage(false);g.party.show()'); await look('rooms');
   await run("g.toMenu();game.scene({mode:'journey',place:'coast',hour:'day',s:2000});for(let i=0;i<4;i++)game.frame(1/20)"); await look('driving'); await run('g.pause(true)'); await look('pause'); await run('g.pause(false)');
   await run("await game.town('checkpoint',0,{view:'chase'});for(let i=0;i<40;i++){g.tick(1/20,1/20);g.player.hide()}game.frame(1/60)"); await look('Downtown'); await run('g.ui.atlas(true)'); await look('full map'); await run('g.ui.atlas(false);g.toMenu()');

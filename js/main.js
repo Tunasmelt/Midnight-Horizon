@@ -1,7 +1,7 @@
 // Midnight Express: the game loop, modes, cameras and input. Test hooks live on window.game.
 import * as THREE from 'three';import {G,ROAD,clamp,lerp,damp,sstep,mod,rng,setOrigin,pathX,pathY,slopeX,slopeY,curvature,prog,start} from './core.js';import {kept,keep} from './keep.js';import {STRAIT,bridgeNear,openAt} from './strait.js';
-import {cleanSetup,clearSpot} from './drive.js';import {PRESETS,cleanPreset} from './presets.js';import {Showroom} from './showroom.js';import {Stepper,EvenClock,follow} from './motion.js';import {GRAPHICS,Governor,Pacer,cleanMode,LATER} from './quality.js';import {startAt} from './menu.js';import {smear,effects,cake,movers,litFog} from './optics.js';import {touchChoice,pedalChoice} from './touch.js';import {cleanTech,techFor} from './tech.js';import {Bench,table} from './bench.js';import {showStopped} from './stopped.js';import {actionFor,loadKeys,mapKey,shapeStick,layoutOf,loadDrive,LAYOUTS,ACTIONS} from './controls.js';
-import {World,Route,BIOMES,biomeIndex,TUN} from './world.js';import {Sky,WEATHER,HOURS,SKIES} from './sky.js';import {Traffic,TYPES} from './traffic.js';import {Player,CARS,PAINTS} from './car.js';import {Post,STYLES} from './post.js';import {Audio,STATIONS,loadStations} from './audio.js';import {UI} from './ui.js';import {Harm} from './harm.js';import {Jukebox} from './jukebox.js';import {passing,DAY} from './skyline.js';import {cleanDeeds,count,isOpen,richer} from './deeds.js';import {Debug} from './debug.js';import {Town,DOWNTOWN,EVENTS,CHOICES} from './city/town.js';import {Party} from './net/party.js';
+import {clearSpot} from './drive.js';import {PRESETS,cleanPreset} from './presets.js';import {Showroom} from './showroom.js';import {Stepper,EvenClock,follow} from './motion.js';import {GRAPHICS,Governor,Pacer,cleanMode,LATER} from './quality.js';import {startAt} from './menu.js';import {smear,effects,cake,movers,litFog} from './optics.js';import {techFor} from './tech.js';import {cleanSettings,resetPage,PAGES} from './settings.js';import {LIGHT,lightNow,cleanLight} from './light.js';import {Bench,table} from './bench.js';import {showStopped} from './stopped.js';import {actionFor,shapeStick,LAYOUTS,ACTIONS} from './controls.js';
+import {World,Route,BIOMES,biomeIndex,TUN} from './world.js';import {Sky,WEATHER,HOURS,SKIES} from './sky.js';import {Traffic,TYPES} from './traffic.js';import {Player,CARS,PAINTS} from './car.js';import {Post,STYLES} from './post.js';import {Audio,STATIONS,loadStations} from './audio.js';import {UI} from './ui.js';import {Harm} from './harm.js';import {Jukebox} from './jukebox.js';import {passing,DAY} from './skyline.js';import {count,isOpen,richer} from './deeds.js';import {Debug} from './debug.js';import {Town,DOWNTOWN,EVENTS,CHOICES} from './city/town.js';import {Party} from './net/party.js';
 const $=id=>document.getElementById(id);
 export const MODES={
  journey:{name:'Journey',line:'Cross six places from behind the wheel. No clock, no score.',view:'cockpit',style:'soft',seq:[0,1,3,5,4,2],len:5200},
@@ -13,11 +13,10 @@ class Game{
  async boot(){this.cv=$('view');const r=this.r=new THREE.WebGLRenderer({canvas:this.cv,antialias:false,powerPreference:'high-performance',stencil:false});r.toneMapping=THREE.NoToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.shadowMap.autoUpdate=false;r.info.autoReset=false;r.setPixelRatio(1);
   this.scene=new THREE.Scene;this.cam=new THREE.PerspectiveCamera(60,1,.3,3600);this.cam.rotation.order='YXZ';this.mcam=new THREE.PerspectiveCamera(17,3.4,.5,900);this.mcam.rotation.order='YXZ';
   this.world=new World(this.scene);this.sky=new Sky(this.scene,r);this.traffic=new Traffic(this.scene,this.world);this.player=new Player(this.world,this.traffic);this.post=new Post(r);this.audio=new Audio;this.town=new Town(this);this.harm=new Harm(this);this.ui=new UI(this);this.dbg=new Debug(this);this.sky.onThunder=d=>this.audio.thunder(d);
-  this.set={car:'sedan',paint:0,place:'route',hour:'auto',weather:'auto',lanes:9,traffic:1,style:'auto',assist:true,cruise:true,shake:!matchMedia('(prefers-reduced-motion:reduce)').matches,motion:!matchMedia('(prefers-reduced-motion:reduce)').matches,quality:'auto',fps:0,vol:.8,unit:'kmh',steerHelp:1,curveHelp:.85,setups:{},keys:{},dead:.12,stick:1.6,rumble:.6,hud:'full',hudSize:1,preset:'cruise',station:'lowlight',drive:null,km:0,touch:'buttons',wide:true,look:1};try{const old=JSON.parse(localStorage.getItem('mx-settings')||'{}');Object.assign(this.set,old);if((old.steerHelp!==undefined||old.assist===false)&&!old.preset)this.set.preset='own'}catch(e){}
   // A screen worked by fingers, and a small one: a phone.
   const ask=new URLSearchParams(location.search);this.touch={};this.fingers=matchMedia('(pointer:coarse)').matches||ask.has('fingers');this.phone=this.fingers&&Math.min(screen.width,screen.height)<=600;
-  this.checkSettings();
-  ROAD.n=clamp(this.set.lanes|0||9,2,9);this.audio.vol=this.set.vol;this.tech={};this.keys={};this.time=0;this.steps=new Stepper;this.beat=new EvenClock;this.mode='menu';this.paused=false;this.gov=new Governor({mode:this.set.quality,target:this.set.fps,phone:this.phone});this.pacer=new Pacer(this.set.fps);this.timeScreen();this.look={yaw:0,pitch:0,ty:0,tp:0};this.auto=null;this.frame=0;this.shot={i:0,t:0};this.score=0;this.fade=1;this.R=rng(99);this.unlocked=new Set;this.errors=[];this.fol={};
+  let saved=null;try{saved=JSON.parse(localStorage.getItem('mx-settings')||'null')}catch{/* damaged: start with the usual */}this.checkSettings(saved);
+  ROAD.n=clamp(this.set.lanes|0||9,2,9);this.audio.vol=this.set.vol;this.audio.rv=this.set.radio;this.tech={};this.keys={};this.time=0;this.steps=new Stepper;this.beat=new EvenClock;this.mode='menu';this.paused=false;this.gov=new Governor({mode:this.set.quality,target:this.set.fps,phone:this.phone});this.pacer=new Pacer(this.set.fps);this.timeScreen();this.look={yaw:0,pitch:0,ty:0,tp:0};this.auto=null;this.frame=0;this.shot={i:0,t:0};this.score=0;this.fade=1;this.R=rng(99);this.unlocked=new Set;this.errors=[];this.fol={};
   prog.cb=p=>this.ui.progress(p);// Everything at once. Someone new gets the small pictures first; on a later visit the full ones are on the device.
   start.quick=!this.manual&&!await kept('assets/ground_n.webp');this.world.reader();await Promise.all([loadStations().then(()=>this.audio.find(this.set.station)),this.world.load(),this.sky.load(),this.traffic.load(this.phone,!this.manual),this.player.use(CARS[this.set.car]?this.set.car:'sedan',PAINTS[this.set.paint]?.[1])]);
   this.useLevel();this.world.build();this.sky.onEnv=(t,m)=>{this.player.scene.environment=t;this.player.scene.environmentIntensity=m};
@@ -30,34 +29,28 @@ class Game{
   this.world.scenery.span(0);this.world.scenery.span(null);await this.warmUp().catch(e=>console.warn(e));await rest;keep();
   if(!this.phone)for(const id of LATER){await new Promise(r=>setTimeout(r,1500));await this.traffic.more(id)}
  }
- /** Saved settings can be old or damaged, so everything the driving depends on is checked. */
- checkSettings(){
-  const S=this.set,number=(k,lo,hi,own)=>{S[k]=Number.isFinite(S[k])?clamp(S[k],lo,hi):own};
-  number('steerHelp',0,1,1);number('curveHelp',0,1,.85);number('dead',0,.4,.12);number('stick',1,3,1.6);number('rumble',0,1,.6);number('hudSize',.7,1.5,1);
-  if(!['full','minimal','off'].includes(S.hud))S.hud='full';
-  if(S.unit!='mph')S.unit='kmh';
-  S.deeds=cleanDeeds(S.deeds);if(!CARS[S.car]||!isOpen(S.car,S.deeds,S.cars=='all'))S.car='sedan';
-  if(!PAINTS[S.paint])S.paint=0;
-  S.quality=cleanMode(S.quality);
-  if(![0,30,60].includes(S.fps))S.fps=0;
-  S.setups=cleanSetup(S.setups);
-  S.preset=cleanPreset(S.preset);
-  if(S.preset!='own')Object.assign(S,PRESETS[S.preset].assists);
-  else for(const k in PRESETS)if(Object.entries(PRESETS[k].assists).every(([a,v])=>S[a]===v)&&!PRESETS[k].times)S.preset=k;
-  if(!S.mine||![S.mine.steerHelp,S.mine.curveHelp].every(Number.isFinite))S.mine=null;
-  S.drive=loadDrive(S.drive,{modes:['journey','trance'],cars:Object.keys(CARS)});
-  if(!Number.isFinite(S.km)||S.km<0)S.km=0;
-  // Courses and best times in Downtown.
-  const kept=(o,ok)=>Object.fromEntries(Object.entries(o&&typeof o=='object'&&!Array.isArray(o)?o:{}).filter(([,v])=>ok(v)));S.courses=kept(S.courses,v=>Number.isInteger(v)&&Math.abs(v)<1e6);S.best=kept(S.best,v=>Number.isFinite(v)&&v>0);
-  for(const k in CHOICES)if(!Object.hasOwn(CHOICES[k].list,S[k]))S[k]=Object.keys(CHOICES[k].list)[0];
-  S.touch=touchChoice(S);S.pedals=pedalChoice(S);delete S.swap;S.tech=cleanTech(S.tech);
-  number('look',.3,2,1);
-  // A player who never changed the first version's keys moves to the modern layout.
-  S.keys=mapKey(S.keys);const old=S.keys,first=LAYOUTS.classic.keys,asked=!S.layoutSeen;S.layoutSeen=true;
-  S.keys=asked&&old&&typeof old=='object'&&Object.keys(old).length&&Object.keys(ACTIONS).every(a=>old[a]===undefined||old[a]===first[a])?loadKeys(null):loadKeys(old);
-  this.useDriving();
+ /** Saved settings can be old or damaged. js/settings.js makes them safe; this tells it what exists in the game, and gives the result to the car. */
+ checkSettings(saved=this.set){
+  this.still=matchMedia('(prefers-reduced-motion:reduce)').matches;const known=typeof saved?.station=='string'&&!STATIONS.length?[saved.station]:STATIONS.map(s=>s.id);
+  this.set=cleanSettings(saved,{still:this.still,car:Object.keys(CARS),paints:PAINTS.length,place:['route',...BIOMES.map(b=>b.id),'bridge'],hour:Object.keys(HOURS),weather:['auto',...Object.keys(WEATHER)],style:['auto',...Object.keys(STYLES)],station:known});
+  this.useDriving();this.light();
  }
- useDriving(){const p=this.player,S=this.set;Object.assign(p,{steerHelp:S.steerHelp,curveHelp:S.curveHelp,assist:S.assist,cruise:S.cruise,unit:S.unit,setups:S.setups,preset:S.preset});if(p.id)p.useSetup()}
+ /** Changes the light mix, in part or whole, and gives it to everything that draws. */
+ light(v){
+  const S=this.set,n=Object.assign(LIGHT,lightNow(S.light=cleanLight({...S.light,...v})));
+  G.uCarK.value=n.carEnv;G.uWorldK.value=n.world;G.uWetK.value=n.wet;G.uHaloK.value=n.halo;G.uDiscK.value=n.disc;G.uLit.value=n.lamps;this.player.gloss();if(this.garage)this.room.gloss();else if(this.player.m)this.player.setView(this.player.view);
+ }
+ radioLevel(v){this.set.radio=v;this.audio.rv=v;if(this.audio.ok)this.audio.radio('')}
+ /** Puts one page of the settings back to the usual, or back to `was`, and gives back what it was before. */
+ usual(page,was){
+  const S=this.set,before=structuredClone(Object.fromEntries(PAGES[page].keys.map(k=>[k,S[k]])));if(was)Object.assign(S,was);else resetPage(S,page,{still:this.still});
+  if(page=='drive')this.useDriving();
+  if(page=='sound'){this.audio.vol=S.vol;this.radioLevel(S.radio)}
+  if(page=='picture'){this.light();this.frameRate(S.fps);this.graphics(S.quality);this.styleSet(S.style=='auto'?MODES[this.mode=='menu'?this.scene_:this.mode]?.style||'soft':S.style);this.useDriving();this.player.uDirty=true}
+  if(page=='world'){const n=S.lanes;S.lanes=ROAD.n;this.lanes(n);this.traffic.density=S.traffic;if(S.traffic<.05)this.traffic.clear();for(const k in CHOICES)this.choose(k,S[k]);this.force=null;if(before.place!=S.place)this.ui.move();else this.applyPlace(false);if(!isOpen(S.car,S.deeds,S.cars=='all')&&!this.garage)this.car('sedan')}
+  this.save();return before;
+ }
+ useDriving(){const p=this.player,S=this.set;Object.assign(p,{steerHelp:S.steerHelp,curveHelp:S.curveHelp,assist:S.assist,cruise:S.cruise,unit:S.unit,gauge:S.gauge,setups:S.setups,preset:S.preset});if(p.id)p.useSetup()}
  /** Saving twice changes nothing, and a second tab does not wipe out what was earned in this one: the higher count stays. */
  save(){try{const was=JSON.parse(localStorage.getItem('mx-settings')||'null'),S=this.set;if(was&&S.deeds)richer(S.deeds,was.deeds);localStorage.setItem('mx-settings',JSON.stringify(S))}catch(e){}}
  // ---------- modes ----------
@@ -223,7 +216,7 @@ class Game{
   const up=()=>{drag=null};this.cv.addEventListener('pointerup',up);this.cv.addEventListener('pointercancel',up);this.touch={};
   this.cv.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lost=true;this.ui.toast('The graphics card reset. Restoring…',9)});this.cv.addEventListener('webglcontextrestored',()=>{this.lost=false;this.sky.baked=null;if(this.room?.scene)this.room.reflections();this.post.w=0;this.resize();this.sky.envT=9})}
  radio(id){this.audio.start();if((id=='next'||id=='prev')&&this.audio.info.freq=='MINE')this.jukebox.quiet();this.audio.radio(id);if((id=='next'||id=='prev')&&this.audio.info.freq!='MINE'){this.set.station=STATIONS[this.audio.st].id;this.save()}this.player.uDirty=true;const i=this.audio.info;this.ui.toast(!i.on?'Radio off':id.startsWith('vol')?'Radio volume '+Math.round(this.audio.rv*100):`${i.freq}  ${i.name}`,2,i.on&&!id.startsWith('vol')?id=='track'&&i.freq!='MINE'&&this.audio.coming||i.now:'')}
- control(id){if(['power','next','prev','vol+','vol-'].includes(id))this.radio(id);else this.player.control(id);if(id=='unit'){this.set.unit=this.player.unit;this.save()}this.ui.syncConsole()}
+ control(id){if(['power','next','prev','vol+','vol-'].includes(id)){this.radio(id);if(id.startsWith('vol')){this.set.radio=this.audio.rv;this.save()}}else this.player.control(id);if(id=='unit'){this.set.unit=this.player.unit;this.save()}this.ui.syncConsole()}
  pickStyle(s){this.styleSet(s);this.ui.toast(STYLES[s].name,2,STYLES[s].note)}
  /** Something chosen for Downtown: takes hold at once. */
  choose(k,v){this.set[k]=v;this.save();if(!this.town.on){if(k=='damage'&&v=='off'&&!this.harm.out)this.player.mend();return}if(k=='cityHour'||k=='cityWeather'){this.force=null;this.applyPlace(this.mode=='menu');if(this.mode=='menu')this.fade=.6;else this.sky.time=Math.min(this.sky.time,3)}else if(k=='damage'&&v=='off'&&!this.town.out)this.player.mend()}
@@ -321,6 +314,8 @@ class Game{
  }
  /** Switches a technique by hand. undefined: as the graphics mode says. */
  technique(k,on){if(on===undefined)delete this.set.tech[k];else this.set.tech[k]=!!on;this.tech=techFor(this.level.id,this.set.tech)}
+ /** Too much for the present graphics mode, whatever the player chose. */
+ costly(k){return!techFor(this.level.id,{[k]:true})[k]}
  graphics(mode){this.set.quality=cleanMode(mode);this.gov.set(this.set.quality);this.useLevel()}
  frameRate(rate){this.set.fps=rate;this.gov.want(rate);this.pacer=new Pacer(rate)}
  /** Shaders for what is on the screen. Off to the side where the browser can do that, so the page keeps answering. */
@@ -340,7 +335,7 @@ class Game{
  /** Motion blur and the soft dark in corners. Remembers where the camera was, in numbers that follow the car along the road. */
  lens(dt,FX){
   const p=this.player,c=this.cam,S=this.seen||(this.seen={m:new THREE.Matrix4,at:new THREE.Vector3,q:new THREE.Quaternion,move:new THREE.Vector3}),now={s:p.s,x:pathX(p.s),y:pathY(p.s)},ds=S.s===undefined?1e6:now.s-S.s,mv=S.move.set(S.s===undefined?0:now.x-S.x,S.s===undefined?0:now.y-S.y,-ds);
-  const moved=Math.hypot(c.position.x+mv.x-S.at.x,c.position.z+mv.z-S.at.z),turned=2*Math.acos(Math.min(1,Math.abs(c.quaternion.dot(S.q)))),k=FX.blur&&!this.paused?smear({dt,moved,turned,amount:this.set.motion===false?0:1}):0;
+  const moved=Math.hypot(c.position.x+mv.x-S.at.x,c.position.z+mv.z-S.at.z),turned=2*Math.acos(Math.min(1,Math.abs(c.quaternion.dot(S.q)))),k=FX.blur&&!this.paused?smear({dt,moved,turned,amount:1}):0;
   const ext=p.view=='ext',me={x:p.lat+(this.town.on?0:0),z:0,sin:Math.sin(p.yaw),cos:Math.cos(p.yaw),wide:ext?p.m.M.dim[0]/2+.12:.01,long:ext?p.len/2+.2:.01,mx:0,mz:0};
   const thick=FX.air&&!this.inTun?litFog({x:G.uFog.value.x,y:G.uFog.value.y,lamps:G.uLampOn.value,head:G.uHead.value.y,rain:this.sky.w.rain}):0;
   const out=this.post.optics({cam:c,air:thick?FX.air:0,thick,high:this.world.lampHigh,was:S.m,move:new THREE.Vector3(mv.x,ext?p.y||0:0,mv.z),smear:k,taps:FX.blur,shade:FX.shade,haze:G.uFog.value.x*1.6+.004,cars:k?[me,...movers(this.traffic.cars,{x:p.lat,s:p.s},dt).map(q=>({...q,x:q.x+(this.town.on?0:pathX(p.s-q.z)-pathX(p.s))}))]:[]});
@@ -364,7 +359,7 @@ class Game{
   this.info={calls:r.info.render.calls,tris:r.info.render.triangles};
   // 5. finish
   const B=W.cur,g=B.grade,LK=this.lk=this.lk||{sh:[1,1,1],hi:[1,1,1],sat:1.1,con:.3,exp:1,sun:new THREE.Vector4};const k=this.camFirst?1-Math.exp(-dt*1.2):1;this.camFirst=true;for(let i=0;i<3;i++){LK.sh[i]=lerp(LK.sh[i],g.sh[i],k);LK.hi[i]=lerp(LK.hi[i],g.hi[i],k)}LK.sat=lerp(LK.sat,g.sat,k);LK.con=lerp(LK.con,g.con,k);const eT=(this.inTun?1.5:1)*lerp(1,1.35,G.uNight.value);LK.exp=lerp(LK.exp,eT,this.manual?1:1-Math.exp(-dt*1.6));
-  LK.bloom=T.bloom;LK.grade=T.grading;LK.aces=T.tonemap;LK.fade=this.fade>0?sstep(0,1,this.fade):0;const sd=G.uSunDir.value,sp=new THREE.Vector3(c.position.x+sd.x*1000,c.position.y+sd.y*1000,c.position.z+sd.z*1000).project(c);const front=sd.dot(new THREE.Vector3(0,0,-1).applyQuaternion(c.quaternion))>.1;const sx=sp.x*.5+.5,sy=sp.y*.5+.5,edge=clamp(1.35-Math.max(Math.abs(sp.x),Math.abs(sp.y)),0,1);LK.sun.set(sx,sy,T.shafts&&front&&!this.inTun?.20*edge*clamp(this.sky.sun.intensity/3)*(1-G.uNight.value):0,0);
+  LK.bloom=T.bloom;LK.grade=T.grading;LK.aces=T.tonemap;LK.fade=this.fade>0?sstep(0,1,this.fade):0;const sd=G.uSunDir.value,sp=new THREE.Vector3(c.position.x+sd.x*1000,c.position.y+sd.y*1000,c.position.z+sd.z*1000).project(c);const front=sd.dot(new THREE.Vector3(0,0,-1).applyQuaternion(c.quaternion))>.1;const sx=sp.x*.5+.5,sy=sp.y*.5+.5,edge=clamp(1.35-Math.max(Math.abs(sp.x),Math.abs(sp.y)),0,1);LK.sun.set(sx,sy,T.shafts&&front&&!this.inTun?LIGHT.shafts*edge*clamp(this.sky.sun.intensity/3)*(1-G.uNight.value):0,0);
   po.render(src,LK,dt);G.uFog.value.x=fx;G.uFog.value.y=fy}
 }
 const g=window.__g=new Game;

@@ -78,7 +78,7 @@ export class CityScene {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...p, ...decks], 3)); g.computeVertexNormals(); { const n = g.getAttribute('normal'); for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); }
     const W = this.w, own = { uRD: { value: W.rd }, uRN: { value: W.rn }, uCD: { value: W.cd }, uGD: { value: W.gd }, uPlan: { value: plan() }, uTS: this.uTS = { value: 0 } };
     const mat = bend(new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0, envMapIntensity: .55, side: THREE.DoubleSide }), 'FLIPY', { key: 'cityfloor', uniforms: own,
-      fpars: `uniform sampler2D uRD,uRN,uCD,uRefl,uPlan;uniform highp sampler2DArray uGD;uniform float uReflOn,uTS;uniform vec2 uRes;float rR,rPud;vec3 rN;
+      fpars: `uniform sampler2D uRD,uRN,uCD,uRefl,uPlan;uniform highp sampler2DArray uGD;uniform float uReflOn,uTS,uWetK;uniform vec2 uRes;float rR,rPud;vec3 rN;
         float hw(float k){return k==0.||k==3.||k==5.||k==8.||k==10.?9.:6.;}
         float ln(float d,float w,float f){return 1.-smoothstep(w-f,w+f,abs(d));}
         vec4 pl(vec2 k){return texelFetch(uPlan,ivec2(clamp(k,0.,10.)),0);}
@@ -111,9 +111,9 @@ export class CityScene {
         vec3 r=mix(a,vec3(.82,.82,.78)*.85,clamp(mk,0.,1.));r=mix(r,vec3(.86,.58,.1)*.85,clamp(yy,0.,1.));
         float gut=smoothstep(1.,.0,min(ns>.5?w.x-ad.x:9.,ew>.5?w.y-ad.y:9.))*(1.-jn);r*=1.-.3*gut;
         vec3 c=mix(b,r,road);
-        float pud=smoothstep(.5,.6,n1*.62+n2*.42+.14*gut);rPud=pud*smoothstep(.35,.9,uWet)*mix(.55,1.,road);c*=1.-.42*uWet;c=mix(c,c*.72,rPud);
+        float pud=smoothstep(.46,.68,n1*.62+n2*.42+.14*gut);rPud=pud*smoothstep(.35,.9,uWet)*mix(.3,1.,road)*(1.-.75*smoothstep(35.,170.,dist));c*=1.-.42*uWet;c=mix(c,c*.72,rPud);
         float sn=uSnow*smoothstep(.25,.75,n1+n3*.25+.35*(1.-road)-.1);c=mix(c,vec3(.76,.8,.87)*(.85+.25*n3),clamp(sn*1.1,0.,.97));
-        rR=mix(mix(.92,.72,road*nr.r*.3),.36,uWet*.75);rR=mix(rR,.05,rPud);rR=mix(rR,.85,sn);rN=vec3((nr.gb*2.-1.)*(1.-rPud)*.5*road/(1.+dist*.03),1.);
+        rR=mix(mix(.92,.72,road*nr.r*.3),.5,uWet*.75);rR=mix(rR,.24,rPud);rR=mix(rR,.85,sn);rN=vec3((nr.gb*2.-1.)*(1.-rPud)*.5*road/(1.+dist*.03),1.);
         diffuseColor.rgb=c;}`,
       rough: 'roughnessFactor=rR;', normal: 'normal=normalize(normal+(viewMatrix*vec4(rN.x,0.,-rN.y,0.)).xyz*.5);', post: WET_POST });
     const m = this.ground = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; m.position.y = .02; this.add(m);
@@ -126,10 +126,10 @@ export class CityScene {
 
   water() {
     const mat = new THREE.ShaderMaterial({ uniforms: { ...G, uTS: this.uTS }, vertexShader: `${BEND_GLSL}varying vec3 vSP,vWP;void main(){vec4 p=modelMatrix*vec4(position,1.);vSP=p.xyz;p.y*=uFlip;vWP=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
-      fragmentShader: `${SKY_GLSL}uniform sampler2D uNoise;uniform float uTime,uTS,uNight,uLampOn;uniform vec3 uCam,uLampCol;varying vec3 vSP,vWP;
+      fragmentShader: `${SKY_GLSL}uniform sampler2D uNoise;uniform float uTime,uTS,uNight,uLampOn,uWorldK;uniform vec3 uCam,uLampCol;varying vec3 vSP,vWP;
         #define W(q) (texture2D(uNoise,(q)/64.+vec2(uTime*.006,uTime*.004)).r+.5*texture2D(uNoise,(q)/32.-vec2(uTime*.009,.0)).g+.25*texture2D(uNoise,(q)/16.+vec2(.0,uTime*.013)).r)
         void main(){vec2 p=vec2(vSP.x,-vSP.z+uTS);float D=length(vWP-uCam);float h=W(p),hx=W(p+vec2(.5,0.)),hy=W(p+vec2(0.,.5));vec3 n=normalize(vec3((h-hx)*2.,1.,(hy-h)*2.)/vec3(1.+D*.004,1.,1.+D*.004));vec3 V=normalize(uCam-vWP);float fr=.03+.97*pow(1.-max(dot(n,V),0.),5.);vec3 r=reflect(-V,n);r.y=abs(r.y);
-        vec3 deep=vec3(.03,.13,.14)*(dot(uSunCol,vec3(.25))+dot(skyAt(vec3(0.,1.,0.),6.),vec3(.4)));vec3 c=mix(deep,skyAt(r,2.5),fr);c+=uSunCol*pow(max(dot(r,uSunDir),0.),260.)*4.;c+=uLampCol*uLampOn*.05*smoothstep(.75,1.,h);
+        vec3 deep=vec3(.03,.13,.14)*(dot(uSunCol,vec3(.25))+dot(skyAt(vec3(0.,1.,0.),6.),vec3(.4)));vec3 c=mix(deep,skyAt(r,2.5),fr);c+=min(uSunCol*pow(max(dot(r,uSunDir),0.),260.)*3.,vec3(1.5))*uWorldK;c+=uLampCol*uLampOn*.05*smoothstep(.75,1.,h);
         vec3 v=vWP-uCam;float fo=1.-exp(-pow(D*(uFog.x+uFog.y*.02),1.25));c=mix(c,hazeCol(normalize(v)),clamp(fo,0.,1.));gl_FragColor=vec4(c,1.);}` });
     const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const put = (x0, x1, s0, s1) => { const m = new THREE.Mesh(g, mat); m.scale.set(x1 - x0, 1, s1 - s0); m.position.set((x0 + x1) / 2, -1.7, 0); m.home = (s0 + s1) / 2; m.frustumCulled = false; this.add(m); return m; };
     this.seas = [put(-400, SIZE + 40, BANK[0] - 1, BANK[1] + 1), put(SIZE + 36, 4200, -2200, 3200)];
