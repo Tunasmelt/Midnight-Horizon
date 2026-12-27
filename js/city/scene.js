@@ -136,7 +136,7 @@ export class CityScene {
   }
 
   things() {
-    this.kinds = {}; const list = this.city.props, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
+    this.kinds = {}; this.city.props.forEach((p, no) => { p.no = no; }); const list = this.city.props, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
     const mat = bend(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .05 }), 'ANCHOR', { key: 'thing' }), deep = depthMat('ANCHOR');
     for (const kind in THINGS) {
       const mine = list.filter(p => p.kind === kind), m = new THREE.InstancedMesh(THINGS[kind](), mat, Math.max(1, mine.length)); m.count = mine.length; m.customDepthMaterial = deep; m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
@@ -150,10 +150,22 @@ export class CityScene {
     if (v < 1) return out;
     for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const p of this.near.get(`${i},${j}`) || []) {
       if (p.fly || p.i < 0 || p.of) continue; const dx = p.x - at.x, ds = p.s - at.s; if (Math.abs(dx * f[0] + ds * f[1]) > size.len / 2 + .3 || Math.abs(dx * f[1] - ds * f[0]) > size.wid / 2 + .3) continue;
-      const R = Math.random, side = (dx * f[1] - ds * f[0]) * 1.4; p.fly = { x: p.x, y: .02, s: p.s, vx: vx * (.9 + R() * .5) + f[1] * side, vy: 1.5 + v * (.12 + R() * .16), vs: vs * (.9 + R() * .5) - f[0] * side, q: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -p.yaw), w: new THREE.Vector3(R() * 2 - 1, R() * 2 - 1, R() * 2 - 1).multiplyScalar(2 + v * .5), t: 0 }; if (v > 4 && GIVES[p.kind]?.parts) { p.fly.still = true; p.fly.M = NONE.clone(); p.m.setMatrixAt(p.i, NONE); p.m.instanceMatrix.needsUpdate = true; } this.loose.push(p); out.push(p);
+      this.toss(p, vx, vs, (dx * f[1] - ds * f[0]) * 1.4, f); out.push(p);
     }
     return out;
   }
+  /** One small thing takes off, or goes to pieces. */
+  toss(p, vx, vs, side = 0, f = [0, 0]) {
+    const R = Math.random, v = Math.hypot(vx, vs); { p.fly = { x: p.x, y: .02, s: p.s, vx: vx * (.9 + R() * .5) + f[1] * side, vy: 1.5 + v * (.12 + R() * .16), vs: vs * (.9 + R() * .5) - f[0] * side, q: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -p.yaw), w: new THREE.Vector3(R() * 2 - 1, R() * 2 - 1, R() * 2 - 1).multiplyScalar(2 + v * .5), t: 0 }; if (v > 4 && GIVES[p.kind]?.parts) { p.fly.still = true; p.fly.M = NONE.clone(); p.m.setMatrixAt(p.i, NONE); p.m.instanceMatrix.needsUpdate = true; } this.loose.push(p); }
+    return p;
+  }
+  /** A friend broke this. Without speed it has been lying there for a while. */
+  breakAt(no, vx, vs) {
+    const p = this.city.props[no]; if (!p || p.fly || p.i === undefined || p.i < 0) return null; const lying = Math.hypot(vx, vs) < .5; if (p.of) { if (!p.post) return null; p.post.down = true; this.fell(p.post, vx || .5, vs || .3); if (lying && p.fly) p.fly.fell = 1.5; return p; }
+    this.toss(p, lying ? 5 : vx, lying ? 0 : vs, 0); if (lying && !p.fly.still) { p.fly.x += (no % 5) - 2; p.fly.s += (no % 3) - 1; p.fly.vy = 0; p.fly.vx = p.fly.vs = 0; } return p;
+  }
+  /** Numbers of everything that is broken now. */
+  broken() { return this.loose.map(p => p.no); }
   /** A lamp or a signal falls over, away from the car, and goes dark. */
   fell(post, vx, vs) {
     const p = post.prop || (post.prop = this.city.props.find(q => q.post === post)); if (!p || p.fly) return null; const v = Math.hypot(vx, vs) || 1;

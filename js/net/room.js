@@ -1,17 +1,19 @@
 // A room as one player sees it: finds it, keeps it through a bad connection, and talks to the friends in it.
 // The socket, the links and the clock are handed in, so this works in a test as it does in the game.
-import { Friend, pack } from './friend.js';
+import { Friend, pack, pace } from './friend.js';
 export const cleanCode = t => (typeof t === 'string' ? t : '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 const TRIES = 7, HOLD = 12000, EVENTS = ['cruise', 'blitz', 'checkpoint', 'circuit'], whole = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 /** Which messages from a friend are believed. */
 const KINDS = new Map(Object.entries({
   gate: d => whole(d.gate, 0, 20) && whole(d.n, 1, 60), finish: d => Number.isFinite(d.at) && d.at > 0 && d.at < 7200, ready: d => whole(d.run, 0, 1e9), bye: () => true, horn: () => true,
+  gold: d => whole(d.n, 0, 1e6) && (d.by === null || typeof d.by === 'string' && d.by.length < 41) && [d.x, d.s, d.left].every(Number.isFinite) && whole(d.c, 0, 9) && whole(d.r, 0, 9) && typeof d.over === 'boolean',
+  hit: d => typeof d.to === 'string' && whole(d.car, 0, 1e9) && [d.vx, d.vs, d.turn, d.into, d.side, d.along].every(v => Number.isFinite(v) && Math.abs(v) < 90), broke: d => Array.isArray(d.list),
   start: d => EVENTS.includes(d.event) && whole(d.course, 0, 20) && whole(d.run, 0, 1e9) && Array.isArray(d.order) && d.order.length > 0 && d.order.length <= 6 && d.order.every(i => typeof i === 'string' && i.length < 41), go: d => whole(d.run, 0, 1e9),
 }));
 
 export class Room {
   constructor({ socket, peer, now, name, car, col, hear }) {
-    Object.assign(this, { socket, peer, now, name, car, col, hear: hear || (() => {}) }); this.id = this.key = null; this.code = ''; this.people = []; this.friends = new Map(); this.links = new Map(); this.seen = new Map(); this.n = 0; this.state = 'off'; this.run = null; this.moved = 0; this.away = new Map(); this.closing = []; this.listed = new Set(); this.log = []; this.runs = new Map();
+    Object.assign(this, { socket, peer, now, name, car, col, hear: hear || (() => {}) }); this.id = this.key = null; this.code = ''; this.people = []; this.friends = new Map(); this.links = new Map(); this.seen = new Map(); this.n = 0; this.state = 'off'; this.run = null; this.away = new Map(); this.closing = []; this.listed = new Set(); this.log = []; this.runs = new Map();
   }
   get host() { return !!this.id && this.people[0]?.id === this.id; }
   others() { return this.people.filter(p => p.id !== this.id); }
@@ -64,25 +66,31 @@ export class Room {
   toServer(m) { if (this.up && this.line) this.line.send(JSON.stringify(m)); }
 
   // ---------- talking ----------
-  /** Says something every friend must hear, once: over the link and through the server, whichever comes first. */
-  send(d) { const m = { ...d, k: ++this.n }, text = JSON.stringify(m); if (d.t !== 'bye') { this.log.push(m); if (this.log.length > 40) this.log.shift(); } for (const l of this.links.values()) if (l.open) l.send(text, true); if (this.state === 'in') this.toServer({ t: 'all', d: m }); }
+  /** Says something every friend must hear, once: over the link and through the server, whichever comes first. once: not worth repeating to someone who comes back later. */
+  send(d, once = false) { const m = { ...d, k: ++this.n }, text = JSON.stringify(m); if (d.t !== 'bye' && !once) { this.log.push(m); if (this.log.length > 40) this.log.shift(); } for (const l of this.links.values()) if (l.open) l.send(text, true); if (this.state === 'in') this.toServer({ t: 'all', d: m }); }
   /** Says this event's news again to everyone without a link: they, or we, may have been away. What was heard before is skipped there. */
   retell() { const far = this.others().filter(p => !this.links.get(p.id)?.open).map(p => p.id); if (far.length) for (const d of this.log) this.toServer({ t: 'all', to: far, d }); }
   from(id, d) {
-    const f = this.friends.get(id); if (!f) return; if (Array.isArray(d)) { f.hear(d, this.now()); return; }
+    const f = this.friends.get(id); if (!f) return; if (Array.isArray(d)) { if (d[0] === 'p') f.hear(d, this.now()); else if (d[0] === 't' || d[0] === 'd') this.hear('wire', { from: id, m: d }); return; }
     if (!d || typeof d !== 'object' || typeof d.t !== 'string' || !KINDS.has(d.t) || !KINDS.get(d.t)(d) || !whole(d.k, 1, 1e9)) return;
     const seen = this.seen.get(id) || new Set; if (seen.has(d.k)) return; seen.add(d.k); if (seen.size > 400) seen.delete(seen.values().next().value); this.seen.set(id, seen);
-    if ((d.t === 'start' || d.t === 'go') && this.people[0]?.id !== id) return;
+    if ((d.t === 'start' || d.t === 'go' || d.t === 'gold') && this.people[0]?.id !== id) return;
     if (d.t === 'bye') { const p = this.people.find(q => q.id === id); if (p) this.gone(p); }
     else if (d.t === 'start') { if (d.run < (this.runs.get(id) || 0)) return; this.runs.set(id, d.run); if (this.run?.run !== d.run) this.log = []; this.starting(d); } else if (d.t === 'go') this.going(d.run); else if (d.t === 'ready') { if (this.run?.run === d.run) { this.run.ready.add(id); if (this.run.went && this.host) this.send({ t: 'go', run: d.run }); } }
     else this.hear(d.t, { ...d, from: id });
   }
-  /** Tells the friends where this car is, as often as each connection can take. */
+  /** Tells the friends where this car is: often to those near by, seldom to those at the other end of the city. */
   move(o) {
-    const t = this.now(); if (t - this.moved < 48) return; this.moved = t; const m = pack({ ...o, t }), text = JSON.stringify(m), far = []; this.turn = (this.turn || 0) + 1;
-    for (const p of this.others()) { const l = this.links.get(p.id); if (l?.open) l.send(text, false); else far.push(p.id); }
-    if (far.length && this.turn % 2 === 0) this.toServer({ t: 'all', to: far, d: m });
+    const t = this.now(); let m = null, text = ''; const far = [];
+    for (const p of this.others()) {
+      const l = this.links.get(p.id), f = this.friends.get(p.id), every = f && f.at > 0 ? pace(Math.hypot(f.x - o.x, f.s - o.s)) : 48; if (f && t - (f.told ?? -1e9) < (l?.open ? every - 4 : 92)) continue; if (f) f.told = t;
+      if (!m) { m = pack({ ...o, t }); text = JSON.stringify(m); } if (l?.open) l.send(text, false); else far.push(p.id);
+    }
+    if (far.length) this.toServer({ t: 'all', to: far, d: m });
   }
+  /** Something for one friend that may get lost: the next one replaces it. */
+  whisper(id, m) { const l = this.links.get(id); if (l?.open) l.send(JSON.stringify(m), false); else this.toServer({ t: 'all', to: [id], d: m }); }
+  linked(id) { return !!this.links.get(id)?.open; }
 
   // ---------- events ----------
   start(event, course = 0) { if (!this.host || !EVENTS.includes(event)) return false; this.log = []; this.run = { event, course: Math.max(0, Math.min(20, course | 0)), order: this.people.slice(0, 6).map(p => p.id), run: (this.run?.run || 0) + 1 }; this.tellStart(); return true; }

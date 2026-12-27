@@ -43,15 +43,17 @@ export class Streets {
     c.then = this.next(road); this.put(c); return c;
   }
   /** Keeps about `want` cars around a spot: none closer than `clear` when they appear, none further than `far`. */
-  fill(x, s, want, { clear = 75, far = 230, parked = 0 } = {}) {
-    this.cars = this.cars.filter(c => c.keep || Math.hypot(c.x - x, c.s - s) < far + 25 && !(c.wait > 14 && Math.hypot(c.x - x, c.s - s) > 60));
-    let moving = 0, still = 0; for (const c of this.cars) if (!c.keep) c.parked ? still++ : moving++;
-    if (moving > want) { const far1 = this.cars.filter(c => !c.keep && !c.parked).sort((a, b) => Math.hypot(b.x - x, b.s - s) - Math.hypot(a.x - x, a.s - s)), out = new Set(far1.slice(0, Math.ceil((moving - want) * (want ? .34 : 1)))); this.cars = this.cars.filter(c => !out.has(c)); moving -= out.size; }
+  fill(x, s, want, { clear = 75, far = 230, parked = 0, friends = [], others = [] } = {}) {
+    // A car near a friend stays, even when this player has driven off: the friend is looking at it.
+    const seen = c => friends.some(f => Math.hypot(c.x - f.x, c.s - f.s) < 165); this.others = others;
+    this.cars = this.cars.filter(c => c.keep || (Math.hypot(c.x - x, c.s - s) < far + 25 || seen(c)) && !(c.wait > 14 && Math.hypot(c.x - x, c.s - s) > 60));
+    let moving = 0, still = 0; for (const c of this.cars) if (!c.keep && Math.hypot(c.x - x, c.s - s) < far + 25) c.parked ? still++ : moving++;
+    if (moving > want) { const far1 = this.cars.filter(c => !c.keep && !c.parked && !(friends.length && seen(c))).sort((a, b) => Math.hypot(b.x - x, b.s - s) - Math.hypot(a.x - x, a.s - s)), out = new Set(far1.slice(0, Math.ceil((moving - want) * (want ? .34 : 1)))); this.cars = this.cars.filter(c => !out.has(c)); moving -= out.size; }
     for (let tries = 0; moving < want && tries < 24; tries++) {
       const a = [Math.floor(this.R() * (N + 1)), Math.floor(this.R() * (N + 1))], list = neighbours(a); if (!list.length) continue;
       const mx = a[0] * BLOCK, ms = a[1] * BLOCK; if (Math.hypot(mx - x, ms - s) > far + 40) continue;
       const c = this.make(a, list[Math.floor(this.R() * list.length)], this.R() * 70), d = Math.hypot(c.x - x, c.s - s);
-      if (d < clear || d > far || this.crowded(c, 3)) continue;
+      if (d < clear || d > far || this.crowded(c, 3) || friends.some(f => Math.hypot(c.x - f.x, c.s - f.s) < Math.min(60, clear))) continue;
       this.cars.push(c); moving++;
     }
     for (let tries = 0; still < parked && tries < 16; tries++) {
@@ -63,7 +65,7 @@ export class Streets {
       this.cars.push(c); still++;
     }
   }
-  crowded(c, room) { return this.cars.some(q => q !== c && Math.hypot(q.x - c.x, q.s - c.s) < (q.T.ln + c.T.ln) / 2 + room); }
+  crowded(c, room) { return [...this.cars, ...(this.others || [])].some(q => q !== c && Math.hypot(q.x - c.x, q.s - c.s) < (q.T.ln + c.T.ln) / 2 + room); }
   put(c) { const [x, s] = c.road.at(c.t); c.x = x + c.ox; c.s = s + c.os; c.yaw = c.road.yaw(c.t) + c.spin; c.y = Math.max(0, ground(c.x, c.s)); }
 
   /** others: anything else on the road, { x, s, yaw, v, len, wid }. */
