@@ -263,3 +263,5 @@ body[data-ui=garage] #garage{bottom:78px;padding-bottom:12px}
 #load.stopped .track,#load.stopped #pct{display:none}#load.stopped #lmsg{max-width:34em;font-size:clamp(18px,2.4vw,22px);line-height:1.45;margin:0}#load.stopped #retry{justify-self:start;min-height:48px;padding:8px 26px;margin-top:6px;font-size:18px}
 /* Pedals above the arrows: YouTube's window moves to the free side */
 .fingers[data-pedals=left] #tube{left:auto;right:max(8px,env(safe-area-inset-right));top:calc(var(--under,70px) + 6px)}
+/* A phone lying down has no height to spare for two lines of talk about the city */
+@media(max-height:560px){#menu:has(#sideBtn:not([hidden])) #about{display:none}#line:has(#sideBtn:not([hidden])) #lineNote{font-size:14px}}
