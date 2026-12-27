@@ -43,7 +43,7 @@ export class Race {
   step(dt, places) {
     const news = [];
     if (this.kind === 'cruise' || this.over) return news;
-    if (this.wait > 0) { const was = Math.ceil(this.wait); this.wait -= dt; const now = Math.ceil(this.wait); if (now < was) news.push(now > 0 ? { type: 'count', n: now } : { type: 'go' }); return news; }
+    if (this.wait > 0) { this.wait -= dt; const now = Math.max(0, Math.ceil(this.wait)); if (now !== this.said && (this.said = now) < COUNT + 1) news.push(now > 0 ? { type: 'count', n: now } : { type: 'go' }); return news; }
     this.time += dt;
     for (const { id, x, s } of places) {
       const r = this.racers.get(id); if (!r) continue; r.x = x; r.s = s;

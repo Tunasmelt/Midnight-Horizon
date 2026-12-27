@@ -55,6 +55,7 @@ The owner asked for a mode with a whole city, played like Midtown Madness: drive
 - js/sky.js
 - js/marks.js
 - js/debug.js
+- tests/unit/city.test.js
 - index.html
 - style.css
 - assets/people.bin (planned)

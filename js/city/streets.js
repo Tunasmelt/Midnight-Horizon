@@ -44,6 +44,7 @@ export class Streets {
   fill(x, s, want, { clear = 75, far = 230, parked = 0 } = {}) {
     this.cars = this.cars.filter(c => c.keep || Math.hypot(c.x - x, c.s - s) < far + 25 && !(c.wait > 14 && Math.hypot(c.x - x, c.s - s) > 60));
     let moving = 0, still = 0; for (const c of this.cars) if (!c.keep) c.parked ? still++ : moving++;
+    if (moving > want) { const far1 = this.cars.filter(c => !c.keep && !c.parked).sort((a, b) => Math.hypot(b.x - x, b.s - s) - Math.hypot(a.x - x, a.s - s)), out = new Set(far1.slice(0, Math.ceil((moving - want) * (want ? .34 : 1)))); this.cars = this.cars.filter(c => !out.has(c)); moving -= out.size; }
     for (let tries = 0; moving < want && tries < 24; tries++) {
       const a = [Math.floor(this.R() * (N + 1)), Math.floor(this.R() * (N + 1))], list = neighbours(a); if (!list.length) continue;
       const mx = a[0] * BLOCK, ms = a[1] * BLOCK; if (Math.hypot(mx - x, ms - s) > far + 40) continue;
