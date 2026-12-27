@@ -4,18 +4,18 @@
  * draw: pixels = share of the screen's size, sharp = most screen pixels per CSS pixel, out = the same for the picture after it has been drawn up to size, smooth = edge samples,
  * shadow = shadow picture size, view = 160 m stretches ahead, mirrored = size of the wet-road picture (0 is none),
  * mirror = share of frames that refresh the rear-view mirror, rain and plants = share kept,
- * lazy = pictures between two in which Downtown's shadows are worked out again (none is every picture), detail = how far out cars keep their full shape, gauges = redraws a second,
+ * shades = share of pictures in which Downtown's shadows are worked out again, detail = how far out cars keep their full shape, gauges = redraws a second,
  * blur = samples along the smear at speed (0 is none), air = steps through lit fog (0 is none), shade = soft dark in corners and under things.
  */
 export const GRAPHICS = {
   performance: { name: 'Performance', note: 'For laptops without a graphics card', cost: 0.32,
-    draw: { pixels: 0.65, sharp: 1, out: 1.5, smooth: 0, shadow: 1024, view: 6, mirrored: 0, mirror: 0.34, rain: 0.4, plants: 0.55, detail: 0.5, lazy: 2, gauges: 30, blur: 0, air: 0, shade: 0 } },
+    draw: { pixels: 0.65, sharp: 1, out: 1.5, smooth: 0, shadow: 1024, view: 6, mirrored: 0, mirror: 0.34, rain: 0.4, plants: 0.55, detail: 0.5, shades: 0.34, gauges: 30, blur: 0, air: 0, shade: 0 } },
   balanced: { name: 'Balanced', note: 'Reflections and shadows, a little softer', cost: 0.58,
-    draw: { pixels: 0.72, sharp: 1.25, out: 1.75, smooth: 2, shadow: 1024, view: 8, mirrored: 0.35, mirror: 0.5, rain: 0.7, plants: 0.8, detail: 0.7, lazy: 1, gauges: 60, blur: 5, air: 0, shade: 0 } },
+    draw: { pixels: 0.72, sharp: 1.25, out: 1.75, smooth: 2, shadow: 1024, view: 8, mirrored: 0.35, mirror: 0.5, rain: 0.7, plants: 0.8, detail: 0.7, shades: 0.5, gauges: 60, blur: 5, air: 0, shade: 0 } },
   quality: { name: 'Quality', note: 'The look the game was made for', cost: 1,
-    draw: { pixels: 1, sharp: 1.5, out: 2, smooth: 4, shadow: 2048, view: 10, mirrored: 0.5, mirror: 0.5, rain: 1, plants: 1, detail: 1, gauges: 60, blur: 9, air: 14, shade: 1 } },
+    draw: { pixels: 1, sharp: 1.5, out: 2, smooth: 4, shadow: 2048, view: 10, mirrored: 0.5, mirror: 0.5, rain: 1, plants: 1, detail: 1, shades: 1, gauges: 60, blur: 9, air: 14, shade: 1 } },
   ultra: { name: 'Ultra', note: 'Sharper everything, for a strong graphics card', cost: 1.8,
-    draw: { pixels: 1, sharp: 2, out: 2, smooth: 4, shadow: 4096, view: 12, mirrored: 0.75, mirror: 1, rain: 1, plants: 1, detail: 2, gauges: 60, blur: 13, air: 22, shade: 1 } },
+    draw: { pixels: 1, sharp: 2, out: 2, smooth: 4, shadow: 4096, view: 12, mirrored: 0.75, mirror: 1, rain: 1, plants: 1, detail: 2, shades: 1, gauges: 60, blur: 13, air: 22, shade: 1 } },
 };
 const OLD = { low: 'performance', medium: 'balanced', high: 'quality' };
 
