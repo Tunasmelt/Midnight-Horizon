@@ -36,6 +36,7 @@ Stack: see SPEC.md Tech stack.
 | COMP-27 | Damage on the expressway (`js/harm.js`) | COMP-01, COMP-24, three |
 | COMP-28 | Cars to earn: what counts and what it opens (`js/deeds.js`). Pure numbers | — |
 | COMP-29 | The player's own music: links, playlist files, YouTube's player (`js/music.js`, `js/jukebox.js`) | COMP-07 |
+| COMP-30 | Start: small first pictures, files kept on the device (`js/keep.js`, `sw.js`, `server/files.mjs`, `scripts/make-first.mjs`) | none |
 | COMP-22 | Room server: who is in which room, passes messages on (`server/rooms.js`, `api/ws.js`) | ws |
 | COMP-23 | Rooms in the game: finding friends, links between players, friends in motion, shared traffic and dents (`js/net/`) | COMP-20 |
 | COMP-10 | Tools: local server, browser check, public build (`scripts/`) | Node, puppeteer-core |
