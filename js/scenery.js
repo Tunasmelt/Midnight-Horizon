@@ -177,5 +177,5 @@ export class Scenery {
     const put = (m, x, y, z, ry, rx, rz, k, flat) => { if (m.count >= m.instanceMatrix.count) return; this.E.set(rx, ry, rz); this.M.compose(this.P.set(x, y, z), this.Q.setFromEuler(this.E), this.S.set(k, k * (flat ?? 1), k)); m.setMatrixAt(m.count++, this.M); m.instanceMatrix.needsUpdate = true; };
     for (const l of this.list) { put(this.kind(`${l.kind}|${l.side}`), l.x, l.y, -(l.s - s), 0, 0, 0, 1); if (Math.abs(l.s - s) < 1700) for (const q of moving(l, t)) put(this.part(q.part), l.x + q.x, l.y + q.y, -(l.s - s + q.s), q.ry, q.rx, q.rz, q.k, q.flap === undefined ? 1 : Math.sin(q.flap) * 1.1 + .25); }
   }
-  dispose() { for (const m of [...Object.values(this.kinds), ...Object.values(this.parts), ...(this.great ? [this.great] : [])]) { m.geometry.dispose(); m.dispose(); } this.group.removeFromParent(); }
+  dispose() { for (const m of [...Object.values(this.kinds), ...Object.values(this.parts), ...(this.great ? [this.great] : [])]) { m.geometry.dispose(); m.dispose?.(); } this.group.removeFromParent(); }
 }
