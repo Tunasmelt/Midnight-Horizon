@@ -4,7 +4,7 @@ last_verified: 2026-12-26
 ---
 # Security
 
-*Plain version:* the game has no accounts, server or database, so there is little to attack. The real risks are secrets landing in a public repo, and outside code or files getting in.
+*Plain version:* the game has no accounts or database, and its one small server only introduces friends to each other, so there is little to attack. The real risks are secrets landing in a public repo, and outside code or files getting in.
 
 ## Threats
 | ID | Where | Threat | Guardrail | Status |
@@ -16,6 +16,9 @@ last_verified: 2026-12-26
 | SEC-05 | Page load | Google Fonts sees the visitor's address | Bundle the two fonts | open, Phase 4 |
 | SEC-06 | Public host | Injected scripts, framing | Content-Security-Policy header | open, Phase 4 |
 | SEC-07 | Local server | Serves files outside the game | Bound to 127.0.0.1, with a list of allowed paths | in place |
+| SEC-08 | Room server | Other sites or scripts use it up | Only pages of the same site may connect; limits on size, pace, players per room and rooms; quiet connections are closed | in place |
+| SEC-09 | Messages from friends | Broken or hostile values reach the game | Every number is checked and held in range, names are cut to 14 plain characters and shown as text only | in place |
+| SEC-10 | Links between players | Friends can learn each other's internet address; the address finder (stun.cloudflare.com) sees it too | Only inside a room the player chose to enter; said on the room screen | accepted |
 
 ## Secrets
 None. If one is ever needed, it goes in `.env`, which is ignored by git, and only its name is written here.

@@ -60,6 +60,9 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | pedestrian | A person walking in Downtown. Nobody can be hit | NPC |
 | ramp | A slope to jump from | bridge |
 | room | Up to six players who drive Downtown together, found by a code of four letters | event |
+| host | The player who may start an event in a room | server, owner |
+| friend | Another player in the same room | rival, pedestrian |
+| link | The direct connection between two players in a room | room, server |
 | touch button | A button on the screen for playing without keys: an arrow, a pedal or one along the top | key |
 | pedal | The touch button for going or braking | arrow |
 | console | The pull-up panel for radio, climate, wipers and lights | HUD, menu |
@@ -86,6 +89,7 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-016 Eight cars, eight characters (see docs/features/FEAT-016.md)
 - FEAT-017 Made for phones (see docs/features/FEAT-017.md)
 - FEAT-018 Downtown (see docs/features/FEAT-018.md)
+- FEAT-019 Rooms for friends (see docs/features/FEAT-019.md)
 
 ## Non-goals
 - Losing points, damage or any other punishment for a collision

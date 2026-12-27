@@ -97,3 +97,9 @@ Append-only. Supersede, never edit.
 - Decision: Downtown has rivals and rooms. A room lives only in memory, has no accounts and stores nothing. A crash still costs nothing but speed, and pedestrians cannot be hit.
 - Alternatives: a separate game, which would split the cars, sound and weather in two.
 - Consequences: "No punishment" stays a non-goal to break. The expressway modes stay as they are.
+
+## ADR-017 — The server introduces, the players carry the race
+- Context: on Vercel two players of one room can reach different copies of a function, and every connection ends when the function's time is up. A shared store would need an account with another company.
+- Decision: a room lives in the memory of one copy. A player who does not find the code tries again on a new connection. Once in, players open direct links to each other, and positions, gates and finishes go over those. The server passes the same messages on for players whose networks do not allow a link. In a room there is no other traffic, because every player's own would differ.
+- Alternatives: Redis, which is right when many rooms run at once; a server that runs the race, which costs money for as long as anyone drives.
+- Consequences: friends in a room can learn each other's internet address, as in any direct call. Each player's own game says when it passed a gate, which is fine among friends and not for strangers.
