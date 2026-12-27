@@ -68,6 +68,9 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | plan | The city as flat shapes, from which both maps are drawn | full map, course |
 | gate | A lit column in a street that an event asks the player to drive through | stop, checkpoint |
 | rival | A car driven by the game that races the player in an event | traffic car |
+| skill | How good the rivals are: Easy, Usual or Hard | level, mode |
+| hint | The short text at the start of a drive that says what to press | toast, news |
+| build | How tall and how broad somebody in the street is | model |
 | pedestrian | A person walking in Downtown. The player chooses whether they can be run over | NPC |
 | temper | How a traffic car's driver feels: neutral, or angry for a while | aggression, health |
 | umbrella | What pedestrians carry in the rain | roof |
@@ -169,6 +172,9 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-052 A steering wheel that touches nothing (see docs/features/FEAT-052.md)
 - FEAT-053 Downtown without stutter (see docs/features/FEAT-053.md)
 - FEAT-054 A city that lives (see docs/features/FEAT-054.md)
+- FEAT-055 Fair rules on every road (see docs/features/FEAT-055.md)
+- FEAT-056 Everything can be seen and reached (see docs/features/FEAT-056.md)
+- FEAT-057 Different people, each with room (see docs/features/FEAT-057.md)
 
 ## Non-goals
 - Losing points or progress for a collision. Damage can be switched off (ADR-018, ADR-021)
