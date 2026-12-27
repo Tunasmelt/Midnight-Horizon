@@ -5,11 +5,13 @@ export const EVENTS = {
   blitz: { name: 'Blitz', line: 'Three gates and a finish, in order, before the clock runs out.', room: 'The same gates in the same order. Beat the clock, and each other.' },
   checkpoint: { name: 'Checkpoint', line: 'Reach every gate in any order, then the finish. Five rivals want to be first.', room: 'Reach every gate in any order, then the finish.' },
   circuit: { name: 'Circuit', line: 'Three laps round the same gates against five rivals.', room: 'Three laps round the same gates.' },
+  robbers: { name: 'Cops and Robbers', line: 'Two sides, one load of gold. Get it to the hideout, or ram it loose and bring it back.', room: 'Two sides, one load of gold. Ram whoever has it.' },
 };
 /** What the player can choose for Downtown, apart from the event. */
 export const CHOICES = {
   cars: { name: 'Cars', list: { earn: 'Earn them', all: 'All open' } },
   cityHour: { name: 'Time', list: { auto: 'Usual', day: 'Day', golden: 'Sunset', night: 'Night' } }, cityWeather: { name: 'Weather', list: { auto: 'Usual', rain: 'Rain', fog: 'Fog', snow: 'Snow' } },
+  side: { name: 'Side', list: { robbers: 'Robber', cops: 'Cop' } },
   damage: { name: 'Damage', list: { full: 'Until it’s wrecked', looks: 'Dents only', off: 'Off' } }, police: { name: 'Police', list: { on: 'On patrol', off: 'Off' } },
 };
 /** Where the game is hosted. Rooms need its server. */
@@ -26,6 +28,11 @@ export const COURSES = {
   circuit: [
     { name: 'Park ring', start: [6, 0], gates: [[8, 1], [8, 3], [6, 3], [6, 1]] }, { name: 'Bridge loop', start: [3, 3], gates: [[3, 5], [4, 6], [5, 5], [5, 4], [4, 3]] },
     { name: 'Downtown square', start: [3, 7], gates: [[5, 7], [7, 7], [7, 9], [5, 9], [3, 9]] }, { name: 'Lake run', start: [8, 4], gates: [[10, 4], [10, 7], [8, 7], [8, 5]] },
+  ],
+  // The first gate is the bank, the second the hideout.
+  robbers: [
+    { name: 'Lantern Square Bank', start: [3, 6], gates: [[5, 7], [1, 3]] }, { name: 'Lakeside Savings', start: [8, 2], gates: [[10, 4], [2, 1]] },
+    { name: 'Glass Heights Trust', start: [6, 7], gates: [[6, 9], [8, 2]] }, { name: 'Orchard Rows Post Office', start: [3, 1], gates: [[2, 2], [7, 7]] },
   ],
 };
 export const LAPS = 3, REACH = 13, COUNT = 3;

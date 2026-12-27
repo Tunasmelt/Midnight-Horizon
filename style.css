@@ -258,3 +258,8 @@ body[data-ui=garage] #garage{bottom:78px;padding-bottom:12px}
 /* The countdown, the first words of an event and the name of a place take turns. */
 .fingers #hud:has(#toast.on) #big{place-content:end center;padding-bottom:30vh;font-size:clamp(54px,17vh,110px)}
 .fingers #hud[data-mode=town]:has(#toast.on) #place{opacity:0}
+
+/* It could not start */
+#load.stopped .track,#load.stopped #pct{display:none}#load.stopped #lmsg{max-width:34em;font-size:clamp(18px,2.4vw,22px);line-height:1.45;margin:0}#load.stopped #retry{justify-self:start;min-height:48px;padding:8px 26px;margin-top:6px;font-size:18px}
+/* Pedals above the arrows: YouTube's window moves to the free side */
+.fingers[data-pedals=left] #tube{left:auto;right:max(8px,env(safe-area-inset-right));top:calc(var(--under,70px) + 6px)}

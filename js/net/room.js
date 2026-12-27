@@ -5,7 +5,7 @@ import { Judge } from './judge.js';
 export const cleanCode = t => (typeof t === 'string' ? t : '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 /** The most messages a second that are read from one friend. */
 export const FLOOD = 160;
-const TRIES = 7, HOLD = 12000, EVENTS = ['cruise', 'blitz', 'checkpoint', 'circuit'], whole = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+const TRIES = 7, HOLD = 12000, EVENTS = ['cruise', 'blitz', 'checkpoint', 'circuit', 'robbers'], whole = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 /** Which messages from a friend are believed. */
 const KINDS = new Map(Object.entries({
   gate: d => whole(d.gate, 0, 20) && whole(d.n, 1, 60), finish: d => Number.isFinite(d.at) && d.at > 0 && d.at < 7200, ready: d => whole(d.run, 0, 1e9), bye: () => true, horn: () => true,
