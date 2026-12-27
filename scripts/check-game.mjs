@@ -42,7 +42,7 @@ try {
     return bad;
   });
   for (const w of wheels) console.log(`FAIL  wheel not square: ${w}`);
-  console.log(`wheels square: ${wheels.length ? 'no' : 'all 8 cars'}`);
+  console.log(`wheels square: ${wheels.length ? 'no' : 'all cars'}`);
   failed += wheels.length;
 
   // Things that only go wrong once the parts are wired together.
@@ -98,9 +98,9 @@ try {
     g.pause(true); const v = p.v, s = p.s;
     await g.ui.garage(true); ok('showroom opens from the pause menu', g.garage && document.body.dataset.ui === 'garage');
     const seen = [];
-    for (let i = 0; i < 8; i++) { g.ui.stepCar(1); for (let k = 0; k < 40 && !g.room.cars.has(g.room.id); k++) await wait(50); for (let k = 0; k < 20; k++) g.tick(1 / 20, 1 / 20); seen.push(g.room.id); }
-    game.frame(1 / 30); ok('shows all eight cars and comes round', new Set(seen).size === 8 && seen.at(-1) === 'sedan');
-    g.ui.stepCar(-1); g.ui.stepCar(-1); g.room.show('inside'); game.frame(1 / 30);
+    for (let i = 0; i < 17; i++) { g.ui.stepCar(1); for (let k = 0; k < 90 && !g.room.cars.has(g.room.id); k++) await wait(50); for (let k = 0; k < 20; k++) g.tick(1 / 20, 1 / 20); seen.push(g.room.id); }
+    game.frame(1 / 30); ok('shows every car and comes round', new Set(seen).size === 17 && seen.at(-1) === 'sedan');
+    g.room.pick('hauler'); g.ui.newCar(); g.room.show('inside'); game.frame(1 / 30);
     await g.ui.garage(false); ok('the picked car is on the road where the old one was', p.id === 'hauler' && p.m.grp.parent === p.body && Math.abs(p.s - s) < 1 && Math.abs(p.v - v) < 0.5);
     ok('back at the pause menu', document.body.dataset.ui === 'pause'); g.pause(false);
     for (let i = 0; i < 10; i++) game.frame(1 / 30);
@@ -169,11 +169,19 @@ try {
     for (const id of ['hauler', 'compact', 'sedan']) { await g.car(id); run(3); ok(`${id} drives in the city`, Number.isFinite(p.v)); }
     g.toMenu(); g.begin('journey'); run(5);
     ok('leaving brings the expressway back', !g.town.on && g.mode === 'journey' && Math.abs(p.yaw) < 0.2);
+    // This round: crashes on the expressway, landmarks, later cars, own music, earned cars.
+    { const T = g.traffic; game.scene({ mode: 'journey', place: 'mesa', view: 'chase', s: 3000 }); g.set.damage = 'full'; p.mend(); const score = g.score; for (let i = 0; i < 12 && !p.hurt.dead; i++) g.harm.hear({ into: 22, on: { side: 0, along: 1 } }); ok('a wreck on the expressway', p.hurt.dead && g.harm.stopped); for (let i = 0; i < 240; i++) g.tick(1 / 60, 1 / 60); p.hide(); ok('and a fresh car after it', !p.hurt.dead && !g.harm.stopped && g.score === score);
+      const seen = new Set(); for (const place of ['neon', 'harbour', 'mesa', 'coast', 'alpine', 'forest']) for (const s of [900, 2000, 4600]) { game.scene({ mode: 'journey', place, hour: 'night', view: 'chase', s }); game.frame(1 / 30); for (const l of g.world.scenery.list) seen.add(l.kind); } ok('every landmark can be met', seen.size === 20);
+      game.scene({ mode: 'journey', place: 'bridge', hour: 'day', view: 'chase', s: 1500 }); game.frame(1 / 30); const span = g.world.scenery.great?.visible, wide = g.set.lanes; g.lanes(wide === 9 ? 6 : 9); game.frame(1 / 30); game.frame(1 / 30); ok('the great bridge, and other lanes on it', span && g.world.scenery.great?.visible && !g.errors.length); g.lanes(wide); game.frame(1 / 30);
+      const n = T.types.length, van = await T.more('t_van'), again = await T.more('t_van'); ok('a later car joins the traffic', van && van === again && T.types.includes(van) && T.types.length <= n + 1);
+      g.set.hour = 'pass'; g.force = null; g.applyPlace(true); const was = g.clockText(); g.dayT += 300; run(1); ok('the hour passes by itself', g.clockText() !== was && !!g.passes); g.set.hour = 'auto'; g.applyPlace(true);
+      g.jukebox.open('https://open.spotify.com/playlist/x'); ok('other apps can take over the music', g.audio.info.name === 'Spotify'); g.radio('next'); ok('and the radio comes back', g.audio.info.freq !== 'MINE');
+      g.set.cars = 'earn'; g.set.deeds.win = 0; await g.ui.garage(true); g.room.pick('rally'); g.ui.newCar(); ok('a car to earn says how', document.getElementById('gGo').disabled && /Win/.test(document.getElementById('cKind').textContent)); g.earn('win'); g.ui.newCar(); ok('and opens', !document.getElementById('gGo').disabled); g.room.pick('sedan'); await g.ui.garage(false); }
     // A room with only yourself in it, against the real room server.
     const wait = async (f, ms = 8000) => { for (let t = 0; t < ms; t += 50) { g.party.step(.05); if (f()) return true; await new Promise(r => setTimeout(r, 50)); } return false; };
     g.toMenu(); document.getElementById('partyBtn').click(); document.getElementById('rmMake').click();
     ok('a room opens and has a code', await wait(() => /^[A-Z]{4}$/.test(g.party.room?.code)) && document.getElementById('rmCodeNow').textContent === g.party.room.code);
-    g.party.start('circuit', 1); ok('its event starts', await wait(() => g.town.room?.going)); run(3); key('KeyM'); ok('a room does not wait for the map', document.body.dataset.ui === 'atlas' && !g.paused); key('KeyM'); ok('nobody else is on the grid', g.town.race.racers.size === 1 && g.town.streets.cars.length === 0);
+    g.party.start('circuit', 1); ok('its event starts', await wait(() => g.town.room?.going)); run(3); key('KeyM'); ok('a room does not wait for the map', document.body.dataset.ui === 'atlas' && !g.paused); key('KeyM'); ok('nobody else is on the grid', g.town.race.racers.size === 1); ok('a room has traffic', g.town.streets.cars.length > 0);
     g.toMenu(); ok('the menu leads back to the room', document.body.dataset.ui === 'party' && g.party.on); document.getElementById('rmLeave').click(); ok('the room can be left', !g.party.on && !g.town.room);
     document.getElementById('rmCode').value = 'qq qq'; document.querySelector('#rmJoin button').click(); ok('an unknown code says so', await wait(() => !g.party.on, 15000) && /No room/.test(document.getElementById('rmNote').textContent));
     g.toMenu(); g.graphics('auto');

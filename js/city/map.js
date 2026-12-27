@@ -89,8 +89,8 @@ export function buildCity(seed = 5) {
   const R = rng(seed), houses = [], parts = [], trees = [], signs = [], lamps = [], posts = [], solids = [], props = [], signals = [];
   const solid = (x, s, w, d, h = 9) => solids.push({ x, s, w, d, h });
   const house = (x, s, w, d, h, look, tint, lit = 0.7, y = 0) => { houses.push({ x, s, w, d, h, look, tint, lit, y, seed: R() }); if (!y) solid(x, s, w, d, h); };
-  const part = (x, y, s, w, h, d, c, glow = 0, rough = 0) => parts.push({ x, y, s, w, h, d, c, glow, rough, seed: R() });
-  const tree = (x, s, cell, h, stiff = true) => { const g = 0.85 + R() * 0.35, fall = cell === 2 && R() < 0.3; trees.push({ x, s, cell, h, turn: R() < 0.5 ? 1 : -1, tint: fall ? [g * 1.9, g * .95, g * .45] : cell === 2 ? [g * 1.05, g * 1.2, g * .8] : [g, g, g * .96] }); if (stiff) posts.push({ x, s, r: 0.28 }); };
+  const part = (x, y, s, w, h, d, c, glow = 0, rough = 0) => { const p = { x, y, s, w, h, d, c, glow, rough, seed: R() }; parts.push(p); return p; };
+  const tree = (x, s, cell, h, stiff = true) => { const g = 0.85 + R() * 0.35, fall = cell === 2 && R() < 0.3; trees.push({ x, s, cell, h, turn: R() < 0.5 ? 1 : -1, tint: fall ? [g * 1.9, g * .95, g * .45] : cell === 2 ? [g * 1.05, g * 1.2, g * .8] : [g, g, g * .96] }); const t = trees.at(-1); if (stiff) { t.post = { x, s, r: 0.28, snap: h > 11 ? 13 : 9, cost: h > 11 ? .55 : .34 }; posts.push(t.post); } };
   const prop = (kind, x, s, yaw = 0) => props.push({ kind, x, s, yaw });
   const NEON = [[1, .12, .42], [.1, .8, 1], [1, .5, .1], [.5, .2, 1]], pick = a => a[Math.floor(R() * a.length)], grey = (g, w = 0) => [g + w, g, g - w];
 
@@ -130,7 +130,7 @@ export function buildCity(seed = 5) {
       part(cx, 0, cs, 2, 4.2, 2, [.5, .48, .46], 0, 1); part(cx, 4.2, cs, 4.6, .4, 4.6, [.5, .48, .46], 0, 1); solid(cx, cs, 15, 15, 1);
       for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; tree(cx + Math.cos(a) * 30, cs + Math.sin(a) * 30, 2, 7 + R() * 2); if (k % 2) prop('bench', cx + Math.cos(a) * 14, cs + Math.sin(a) * 14, -a); } for (let k = 0; k < 14; k++) prop('table', cx + (R() - .5) * 60, cs + (R() < .5 ? -1 : 1) * (22 + R() * 10)); continue;
     }
-    if (kind === 'lot') { for (let k = 0; k < 24; k++) prop('cone', x0 + 6 + R() * (x1 - x0 - 12), s0 + 4 + R() * (s1 - s0 - 8)); for (const [x, s] of [[x0 + 3, s0 + 3], [x1 - 3, s1 - 3], [x0 + 3, s1 - 3]]) { part(x, 0, s, 4, 5, 4, [.5, .3, .12], 0, 1); solid(x, s, 4, 4, 5); } continue; }
+    if (kind === 'lot') { for (let k = 0; k < 24; k++) prop('cone', x0 + 6 + R() * (x1 - x0 - 12), s0 + 4 + R() * (s1 - s0 - 8)); for (const [x, s] of [[x0 + 3, s0 + 3], [x1 - 3, s1 - 3], [x0 + 3, s1 - 3]]) { part(x, 0, s, 4, 5, 4, [.4, .4, .39], 0, 1); solid(x, s, 4, 4, 5); } continue; }
     // An alley cuts each block in two. Good for shortcuts.
     const north = (i + j) % 2 === 0, cut = kind === 'tower' ? 8 : 7, mx = (x0 + x1) / 2, ms = (s0 + s1) / 2;
     if (north) { row(kind, x0, mx - cut / 2, s0, s1, -1); row(kind, mx + cut / 2, x1, s0, s1, 1); } else { row(kind, x0, x1, s0, ms - cut / 2, -1); row(kind, x0, x1, ms + cut / 2, s1, 1); }
@@ -158,10 +158,11 @@ export function buildCity(seed = 5) {
   }
   solid(LAKE + 20, SIZE / 2, 30, SIZE * 1.6, 1);
   // The elevated railway: pillars along the kerb, a deck above the avenue.
+  const pillars = [];
   const rx = RAIL * BLOCK, rust = [.3, .17, .12], iron = [.2, .22, .21];
   for (let s = 14; s < SIZE; s += 18) {
     const j = s % BLOCK; if (s > BANK[0] - 6 && s < BANK[1] + 6 || j < 13 || j > 87) continue;
-    for (const q of [-1, 1]) { part(rx + q * 9.5, 0, s, .55, 7.2, .55, iron); posts.push({ x: rx + q * 9.5, s, r: .42 }); }
+    for (const q of [-1, 1]) { const p = part(rx + q * 9.5, 0, s, .55, 7.2, .55, iron); p.post = { x: rx + q * 9.5, s, r: .42, snap: 14, cost: .6 }; posts.push(p.post); pillars.push(p); }
     part(rx, 6.5, s, 19.6, .7, .6, rust);
   }
   for (let s = -40; s < SIZE + 40; s += 40) { for (const q of [-1, 1]) { part(rx + q * 4.4, 7.2, s + 20, .5, .8, 40, rust); part(rx + q * 5.6, 8, s + 20, .12, 1, 40, iron); } part(rx, 7.6, s + 20, 9.4, .25, 40, [.23, .2, .17]); }
@@ -201,6 +202,8 @@ export function buildCity(seed = 5) {
     const x = i * BLOCK + dx * (half(i) + 0.8), s = j * BLOCK + ds * (half(j) + 0.8);
     const post = { x, s, r: .16, snap: 5 }, q = { i, j, x, s, yaw, north: Math.abs(Math.cos(yaw)) > 0.5, post }; signals.push(q); posts.push(post); props.push({ kind: 'signal', x, s, yaw, post, of: q });
   }
+  // Trees and pillars give way too. They come last, so every other prop keeps its number.
+  for (const t of trees) if (t.post) props.push({ kind: 'tree', x: t.x, s: t.s, yaw: 0, post: t.post, of: t }); for (const p of pillars) props.push({ kind: 'pillar', x: p.x, s: p.s, yaw: 0, post: p.post, of: p });
   return { houses, parts, trees, signs, lamps, posts, solids, props, signals, index: index(solids, posts) };
 }
 

@@ -24,7 +24,7 @@ export function roam(d, at, r, input, { grip, setup, assists, city, cars = [], s
   }
   height(d, at, r, foot, dt, hits);
   // Velocity in the world, so a wall takes only what drives into it.
-  const g = [Math.sin(at.yaw), Math.cos(at.yaw)]; let vx = d.v * g[0] + d.vy * g[1], vs = d.v * g[1] - d.vy * g[0], struck = false;
+  const g = [Math.sin(at.yaw), Math.cos(at.yaw)]; let vx = d.v * g[0] + d.vy * g[1], vs = d.v * g[1] - d.vy * g[0], struck = false, spin = 0;
   const me = { x: at.x, s: at.s, yaw: at.yaw, len: size.len, wid: size.wid }, off = (c, share) => { me.x += c.nx * c.deep * share; me.s += c.ns * c.deep * share; };
   // Where a blow lands on a car that faces `yaw`: right and front are plus.
   const where = (yaw, nx, ns) => ({ side: clamp((nx * Math.cos(yaw) - ns * Math.sin(yaw)) * 1.3, -1, 1), along: clamp((nx * Math.sin(yaw) + ns * Math.cos(yaw)) * 1.3, -1, 1) });
@@ -35,6 +35,8 @@ export function roam(d, at, r, input, { grip, setup, assists, city, cars = [], s
     off(c, q.solid ? 1 : part); const into = -((vx - qx) * c.nx + (vs - qs) * c.ns); if (!q.solid) { q.x -= c.nx * c.deep * (1 - part); q.s -= c.ns * c.deep * (1 - part); }
     if (into > 0) {
       const push = into * 1.2; vx += c.nx * push * part; vs += c.ns * push * part; struck = true;
+      // Hit off centre, the car is turned as well as pushed: a blow on the back wing spins it round.
+      { const along = clamp((q.x - me.x) * g[0] + (q.s - me.s) * g[1], -size.len / 2, size.len / 2), across = c.nx * g[1] - c.ns * g[0]; spin += along * across * push * part * .11 / Math.max(.8, size.mass); }
       if (!q.solid) { q.vx = qx - c.nx * push * (1 - part); q.vs = qs - c.ns * push * (1 - part); q.hit = .7; const lever = (me.x - q.x) * -c.ns + (me.s - q.s) * c.nx; q.turning = clamp(lever * into * .06, -2.4, 2.4); q.hazard = into > 5 || q.hazard; q.blink = 0; }
       if (into > .8) hits.push({ type: 'car', f: clamp(into / 12 + .1), q, into, part, on: where(at.yaw, -c.nx, -c.ns), theirs: where(q.yaw, c.nx, c.ns), nx: c.nx, ns: c.ns });
     }
@@ -44,7 +46,7 @@ export function roam(d, at, r, input, { grip, setup, assists, city, cars = [], s
     const c = o.w ? touch(me, { x: o.x, s: o.s, yaw: 0, len: o.d, wid: o.w }) : touchPost(me, o); if (!c) continue;
     const into = -(vx * c.nx + vs * c.ns);
     // Lamps and signals stand in a socket: hit hard enough they snap off and cost a little speed.
-    if (o.snap && into > o.snap) { o.down = true; const keep = 1 - .13 / Math.max(.8, size.mass); vx *= keep; vs *= keep; struck = true; hits.push({ type: 'post', f: clamp(into / 30 + .1), o, into: into * .55, on: where(at.yaw, -c.nx, -c.ns), vx, vs }); continue; }
+    if (o.snap && into > o.snap) { o.down = true; const keep = 1 - (o.cost ?? .13) / Math.max(.8, size.mass); vx *= keep; vs *= keep; struck = true; hits.push({ type: 'post', f: clamp(into / 30 + .1), o, into: into * .55, on: where(at.yaw, -c.nx, -c.ns), vx, vs }); continue; }
     off(c, 1);
     if (into > 0) {
       vx += c.nx * into * 1.18; vs += c.ns * into * 1.18; struck = true;
@@ -55,7 +57,7 @@ export function roam(d, at, r, input, { grip, setup, assists, city, cars = [], s
     }
   }
   at.x = me.x; at.s = me.s;
-  if (struck) { const e = [Math.sin(at.yaw), Math.cos(at.yaw)]; d.v = vx * e[0] + vs * e[1]; d.vy = clamp(vx * e[1] - vs * e[0], -8, 8) * .7; d.rate *= .5; d.held = Math.max(0, d.v); }
+  if (struck) { const e = [Math.sin(at.yaw), Math.cos(at.yaw)]; d.v = vx * e[0] + vs * e[1]; d.vy = clamp(vx * e[1] - vs * e[0], -8, 8) * .7; d.rate = clamp(d.rate * .5 + clamp(spin, -2.4, 2.4), -2.8, 2.8); d.held = Math.max(0, d.v); }
   return hits;
 }
 

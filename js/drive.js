@@ -43,6 +43,15 @@ export const DRIVE = {
   cab: { drive: 'Rear', base: 3, front: 0.54, tall: 0.72, answer: 0.64, swing: 1.05, rock: 0.52, bite: 1.1, gears: 3, power: 52, top: 41, brakes: 7.8, grip: 0.9, steering: 0.75, balance: 0.486, springs: 0.55, coast: 0.6 },
   hauler: { drive: 'Rear', base: 3.55, front: 0.48, tall: 1.05, answer: 0.5, swing: 1.5, rock: 0.55, bite: 0.85, gears: 5, power: 36, top: 35, brakes: 6.6, grip: 0.84, steering: 0.62, balance: 0.47, springs: 0.65, coast: 1.1 },
   concept: { drive: 'All', base: 2.96, front: 0.47, tall: 0.38, answer: 2.6, swing: 0.72, rock: 1.3, bite: 1.7, gears: 1, power: 235, top: 72, brakes: 12, grip: 1.2, steering: 1.4, balance: 0.5, springs: 1.6, coast: 1 },
+  bantam: { drive: 'Front', base: 2.16, front: 0.62, tall: 0.5, answer: 1.6, swing: 0.8, rock: 1.3, bite: 1.35, gears: 4, power: 54, top: 42, brakes: 9.4, grip: 1.05, steering: 1.38, balance: 0.488, springs: 1.3, coast: 0.85 },
+  rally: { drive: 'All', base: 2.51, front: 0.57, tall: 0.5, answer: 1.9, swing: 1.0, rock: 1.1, bite: 1.4, gears: 5, power: 128, top: 57, brakes: 10.8, grip: 1.14, steering: 1.28, balance: 0.498, springs: 1.1, coast: 0.9 },
+  drover: { drive: 'Rear', base: 3.09, front: 0.58, tall: 0.86, answer: 0.72, swing: 1.4, rock: 0.68, bite: 0.9, gears: 4, power: 78, top: 43, brakes: 7.8, grip: 0.92, steering: 0.8, balance: 0.482, springs: 0.7, coast: 0.95 },
+  trail: { drive: 'All', base: 3.17, front: 0.52, tall: 0.95, answer: 0.66, swing: 1.2, rock: 0.6, bite: 1.05, gears: 5, power: 66, top: 40, brakes: 7.9, grip: 0.98, steering: 0.78, balance: 0.48, springs: 0.6, coast: 1 },
+  van: { drive: 'Front', base: 3.33, front: 0.59, tall: 1.02, answer: 0.74, swing: 1, rock: 0.62, bite: 1, gears: 5, power: 44, top: 41, brakes: 7.9, grip: 0.93, steering: 0.82, balance: 0.478, springs: 0.78, coast: 0.9 },
+  rod: { drive: 'Rear', base: 2.95, front: 0.48, tall: 0.5, answer: 1.05, swing: 1.45, rock: 1.25, bite: 1.05, gears: 3, power: 165, top: 55, brakes: 8, grip: 0.94, steering: 1.02, balance: 0.508, springs: 1.15, coast: 1.05 },
+  medic: { drive: 'Rear', base: 3.35, front: 0.52, tall: 0.98, answer: 0.82, swing: 1.1, rock: 0.66, bite: 1.15, gears: 4, power: 92, top: 48, brakes: 8.8, grip: 0.95, steering: 0.86, balance: 0.482, springs: 0.85, coast: 0.8 },
+  patrol: { drive: 'Rear', base: 2.58, front: 0.55, tall: 0.64, answer: 1.3, swing: 0.98, rock: 1, bite: 1.25, gears: 4, power: 118, top: 58, brakes: 10, grip: 1.05, steering: 1.12, balance: 0.496, springs: 0.85, coast: 0.8 },
+  astral: { drive: 'Rear', base: 2.71, front: 0.42, tall: 0.4, answer: 2.2, swing: 0.88, rock: 1.4, bite: 1.5, gears: 6, power: 255, top: 78, brakes: 12.4, grip: 1.18, steering: 1.32, balance: 0.503, springs: 1.45, coast: 1 },
 };
 const KEYS = Object.keys(SETUP);
 const isTable = v => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
