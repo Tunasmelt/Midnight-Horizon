@@ -122,3 +122,9 @@ Append-only. Supersede, never edit.
 - Decision: each game drives the traffic and police it brought in, and tells friends within 200 m about them nine times a second. Friends who are close share the usual number of cars between them. A knock is told to the keeper, who decides what comes of it. Dents of a player's own car and the numbers of broken props are told too. The host's clock sets the traffic lights.
 - Alternatives: the host drives all traffic, which costs one player's connection up to six times as much and stops everything when the host leaves; a server that drives it, which costs money for as long as anyone plays.
 - Consequences: this replaces "no other traffic in a room" in ADR-017 and the last line of ADR-018. When a player leaves, the cars they kept leave too. Without a direct link friends hear about traffic a third as often.
+
+## ADR-021 — Cars break everywhere, and it shows in the driving
+- Context: ADR-018 kept damage to Downtown. On 2026-12-27 the owner asked for the damage that was missing outside it, with GTA 6 as the reference for destruction.
+- Decision: the expressway uses the same damage as Downtown. Bent corners pull the steering and cost power, but the car always gets home. Bumpers fall off, the bonnet springs open, wrecks burn and go up, and that pushes cars near them. People run first, and still cannot be hurt. While the player's car is a wreck the clock of the mode stands still, so a crash costs neither points nor time.
+- Alternatives: parts as real bodies with joints, which needs a physics engine; damage that ends the drive, which punishes.
+- Consequences: this replaces "the expressway stays as it was" in ADR-018. Journey can be kept calm with the damage switch.

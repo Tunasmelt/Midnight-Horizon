@@ -68,7 +68,7 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | rival | A car driven by the game that races the player in an event | traffic car |
 | pedestrian | A person walking in Downtown. Nobody can be hit | NPC |
 | ramp | A slope to jump from | bridge |
-| damage | Dents, cracked glass, smoke and in the end a wreck, in Downtown only. It never costs points | score, hit |
+| damage | Dents, cracked glass, bent steering, smoke and in the end a wreck. It never costs points | score, hit |
 | wreck | A car that has had enough damage and no longer drives. The player gets a fresh car after a moment | dent |
 | prop | A thing in the street that gives way when a car hits it: a bin, a stall, a lamp | scenery, solid |
 | police | Cars that chase a player who breaks things in front of them, until they lose sight | rival |
@@ -112,9 +112,10 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-023 Cops and Robbers (see docs/features/FEAT-023.md)
 - FEAT-024 Rooms full of life (see docs/features/FEAT-024.md)
 - FEAT-025 A map that is right (see docs/features/FEAT-025.md)
+- FEAT-026 Heavier crashes, everywhere (see docs/features/FEAT-026.md)
 
 ## Non-goals
-- Losing points or progress for a collision. Damage is part of Downtown and can be switched off (ADR-018); the expressway has none
+- Losing points or progress for a collision. Damage can be switched off (ADR-018, ADR-021)
 - Hurting anyone: pedestrians always get away
 - Leaderboards, or races with strangers (ADR-016 allows rivals, and rooms for friends)
 - Accounts, tracking, or a server that stores anything
