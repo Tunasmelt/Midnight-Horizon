@@ -34,7 +34,7 @@ The owner asked to fix the settings and the layouts, to improve the interface ev
 - index.html
 - style.css
 - js/settings.js
-- js/modes.js
+- js/modes.js (planned)
 - js/main.js
 - js/ui/ui.js
 - js/ui/settings.js
