@@ -44,7 +44,7 @@ The owner asked to race friends in a room, with the game hosted on Vercel. One p
 - js/city/town.js
 - js/city/race.js
 - js/main.js
-- js/ui.js
+- js/ui/ui.js
 - index.html
 - style.css
 - vercel.json

@@ -1,14 +1,14 @@
 // Debug menu: change anything, trigger anything, look at the bones, and run the edge-case suite.
 import * as THREE from 'three';
-import { G, ROAD, bend, clamp, slopeX, pathX, curvature } from './core.js';
-import { BIOMES, TUN, heightAt, Route, buildChunk, CH, biomeIndex } from './world.js';
-import { WEATHER, HOURS, SKIES } from './sky.js';
-import { STYLES } from './post.js';
-import { TECHS } from './tech.js';
-import { GARAGE } from './car.js';
-import { TYPES, Traffic } from './traffic.js';
-import { money, pay } from './purse.js';
-import { LOOKOUT } from './city/hills.js';
+import { G, ROAD, bend, clamp, slopeX, pathX, curvature } from '../core.js';
+import { BIOMES, TUN, heightAt, Route, buildChunk, CH, biomeIndex } from '../world.js';
+import { WEATHER, HOURS, SKIES } from '../sky.js';
+import { STYLES } from '../post.js';
+import { TECHS } from '../tech.js';
+import { GARAGE } from '../car.js';
+import { TYPES, Traffic } from '../traffic.js';
+import { money, pay } from '../purse.js';
+import { LOOKOUT } from '../city/hills.js';
 const el = (t, c, h) => {
   const e = document.createElement(t);
   if (c) e.className = c;

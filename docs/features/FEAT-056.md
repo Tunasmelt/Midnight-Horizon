@@ -39,7 +39,7 @@ The audit found a black box with white glare in events, showroom buttons under t
 - js/post.js
 - js/touch.js
 - js/hud.js
-- js/ui.js
+- js/ui/ui.js
 - js/car.js
 - js/city/town.js
 - style.css

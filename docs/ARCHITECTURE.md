@@ -17,20 +17,20 @@ Stack: see SPEC.md Tech stack.
 | COMP-05 | Traffic: traffic cars and their lamps (`js/traffic.js`) | COMP-48, COMP-01, COMP-13, COMP-14, three |
 | COMP-06 | Picture: art styles, bloom, grading (`js/post.js`) | COMP-01, three |
 | COMP-07 | Audio: engine, weather sound, radio (`js/audio.js`) | COMP-01 |
-| COMP-08 | Interface: menus, HUD, console, debug menu, benchmark run, start-up trouble (`js/ui.js`, `js/debug.js`, `js/bench.js`, `js/stopped.js`) | COMP-01 to COMP-07, COMP-11, COMP-12, COMP-14, COMP-15, COMP-16, COMP-19, three |
+| COMP-08 | Interface: menus, HUD, console, debug menu, benchmark run, start-up trouble (`js/ui/ui.js`, `js/ui/debug.js`, `js/bench.js`, `js/stopped.js`) | COMP-01 to COMP-07, COMP-11, COMP-12, COMP-14, COMP-15, COMP-16, COMP-19, three |
 | COMP-09 | Game: modes, cameras, input, frame loop (`js/main.js`) | all |
 | COMP-11 | Driving model: engine, tyres, steering, setups (`js/drive.js`). Pure numbers, no graphics | none |
 | COMP-12 | Controls: actions, keys, gamepad shaping (`js/controls.js`), and the HUD reading (`js/hud.js`) | none |
 | COMP-13 | Motion: turns fixed steps into even movement on screen (`js/motion.js`) | none |
 | COMP-14 | Quality: graphics modes, automatic choice, frame rate (`js/quality.js`) | none |
-| COMP-15 | Showroom: the car-picking screen (`js/showroom.js`, `js/carousel.js`) | COMP-01, COMP-06, COMP-44, three |
+| COMP-15 | Showroom: the car-picking screen (`js/car/showroom.js`, `js/carousel.js`) | COMP-01, COMP-06, COMP-44, three |
 | COMP-16 | Menu logic: which scene to show, the route line (`js/menu.js`) | none |
 | COMP-17 | Glass: what builds up on the windscreen and what clears it (`js/glass.js`) | none |
 | COMP-18 | Wheels: steering angles, blur, when a tyre leaves a mark (`js/wheels.js`, pure numbers), and the tyre marks (`js/marks.js`) | COMP-01, three |
 | COMP-19 | Touch: where the touch buttons go and what the fingers press (`js/touch.js`). Pure numbers | none |
 | COMP-20 | City rules: map, free driving, traffic, pedestrians, events, rivals (`js/city/map.js`, `bump.js`, `roam.js`, `streets.js`, `people.js`, `race.js`, `rival.js`). Pure numbers | COMP-51, COMP-48, COMP-11 |
 | COMP-21 | City picture: ground, buildings, crowd, birds, gates, map (`js/city/scene.js`, `crowd.js`, `birds.js`, `living.js`, `town.js`, `gate.js`) | COMP-52, COMP-47, COMP-48, COMP-01, COMP-02, COMP-05, COMP-20, three |
-| COMP-24 | Breaking things: how cars fold and end, what flies off, police, the full map (`js/city/wreck.js`, `police.js`, `atlas.js`, `bits.js`, `js/crush.js`) | COMP-01, COMP-20, three |
+| COMP-24 | Breaking things: how cars fold and end, what flies off, police, the full map (`js/city/wreck.js`, `police.js`, `atlas.js`, `bits.js`, `js/car/crush.js`) | COMP-01, COMP-20, three |
 | COMP-25 | The camera's work: smear, dark in corners, what a graphics mode allows, cake (`js/optics.js`) | — |
 | COMP-26 | Cops and Robbers: the gold and the two sides (`js/city/heist.js`). Pure numbers | COMP-20, COMP-24 |
 | COMP-27 | Damage on the expressway (`js/harm.js`) | COMP-48, COMP-01, COMP-24, three |
@@ -49,8 +49,8 @@ Stack: see SPEC.md Tech stack.
 | COMP-41 | Classic cars: their rows in every table (`js/classics.js`, pure numbers) | none |
 | COMP-42 | Gale: gusts and what flies in them (`js/gale.js`, pure numbers) | none |
 | COMP-43 | Sound files: which there are, engine layers, levels, distance (`js/samples.js`, pure numbers; played by `js/audio.js`) | none |
-| COMP-44 | Cabins: colours, dials, keys and where everything goes inside each car (`js/cabins.js`, pure numbers; drawn by `js/cockpit.js` from the shapes in `js/shapes.js`) | COMP-01, COMP-45, three |
-| COMP-45 | Fittings: side mirrors, wipers, the edge of the windscreen (`js/fittings.js`, pure numbers; drawn by `js/cockpit.js`) | none |
+| COMP-44 | Cabins: colours, dials, keys and where everything goes inside each car (`js/cabins.js`, pure numbers; drawn by `js/car/cockpit.js` from the shapes in `js/car/shapes.js`) | COMP-01, COMP-45, three |
+| COMP-45 | Fittings: side mirrors, wipers, the edge of the windscreen (`js/fittings.js`, pure numbers; drawn by `js/car/cockpit.js`) | none |
 | COMP-46 | Presets: help, slides and setup changes of each named way of driving (`js/presets.js`, pure numbers) | COMP-11 |
 | COMP-47 | What needs drawing: who is in the picture, when light is worked out again, work in portions (`js/city/view.js`, pure numbers) | none |
 | COMP-48 | City life: temper, what people do with props, poses, birds (`js/city/temper.js`, `life.js`, `folk.js`, `flock.js`, `wear.js`, pure numbers; drawn by `js/city/crowd.js` and `bits.js`) | COMP-20 |
@@ -58,7 +58,7 @@ Stack: see SPEC.md Tech stack.
 | COMP-50 | Self-driver: which lane, how fast, which indicator (`js/pilot.js`, pure numbers) | none |
 | COMP-51 | Police force: heat, duties, where they look (`js/city/heat.js`, pure numbers) | COMP-20 |
 | COMP-52 | Buildings: what stands on each plot (`js/city/build.js`, pure numbers; drawn by `js/city/walls.js`) | COMP-20 |
-| COMP-53 | Purse: money and parts for each car (`js/purse.js`, pure numbers; parts drawn by `js/fitout.js`) | COMP-01, three |
+| COMP-53 | Purse: money and parts for each car (`js/purse.js`, pure numbers; parts drawn by `js/car/fitout.js`) | COMP-01, three |
 | COMP-54 | Work: jobs, places to drive into, what happens there (`js/city/jobs.js`, `places.js`, pure numbers; `work.js`; drawn by `js/city/lots.js`) | COMP-01, COMP-20, COMP-48, COMP-53, three |
 | COMP-55 | Air: helicopter and spikes (`js/city/air.js`, pure numbers; drawn by `js/city/heli.js`) | COMP-01, COMP-20, three |
 | COMP-56 | Riders: cyclists, dogs, bus stops (`js/city/riders.js`, pure numbers; drawn by `js/city/beasts.js`), and street things (`js/city/things.js`) | COMP-01, COMP-20, COMP-48, three |

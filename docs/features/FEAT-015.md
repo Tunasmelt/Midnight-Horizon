@@ -34,8 +34,8 @@ The owner asked for better wheels. Close pictures show tyres sunk into the road,
 - js/car.js
 - js/traffic.js
 - js/main.js
-- js/showroom.js
-- js/debug.js
+- js/car/showroom.js
+- js/ui/debug.js
 - js/core.js
 - scripts/check-game.mjs
 - tests/acceptance/feat-015-wheels.test.js (planned)

@@ -31,7 +31,7 @@ Let other people play from a link, on a computer or a phone.
 - index.html
 - style.css
 - js/main.js
-- js/ui.js
+- js/ui/ui.js
 - tests/acceptance/feat-004-build.test.js (planned)
 
 ## Open questions

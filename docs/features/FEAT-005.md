@@ -37,8 +37,8 @@ The owner reported that the tyres don't work properly and the driving feels slug
 - js/drive.js (planned)
 - js/car.js
 - js/main.js
-- js/ui.js
-- js/debug.js
+- js/ui/ui.js
+- js/ui/debug.js
 - index.html
 - style.css
 - scripts/check-game.mjs

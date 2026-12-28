@@ -21,7 +21,7 @@ The owner saw steering wheels cut through the dials' hood. Measured in all 22 ca
 
 ## Paths
 - js/cabins.js
-- js/cockpit.js
+- js/car/cockpit.js
 - scripts/check-game.mjs
 - tests/acceptance/feat-052-wheel-room.test.js
 

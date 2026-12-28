@@ -29,7 +29,7 @@ The owner reported that the windscreen does not change with the place. The glass
 - js/glass.js (planned)
 - js/car.js
 - js/main.js
-- js/debug.js
+- js/ui/debug.js
 - scripts/check-game.mjs
 - tests/acceptance/feat-012-glass.test.js (planned)
 

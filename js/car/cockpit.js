@@ -1,8 +1,8 @@
 // Builds the cabin of a player car, its mirrors and its wipers from js/cabins.js and js/fittings.js, and keeps them working.
 import * as THREE from 'three';
-import { G, bend, clamp, lerp, damp } from './core.js';
-import { cabinOf, fit, dialsOf, clusterOf, keysOf, sweep, wheelRoom } from './cabins.js';
-import { mirrorsOf, wipersOf } from './fittings.js';
+import { G, bend, clamp, lerp, damp } from '../core.js';
+import { cabinOf, fit, dialsOf, clusterOf, keysOf, sweep, wheelRoom } from '../cabins.js';
+import { mirrorsOf, wipersOf } from '../fittings.js';
 import { Kit, sheet, rbox, pillow, lathe, tube, rounded, plate, sideSkin, doorOf, outline, points, partsOf } from './shapes.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),

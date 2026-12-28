@@ -29,8 +29,8 @@ The owner asked for classic cars in the manner of well-known makers. The shapes 
 - js/traffic.js
 - js/quality.js
 - js/main.js
-- js/ui.js
-- js/debug.js
+- js/ui/ui.js
+- js/ui/debug.js
 - js/net/party.js
 - js/city/town.js
 - assets/cars.json

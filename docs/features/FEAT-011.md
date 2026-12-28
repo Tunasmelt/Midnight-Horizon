@@ -29,7 +29,7 @@ The owner asked for the menu and logo to be reworked. The old menu was three box
 ## Paths
 - js/menu.js (planned)
 - js/main.js
-- js/ui.js
+- js/ui/ui.js
 - index.html
 - style.css
 - assets/logo.svg

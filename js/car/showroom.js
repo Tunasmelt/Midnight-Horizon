@@ -1,8 +1,8 @@
 // The showroom: the player's cars on a polished floor. The car turns, the camera and the lights stay put, so light slides over the paint.
 import * as THREE from 'three';
-import { bend, G, clamp, lerp } from './core.js';
-import { Carousel, Orbit } from './carousel.js';
-import { follow } from './motion.js';
+import { bend, G, clamp, lerp } from '../core.js';
+import { Carousel, Orbit } from '../carousel.js';
+import { follow } from '../motion.js';
 import { layWipers, drawKeys, drawScreen } from './cockpit.js';
 
 const ROOM = 10,

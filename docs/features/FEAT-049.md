@@ -26,9 +26,9 @@ The owner says the dashboard and nothing inside the car looks like a real one. E
 
 ## Paths
 - js/cabins.js
-- js/cockpit.js
-- js/shapes.js
-- js/showroom.js
+- js/car/cockpit.js
+- js/car/shapes.js
+- js/car/showroom.js
 - js/core.js
 - js/car.js
 - tests/acceptance/feat-049-cabins.test.js

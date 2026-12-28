@@ -33,7 +33,7 @@ The owner asked for a replay camera, a photo mode, and a way to find the lag on 
 - js/film.js
 - js/lag.js
 - js/main.js
-- js/ui.js
+- js/ui/ui.js
 - index.html
 - style.css
 - tests/acceptance/feat-066-film.test.js

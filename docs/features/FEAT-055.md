@@ -43,7 +43,7 @@ The audit found rules that do not hold: Sunset Run promises five stages and neve
 - js/pilot.js
 - js/drive.js
 - js/main.js
-- js/ui.js
+- js/ui/ui.js
 - js/settings.js
 - js/traffic.js
 - js/city/rival.js

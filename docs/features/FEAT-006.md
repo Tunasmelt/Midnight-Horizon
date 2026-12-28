@@ -34,7 +34,7 @@ The owner asked for a proper game logo, HUD and menu, and controls the player ca
 - js/controls.js (planned)
 - js/hud.js (planned)
 - js/main.js
-- js/ui.js
+- js/ui/ui.js
 - js/car.js
 - index.html
 - style.css

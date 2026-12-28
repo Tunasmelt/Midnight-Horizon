@@ -5,7 +5,7 @@ import { impatient } from './city/temper.js';
 import { trafficFor, LATER, SOON } from './quality.js';
 import { CLASSICS, SHAPES } from './classics.js';
 import { G, ROAD, BEND_GLSL, bend, depthMat, rng, lerp, clamp, damp, pathX, slopeX, slopeY, prog } from './core.js';
-import { CRUSH_VERT, CRUSH_FRAG } from './crush.js';
+import { CRUSH_VERT, CRUSH_FRAG } from './car/crush.js';
 import { shape, lie } from './city/wreck.js';
 import { lampSpots, lampsOf } from './lamps.js';
 const WHOLE = [0, 0, 0, 0],

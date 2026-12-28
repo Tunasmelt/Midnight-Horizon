@@ -21,7 +21,7 @@ The owner asked for the arrows and the pedals on the left of a phone's screen, w
 
 ## Paths
 - js/touch.js
-- js/ui.js
+- js/ui/ui.js
 - js/main.js
 - index.html
 - style.css

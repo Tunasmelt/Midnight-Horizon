@@ -37,8 +37,8 @@ The owner asked for modern controls, driving presets and quality of life changes
 - js/presets.js
 - js/car.js
 - js/main.js
-- js/ui.js
-- js/debug.js
+- js/ui/ui.js
+- js/ui/debug.js
 - index.html
 - style.css
 - scripts/check-game.mjs

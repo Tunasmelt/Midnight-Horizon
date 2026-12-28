@@ -33,7 +33,7 @@ The owner asked for more cars, and cars to unlock were on the list of what was m
 - js/traffic.js
 - js/quality.js
 - js/main.js
-- js/ui.js
+- js/ui/ui.js
 - js/harm.js
 - js/city/town.js
 - js/city/race.js

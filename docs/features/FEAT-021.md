@@ -40,7 +40,7 @@ The owner wants Downtown to be like Midtown Madness as a whole: cars that can be
 - js/city/police.js
 - js/city/atlas.js
 - js/city/bits.js
-- js/crush.js
+- js/car/crush.js
 - js/city/map.js
 - js/city/roam.js
 - js/city/people.js
@@ -56,8 +56,8 @@ The owner wants Downtown to be like Midtown Madness as a whole: cars that can be
 - js/traffic.js
 - js/audio.js
 - js/main.js
-- js/ui.js
-- js/debug.js
+- js/ui/ui.js
+- js/ui/debug.js
 - index.html
 - style.css
 - scripts/check-game.mjs

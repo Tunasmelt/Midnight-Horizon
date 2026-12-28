@@ -38,8 +38,8 @@ The owner: no reverse in the cars, windscreens that do not update, two lights fo
 - js/city/wreck.js
 - js/city/town.js
 - js/harm.js
-- js/ui.js
-- js/debug.js
+- js/ui/ui.js
+- js/ui/debug.js
 - tests/unit/motion.test.js
 - tests/acceptance/feat-058-reverse-and-bash.test.js (planned)
 

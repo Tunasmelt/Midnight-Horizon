@@ -1,7 +1,7 @@
 # FEAT-014 — Places with character
 
 ## Intent
-The owner asked to plan better scenery in every place. The places differ in colour but share one road, one lamp and one barrier, and most have nothing to look forward to. Each place gets landmarks, its own roadside and things that move. The full plan is in `docs/WORLD_PLAN.md`.
+The owner asked to plan better scenery in every place. The places differ in colour but share one road, one lamp and one barrier, and most have nothing to look forward to. Each place gets landmarks, its own roadside and things that move. The full plan is in `docs/notes/WORLD_PLAN.md`.
 
 ## REQs
 | ID | Requirement | COMP |

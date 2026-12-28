@@ -35,8 +35,8 @@ The owner asked for optimisation and different graphics modes, so the game runs 
 - js/world.js
 - js/traffic.js
 - js/car.js
-- js/ui.js
-- js/debug.js
+- js/ui/ui.js
+- js/ui/debug.js
 - index.html
 - style.css
 - assets/lod.json

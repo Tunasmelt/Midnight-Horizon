@@ -1,7 +1,7 @@
 # FEAT-038 — Shore, snow and leaves
 
 ## Intent
-What was still open in docs/WORLD_PLAN.md: a sea with waves and a shore, a snowy road without the same long stripes, and more and rounder trees.
+What was still open in docs/notes/WORLD_PLAN.md: a sea with waves and a shore, a snowy road without the same long stripes, and more and rounder trees.
 
 ## REQs
 | ID | Requirement | COMP |

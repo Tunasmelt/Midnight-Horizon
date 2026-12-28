@@ -4,13 +4,13 @@ The Stop hook rewrites the auto block below. Read it at session start; never @-i
 
 ## Notes
 - 2026-12-26: FEAT-005 and FEAT-006 on `feat/driving-and-interface` (PR 1). FEAT-007 and FEAT-008 on `feat/smooth-and-graphics`, stacked on it. All wait for the owner to drive and accept.
-- 2026-12-27: FEAT-003, FEAT-009 and FEAT-010 on `feat/controls-garage-radio`, stacked on FEAT-008. 19 written songs in `docs/SONGS.md` still need recording: the owner chooses where.
+- 2026-12-27: FEAT-003, FEAT-009 and FEAT-010 on `feat/controls-garage-radio`, stacked on FEAT-008. 19 written songs in `docs/notes/SONGS.md` still need recording: the owner chooses where.
 - 2026-12-27: FEAT-011 and FEAT-012 on `feat/menu-logo-glass`, stacked on FEAT-010.
 - 2026-12-27: FEAT-015 and FEAT-016 on `feat/wheels-and-handling`, stacked on FEAT-012.
 - 2026-12-27: PRs 1 to 5 merged by the owner. FEAT-017 on `feat/mobile`.
 - 2026-12-27: FEAT-018 on `feat/downtown`, stacked on `feat/mobile`. Audited, ten findings fixed.
 - 2026-12-27: FEAT-019 on `feat/rooms`, stacked on `feat/downtown`. Two browsers against `npm start` is the way to try a room.
-- 2026-12-27: FEAT-020 on `feat/free-songs`, stacked on `feat/rooms`. The songs in `docs/SONGS.md` are no longer needed for the stations.
+- 2026-12-27: FEAT-020 on `feat/free-songs`, stacked on `feat/rooms`. The songs in `docs/notes/SONGS.md` are no longer needed for the stations.
 - 2026-12-27: FEAT-021 on `feat/smash`, stacked on `feat/free-songs`; FEAT-022 on `feat/reel-look`, stacked on that. A fifth event (Cops and Robbers) needs `reopen-red FEAT-018`: its locked test counts four events.
 - 2026-12-27: FEAT-024 and FEAT-025 on `feat/cops-rooms-map`, FEAT-026 on `feat/heavy-crashes`, FEAT-027 on `feat/garage`, FEAT-028 on `feat/music-links`, FEAT-013, FEAT-014 and FEAT-029 on `feat/skies`, each stacked on the one before, the first on `feat/reel-look`.
 - 2026-12-27: FEAT-030 and FEAT-031 on `feat/fast-start`, stacked on `feat/skies`. After adding a module run `node scripts/make-first.mjs modules`; after changing a big picture run it without `modules`.

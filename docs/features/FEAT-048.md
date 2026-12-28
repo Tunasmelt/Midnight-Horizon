@@ -24,7 +24,7 @@ The owner finds the settings a hindrance: there are too many. Settings now open 
 
 ## Paths
 - js/settings.js
-- js/ui.js
+- js/ui/ui.js
 - index.html
 - style.css
 - scripts/check-screens.mjs
