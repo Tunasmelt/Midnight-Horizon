@@ -5,15 +5,15 @@ import { STRAIT } from '../strait.js';
 import { HOURS, WEATHER } from '../sky.js';
 import { GARAGE } from '../car.js';
 import { STYLES } from '../post.js';
-import { MODES } from '../main.js';
+import { MODES } from '../modes.js';
 import { presetSetup, PRESETS } from '../presets.js';
 import { setupFor, SETUP, DRIVE, newDrive, stepDrive } from '../drive.js';
 import { ACTIONS, LAYOUTS, layoutOf, bindKey, keyName } from '../controls.js';
 import { pressed, SIDES } from '../touch.js';
-import { PAGES, PINS, pin, cleanPins } from '../settings.js';
+import { PAGES, PINS, pin, cleanPins, findSettings } from '../settings.js';
 import { LIGHTS, MIXES, mixOf } from '../light.js';
 import { TECHS } from '../tech.js';
-import { $, el, starIcon } from './dom.js';
+import { $, el, starIcon, slider } from './dom.js';
 
 export const Settings = Base =>
   class extends Base {
@@ -21,10 +21,11 @@ export const Settings = Base =>
       if (on) {
         this.from = this.g.garage ? 'garage' : this.g.mode == 'menu' ? 'menu' : 'pause';
         this.sync();
-        this.tab(tab || this.at);
       }
       this.waiting = null;
       this.show(on ? 'settings' : this.from || 'menu');
+      // Only what is on the screen can be scrolled, so the page is turned after it is shown.
+      if (on) this.tab(tab || this.at);
       if (!on) this.carText();
     }
     settingsOpen() {
@@ -345,6 +346,7 @@ export const Settings = Base =>
         this.page(id).setAttribute('aria-labelledby', b.id);
       }
       this.buildPins();
+      $('setFind').oninput = e => this.find(e.target.value);
       this.tab('mine');
     }
     page(id) {
@@ -361,6 +363,7 @@ export const Settings = Base =>
       if (car) id = 'drive';
       if (!this.tabs.some(t => t[0] == id)) id = 'mine';
       this.at = id;
+      $('setFind').value = '';
       this.undo = null;
       this.resetText();
       this.waiting = null;
@@ -402,7 +405,9 @@ export const Settings = Base =>
           }
           S.pins = pin(S.pins, k);
           this.g.save();
-          if (this.at == 'mine') {
+          if ($('setFind').value) {
+            // Found by a word: it stays where it is.
+          } else if (this.at == 'mine') {
             this.gather();
             ($('setBox').querySelector('.pin') || $('go-tab-mine')).focus();
           }
@@ -420,12 +425,28 @@ export const Settings = Base =>
       };
     }
     /** Every control back to its page, and then those of the set into the set, when it is looked at. */
-    gather(on = true) {
+    gather(on = true, found = null) {
       if (!this.pins) return;
       for (const { box, home } of Object.values(this.pins)) if (home.nextSibling !== box) home.after(box);
-      const L = (on && this.g.set?.pins) || [];
+      const L = found || (on && this.g.set?.pins) || [];
       for (const k of L) $('setBox').append(this.pins[k].box);
-      $('setEmpty').hidden = !on || L.length > 0;
+      $('setEmpty').hidden = !on || !!found || L.length > 0;
+      $('setUsual').hidden = !!found;
+      $('setSay').textContent = !found
+        ? 'The settings you use most. The star beside any setting puts it here or takes it out.'
+        : L.length
+          ? 'Found, from every page'
+          : 'No setting goes by that word. Try “lag”, “sound” or “weather”.';
+    }
+    /** Settings from every page that answer to a word, shown where the player's own set is. */
+    find(words) {
+      const L = findSettings(words);
+      if (!L) return this.tab(this.at);
+      this.gather(true, L);
+      for (const [k] of this.tabs) {
+        this.page(k).hidden = k != 'mine';
+        $('go-tab-' + k).setAttribute('aria-selected', false);
+      }
     }
     pinText() {
       for (const [k, { b }] of Object.entries(this.pins || {})) {
@@ -455,8 +476,7 @@ export const Settings = Base =>
         for (const [id, p] of Object.entries(PRESETS)) {
           const b = el('button', 0, p.name);
           b.dataset.preset = id;
-          if (box.dataset.presets == 'full') b.append(el('small', 0, p.note));
-          else b.title = p.note;
+          b.title = p.note;
           b.onclick = () => {
             this.g.usePreset(id);
             this.sync();
@@ -467,19 +487,14 @@ export const Settings = Base =>
     presetText() {
       const now = this.g.set.preset;
       for (const b of document.querySelectorAll('[data-preset]')) b.setAttribute('aria-pressed', b.dataset.preset == now);
-      $('presetNote').textContent = now == 'own' ? 'You are using your own mix.' : 'Change anything below and it becomes your own mix.';
+      $('presetNote').textContent = PRESETS[now]?.note || 'Your own mix of the settings below';
     }
     buildSetup() {
       const g = this.g;
       this.sliders = {};
       for (const [k, s] of Object.entries(SETUP)) {
-        const l = el('label', 0, s.name + ' '),
-          o = el('output'),
-          i = el('input'),
-          e = el('span', 'ends');
-        Object.assign(i, { type: 'range', min: s.min, max: s.max, step: s.step });
-        e.append(el('span', 0, s.low), el('span', 0, s.high));
-        l.append(o, i, e);
+        const { l, i, o } = slider(s);
+        Object.assign(i, { min: s.min, max: s.max, step: s.step });
         $('suGrid').append(l);
         i.oninput = () => {
           const car = this.car,
@@ -566,7 +581,7 @@ export const Settings = Base =>
       for (const [id, l] of Object.entries(LAYOUTS)) {
         const b = el('button', 0, l.name);
         b.dataset.layout = id;
-        b.append(el('small', 0, l.note));
+        b.title = l.note;
         b.onclick = () => {
           this.waiting = null;
           this.g.set.keys = { ...l.keys };
@@ -581,6 +596,7 @@ export const Settings = Base =>
       const keys = this.g.set.keys,
         lay = layoutOf(keys);
       for (const b of $('layouts').children) b.setAttribute('aria-pressed', b.dataset.layout == lay);
+      $('layoutNote').textContent = LAYOUTS[lay]?.note || 'Your own keys';
       for (const [id, { b, k }] of Object.entries(this.keyBtns)) {
         k.textContent = this.waiting == id ? 'Press a key' : keyName(keys[id] || '');
         b.classList.toggle('wait', this.waiting == id);
@@ -673,7 +689,7 @@ export const Settings = Base =>
       for (const [id, m] of Object.entries(MIXES)) {
         const b = el('button', 0, m.name);
         b.dataset.mix = id;
-        b.append(el('small', 0, m.note));
+        b.title = m.note;
         b.onclick = () => {
           g.light({ ...m.values });
           g.save();
@@ -684,14 +700,9 @@ export const Settings = Base =>
       }
       this.lights = {};
       for (const [k, L] of Object.entries(LIGHTS)) {
-        const l = el('label', 0, L.name + ' '),
-          o = el('output'),
-          i = el('input'),
-          e = el('span', 'ends');
+        const { l, i, o } = slider(L);
         i.id = 'light-' + k;
-        Object.assign(i, { type: 'range', min: 0, max: 1, step: 0.05 });
-        e.append(el('span', 0, L.low), el('span', 0, L.high));
-        l.append(o, i, e);
+        Object.assign(i, { min: 0, max: 1, step: 0.05 });
         $('lightGrid').append(l);
         this.lights[k] = { i, o };
         i.oninput = () => {
@@ -705,7 +716,8 @@ export const Settings = Base =>
       }
       this.fx = {};
       for (const k of ['motionBlur', 'reflections', 'shafts', 'headBeams', 'shadows', 'occlusion', 'rayFog', 'grading']) {
-        const l = el('label', 'ck'),
+        const l = el('label', 'row'),
+          c = el('span', 'ctl'),
           i = el('input');
         i.type = 'checkbox';
         i.id = 'fx-' + k;
@@ -714,7 +726,8 @@ export const Settings = Base =>
           g.save();
           this.lightText();
         };
-        l.append(i, TECHS[k].name);
+        c.append(i);
+        l.append(el('b', 0, TECHS[k].name), c);
         $('fx').append(l);
         this.fx[k] = i;
       }
@@ -745,6 +758,7 @@ export const Settings = Base =>
       if (!this.lights || !v) return;
       const mix = mixOf(v);
       for (const b of $('mixes').children) b.setAttribute('aria-pressed', b.dataset.mix == mix);
+      $('mixLine').textContent = MIXES[mix]?.note || 'Your own mix of the sliders below';
       for (const [k, { i, o }] of Object.entries(this.lights)) {
         i.value = v[k];
         o.textContent = Math.round(v[k] * 100) + '%';

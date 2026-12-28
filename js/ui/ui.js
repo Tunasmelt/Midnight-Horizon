@@ -3,7 +3,7 @@ import { STAGES } from '../run.js';
 import { clamp } from '../core.js';
 import { BIOMES } from '../world.js';
 import { GARAGE } from '../car.js';
-import { MODES } from '../main.js';
+import { MODES } from '../modes.js';
 import { keyName } from '../controls.js';
 import { hudReading } from '../hud.js';
 import { stops, Rest } from '../menu.js';

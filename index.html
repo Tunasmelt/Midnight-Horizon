@@ -78,6 +78,7 @@
 <link rel="modulepreload" href="js/audio.js">
 <link rel="modulepreload" href="js/playlist.js">
 <link rel="modulepreload" href="js/ui/ui.js">
+<link rel="modulepreload" href="js/modes.js">
 <link rel="modulepreload" href="js/hud.js">
 <link rel="modulepreload" href="js/ui/dom.js">
 <link rel="modulepreload" href="js/ui/settings.js">
@@ -155,7 +156,7 @@
   <dl><dt>Top speed</dt><dd><i id="b1"></i></dd><dt>Pull</dt><dd><i id="b2"></i></dd><dt>Grip</dt><dd><i id="b3"></i></dd><dt>Brakes</dt><dd><i id="b4"></i></dd></dl>
   <div id="paints" role="group" aria-label="Paint"></div>
   <details class="more" id="kitBox"><summary>Parts <b id="cCash"></b></summary><div id="kit" role="group" aria-label="Parts"></div></details>
-  <div class="chips" data-presets="short" role="group" aria-label="Driving preset"></div>
+  <div class="chips" data-presets="short" role="group" aria-label="Driving preset"><span>Driving</span></div>
   <nav><button id="gGo" class="main">Drive it</button><button id="gSetup">Car setup</button><button id="gBack">Done</button></nav>
   <div id="looks" class="chips" role="group" aria-label="Look from"></div><button id="cLights" aria-pressed="true">Lights</button>
   <button id="cPrev" aria-label="Previous car">‹</button><button id="cNext" aria-label="Next car">›</button>
@@ -163,94 +164,93 @@
 </section>
 
 <section id="settings" class="panel wide" hidden>
-  <header><h2>Settings</h2><button id="sBack" class="main">Done</button></header>
+  <header><h2>Settings</h2><input type="text" id="setFind" aria-label="Find a setting" placeholder="Find a setting" autocomplete="off" spellcheck="false"><button id="sBack" class="main">Done</button></header>
   <div id="tabs" role="tablist" aria-label="Settings"></div>
   <div id="mine" role="tabpanel" hidden>
-    <p>The settings you use, in one place. A star beside any setting puts it here or takes it out.</p>
+    <p id="setSay"></p>
     <p id="setEmpty" hidden>Nothing is here yet. Open a page above and press the star beside a setting.</p>
-    <div class="grid" id="setBox"></div>
+    <div class="set" id="setBox"></div>
     <nav><button id="setUsual">Put the usual set back</button></nav>
   </div>
   <div id="tab-drive" role="tabpanel">
-    <div data-pin="preset"><div class="picks" role="group" aria-label="Driving preset" data-presets="full"></div>
-    <p id="presetNote"></p></div>
-    <div class="grid">
-      <label data-pin="steerHelp">Steering help <output id="sHelpV"></output><input type="range" id="sHelp" min="0" max="1" step="0.05"></label>
-      <label class="ck" data-pin="assist"><input type="checkbox" id="sAssist">Lane assist</label><label class="ck" data-pin="cruise"><input type="checkbox" id="sCruise">Hold speed when I lift off</label>
+    <div class="row tall" data-pin="preset"><b>Driving preset<small id="presetNote"></small></b><div class="picks" role="group" aria-label="Driving preset" data-presets="full"></div></div>
+    <div class="set">
+      <label class="row" data-pin="steerHelp"><b>Steering help<small>Turns the wheels a little for you</small></b><span class="ctl"><input type="range" id="sHelp" min="0" max="1" step="0.05"><output id="sHelpV"></output></span></label>
+      <label class="row" data-pin="assist"><b>Lane assist<small>Keeps the car between the lines</small></b><span class="ctl"><input type="checkbox" id="sAssist"></span></label><label class="row" data-pin="cruise"><b>Hold speed when I lift off<small>The car keeps its speed when you let go</small></b><span class="ctl"><input type="checkbox" id="sCruise"></span></label>
     </div>
-    <details class="more" id="moreDrive"><summary>More: set up your car, curve help</summary>
-    <div class="grid"><label data-pin="curveHelp">Curve help <output id="sCurveV"></output><input type="range" id="sCurve" min="0" max="1" step="0.05"></label></div>
+    <details class="more" id="moreDrive"><summary>Car setup and curve help</summary>
+    <div class="set"><label class="row" data-pin="curveHelp"><b>Curve help<small>Follows the bends by itself</small></b><span class="ctl"><input type="range" id="sCurve" min="0" max="1" step="0.05"><output id="sCurveV"></output></span></label></div>
     <div data-pin="setups"><h3 id="carSetup">Set up your car</h3>
     <p id="suFacts" role="status"></p>
-    <div class="grid" id="suGrid"></div>
+    <div class="set" id="suGrid"></div>
     <nav><button id="suPrev">Previous car</button><button id="suNext">Next car</button><button id="suReset">Reset this car</button></nav></div>
     </details>
     <button class="reset" data-reset="drive"></button>
   </div>
   <div id="tab-controls" role="tabpanel" hidden>
-    <div data-pin="keys"><div class="picks" role="group" aria-label="Key layout" id="layouts"></div></div>
-    <div class="grid">
-      <label data-pin="look">Look speed <output id="sLookV"></output><input type="range" id="sLook" min="0.3" max="2" step="0.1"></label>
-      <label data-pin="rumble">Vibration <output id="sRumbleV"></output><input type="range" id="sRumble" min="0" max="1" step="0.1"></label>
-      <label data-pin="touch">Steer by touch<select id="sTouch"></select></label>
-      <label data-pin="pedals">Pedals<select id="sPedals"></select></label>
+    <div class="row tall" data-pin="keys"><b>Key layout<small id="layoutNote"></small></b><div class="picks" role="group" aria-label="Key layout" id="layouts"></div></div>
+    <div class="set">
+      <label class="row" data-pin="look"><b>Look speed<small>How fast the view turns</small></b><span class="ctl"><input type="range" id="sLook" min="0.3" max="2" step="0.1"><output id="sLookV"></output></span></label>
+      <label class="row" data-pin="rumble"><b>Vibration<small>On a gamepad or a phone</small></b><span class="ctl"><input type="range" id="sRumble" min="0" max="1" step="0.1"><output id="sRumbleV"></output></span></label>
+      <label class="row" data-pin="touch"><b>Steer by touch<small>On a phone or tablet</small></b><span class="ctl"><select id="sTouch"></select></span></label>
+      <label class="row" data-pin="pedals"><b>Pedals<small>Which side Go and Brake are on</small></b><span class="ctl"><select id="sPedals"></select></span></label>
     </div>
-    <details class="more" id="moreControls"><summary>More: single keys, gamepad stick, phone</summary>
+    <details class="more" id="moreControls"><summary>Single keys, gamepad stick, phone</summary>
     <p id="keyHelp" role="status">Choose an action, then press its new key. Arrow keys also drive.</p>
     <div id="keys"></div>
-    <div class="grid">
-      <label data-pin="dead">Dead zone <output id="sDeadV"></output><input type="range" id="sDead" min="0" max="0.4" step="0.02"></label>
-      <label data-pin="stick">Stick curve <output id="sStickV"></output><input type="range" id="sStick" min="1" max="3" step="0.1"></label>
-      <label class="ck" data-pin="wide"><input type="checkbox" id="sWide">Full screen while driving on a phone</label>
+    <div class="set">
+      <label class="row" data-pin="dead"><b>Dead zone<small>How far the stick moves before the car answers</small></b><span class="ctl"><input type="range" id="sDead" min="0" max="0.4" step="0.02"><output id="sDeadV"></output></span></label>
+      <label class="row" data-pin="stick"><b>Stick curve<small>How gentle the middle of the stick is</small></b><span class="ctl"><input type="range" id="sStick" min="1" max="3" step="0.1"><output id="sStickV"></output></span></label>
+      <label class="row" data-pin="wide"><b>Full screen while driving on a phone<small>Hides the browser bar while you drive</small></b><span class="ctl"><input type="checkbox" id="sWide"></span></label>
     </div>
     <p>Left stick steers, right stick looks around, triggers drive. Press the left stick to get back on the road, the right one to look back. In Downtown, Select opens the map. A handbrake, B horn, X lights, Y view, the right bumper is NOS, the left one changes station, Select changes the driving preset, Start pauses. D-pad: up wipers, down defog, left and right indicators.</p>
     </details>
     <button class="reset" data-reset="controls"></button>
   </div>
   <div id="tab-world" role="tabpanel" hidden>
-    <div class="grid">
-      <label data-pin="place">Place<select id="sPlace"></select></label><label data-pin="hour">Hour<select id="sHour"></select></label><label data-pin="weather">Weather<select id="sWeather"></select></label>
-      <label data-pin="traffic">Traffic <output id="sTrafficV"></output><input type="range" id="sTraffic" min="0" max="1.8" step="0.1"></label>
+    <div class="set">
+      <label class="row" data-pin="place"><b>Place</b><span class="ctl"><select id="sPlace"></select></span></label><label class="row" data-pin="hour"><b>Hour</b><span class="ctl"><select id="sHour"></select></span></label><label class="row" data-pin="weather"><b>Weather<small>On the road trip</small></b><span class="ctl"><select id="sWeather"></select></span></label>
+      <label class="row" data-pin="traffic"><b>Traffic</b><span class="ctl"><input type="range" id="sTraffic" min="0" max="1.8" step="0.1"><output id="sTrafficV"></output></span></label>
     </div>
     <div class="rows" data-pin="damage" data-city="damage"></div>
     <h3>Downtown</h3>
     <div class="rows" data-pin="cityWeather" data-city="cityWeather"></div><div class="rows" data-pin="cityHour" data-city="cityHour"></div>
-    <details class="more" id="moreWorld"><summary>More: road width, police, people, rivals, sides, all cars</summary>
-    <div class="grid"><label data-pin="lanes">Road width <output id="sLanesV"></output><input type="range" id="sLanes" min="2" max="9" step="1"></label></div>
+    <details class="more" id="moreWorld"><summary>Road width, police, people, rivals, cars</summary>
+    <div class="set"><label class="row" data-pin="lanes"><b>Road width</b><span class="ctl"><input type="range" id="sLanes" min="2" max="9" step="1"><output id="sLanesV"></output></span></label></div>
     <div class="rows" data-pin="police" data-city="police"></div><div class="rows" data-pin="people" data-city="people"></div><div class="rows" data-pin="side" data-city="side"></div><div class="rows" data-pin="skill" data-city="skill"></div><div class="rows" data-pin="cars" data-city="cars"></div>
     </details>
     <button class="reset" data-reset="world"></button>
   </div>
   <div id="tab-picture" role="tabpanel" hidden>
-    <div data-pin="light"><div class="picks" role="group" aria-label="Light mix" id="mixes"></div></div>
-    <div class="grid">
-      <label data-pin="quality">Graphics mode<select id="sQuality"></select></label><label data-pin="fps">Frame rate<select id="sFps"></select></label><label data-pin="style">Art style<select id="sStyle"></select></label>
-      <label data-pin="hud">HUD<select id="sHud"></select></label><label data-pin="unit">Speed in<select id="sUnit"></select></label>
+    <div class="row tall" data-pin="light"><b>Light<small id="mixLine"></small></b><div class="picks" role="group" aria-label="Light mix" id="mixes"></div></div>
+    <div class="set">
+      <label class="row" data-pin="quality"><b>Graphics mode<small>Automatic lowers the picture before it stutters</small></b><span class="ctl"><select id="sQuality"></select></span></label><label class="row" data-pin="fps"><b>Frame rate</b><span class="ctl"><select id="sFps"></select></span></label><label class="row" data-pin="style"><b>Art style</b><span class="ctl"><select id="sStyle"></select></span></label>
+      <label class="row" data-pin="hud"><b>HUD<small>What is shown while you drive</small></b><span class="ctl"><select id="sHud"></select></span></label><label class="row" data-pin="unit"><b>Speed in</b><span class="ctl"><select id="sUnit"></select></span></label>
     </div>
     <p id="machine" role="status"></p>
-    <details class="more" id="morePicture"><summary>More: single light sliders, effects, dials</summary>
+    <details class="more" id="morePicture"><summary>Light sliders, effects, dials</summary>
     <p id="mixNote">Move a slider and the menu steps aside, so you see the change.</p>
-    <div class="grid" id="lightGrid"></div>
+    <div class="set" id="lightGrid"></div>
     <div data-pin="tech"><h3>Effects</h3>
-    <div class="grid" id="fx"></div>
+    <div class="set" id="fx"></div>
     <p id="fxNote"></p></div>
-    <div class="grid">
-      <label class="ck" data-pin="shake"><input type="checkbox" id="sShake">Camera shake on impact</label><label data-pin="hudSize">HUD size <output id="sHudSizeV"></output><input type="range" id="sHudSize" min="0.7" max="1.5" step="0.1"></label><label data-pin="gauge">Dials in the car<select id="sGauge"></select></label>
+    <div class="set">
+      <label class="row" data-pin="shake"><b>Camera shake on impact<small>When you hit something</small></b><span class="ctl"><input type="checkbox" id="sShake"></span></label><label class="row" data-pin="hudSize"><b>HUD size</b><span class="ctl"><input type="range" id="sHudSize" min="0.7" max="1.5" step="0.1"><output id="sHudSizeV"></output></span></label><label class="row" data-pin="gauge"><b>Dials in the car</b><span class="ctl"><select id="sGauge"></select></span></label>
     </div>
     <nav><button id="fullBtn">Full screen on or off</button></nav>
     </details>
     <button class="reset" data-reset="picture"></button>
   </div>
   <div id="tab-sound" role="tabpanel" hidden>
-    <div class="grid">
-      <label data-pin="vol">Volume <output id="sVolV"></output><input type="range" id="sVol" min="0" max="1" step="0.05"></label>
-      <label data-pin="engineVol">Engine <output id="sEngineVolV"></output><input type="range" id="sEngineVol" min="0" max="1.2" step="0.05"></label>
-      <label data-pin="roadVol">Road and weather <output id="sRoadVolV"></output><input type="range" id="sRoadVol" min="0" max="1.2" step="0.05"></label>
-      <label data-pin="fxVol">Crashes and effects <output id="sFxVolV"></output><input type="range" id="sFxVol" min="0" max="1.2" step="0.05"></label>
-      <label data-pin="radio">Radio <output id="sRadioV"></output><input type="range" id="sRadio" min="0" max="1.2" step="0.05"></label>
+    <div class="set">
+      <label class="row" data-pin="vol"><b>Volume<small>Everything at once</small></b><span class="ctl"><input type="range" id="sVol" min="0" max="1" step="0.05"><output id="sVolV"></output></span></label>
+      <label class="row" data-pin="engineVol"><b>Engine</b><span class="ctl"><input type="range" id="sEngineVol" min="0" max="1.2" step="0.05"><output id="sEngineVolV"></output></span></label>
+      <label class="row" data-pin="roadVol"><b>Road and weather</b><span class="ctl"><input type="range" id="sRoadVol" min="0" max="1.2" step="0.05"><output id="sRoadVolV"></output></span></label>
+      <label class="row" data-pin="fxVol"><b>Crashes and effects</b><span class="ctl"><input type="range" id="sFxVol" min="0" max="1.2" step="0.05"><output id="sFxVolV"></output></span></label>
+      <label class="row" data-pin="radio"><b>Radio</b><span class="ctl"><input type="range" id="sRadio" min="0" max="1.2" step="0.05"><output id="sRadioV"></output></span></label>
     </div>
     <h3>Stations</h3><div id="mStations" role="group" aria-label="Stations"></div>
-    <details class="more" id="moreSound"><summary>More: play your own music</summary>
+    <details class="more" id="moreSound"><summary>Play your own music</summary>
     <form id="mForm"><label for="mLink">A playlist link, an internet radio link, or a word to look for</label><div><input type="text" id="mLink" autocomplete="off" spellcheck="false" placeholder="https://… or “night drive”"><button class="main">Play</button></div></form>
     <nav><label class="file">Choose files<input type="file" id="mFiles" accept="audio/*,.m3u,.m3u8,.pls" multiple></label><label class="file">Choose a folder<input type="file" id="mFolder" webkitdirectory multiple></label><button type="button" id="mPopular">Popular on Audius</button><button type="button" id="mLast" hidden></button></nav>
     <p id="mNote" role="status"></p><ol id="mFound"></ol>
@@ -264,9 +264,12 @@
 
 <section id="pause" class="panel" hidden>
   <h2>Pulled over</h2>
-  <nav class="list small"><button id="resume" class="first">Keep driving</button><button id="pMap" hidden>Map</button><button id="pJob" hidden>Drop the job</button><button id="pRoad">Back on the road</button><button id="pFilm">Replay and photos</button><button id="pCar">Change car</button><button id="setBtn2">Settings</button><button id="setupBtn">Car setup</button><button id="keysBtn">Controls</button><button id="dbgBtn">Debug menu</button><button id="quit">Main menu</button></nav>
-  <div class="chips" data-presets="short" role="group" aria-label="Driving preset"></div>
-  <div id="pCity" data-city="cityHour cityWeather" hidden></div>
+  <div id="pMain">
+    <button id="resume" class="main first">Keep driving</button>
+    <nav class="tiles" aria-label="This drive"><button id="pMap" hidden>Map</button><button id="pJob" hidden>Drop the job</button><button id="pRoad">Back on the road</button><button id="pFilm">Replay and photos</button><button id="pCar">Change car</button><button id="setupBtn">Car setup</button></nav>
+    <nav class="tiles" aria-label="The game"><button id="setBtn2">Settings</button><button id="keysBtn">Controls</button><button id="dbgBtn">Debug menu</button><button id="quit">Main menu</button></nav>
+  </div>
+  <div id="pNow"><div class="chips" data-presets="short" role="group" aria-label="Driving preset"><span>Driving</span></div><div id="pCity" data-city="cityHour cityWeather" hidden></div></div>
   <dl id="keyList"></dl>
 </section>
 
@@ -285,7 +288,7 @@
 
 <section id="atlas" class="panel" hidden aria-label="Map of Downtown">
   <canvas id="sheet" tabindex="0" aria-label="The city from above. Arrow keys move the marker."></canvas>
-  <aside><h2>Downtown</h2><p id="sheetNote" role="status"></p><nav class="list small"><button id="sheetClose" class="first">Back to the car</button><button id="sheetGo" hidden>Take me there</button><button id="sheetClear" hidden>Clear the marker</button></nav>
+  <aside><h2>Downtown</h2><p id="sheetNote" role="status"></p><nav><button id="sheetClose" class="main">Back to the car</button><button id="sheetGo" hidden>Take me there</button><button id="sheetClear" hidden>Clear the marker</button></nav>
   <ul><li><i style="background:#ffd84a">T</i>Taxi ride</li><li><i style="background:#7ae0a0">B</i>Delivery</li><li><i style="background:#ff6a5a">G</i>Getaway</li><li><i style="background:#ff7a4a">F</i>Petrol, tyres, NOS</li><li><i style="background:#4ac8ff">W</i>Car wash</li><li><i style="background:#c98aff">P</i>Paint shop</li><li><i style="background:#ffd84a">D</i>Drive-through</li><li><i style="background:#ffb54a"></i>Gate, marker or ramp</li><li><i style="background:#5aa2ff"></i>Police</li><li><i style="background:#ff4a3a"></i>Police after you</li></ul></aside>
 </section>
 

@@ -16,3 +16,16 @@ export const $ = id => document.getElementById(id),
     if (h != null) e.textContent = h;
     return e;
   };
+/** A row with a slider: its name, what each end means, and its value. what: {name, low, high}. */
+export const slider = what => {
+  const l = el('label', 'row'),
+    b = el('b', 0, what.name),
+    c = el('span', 'ctl'),
+    i = el('input'),
+    o = el('output');
+  i.type = 'range';
+  b.append(el('small', 0, `${what.low} to ${what.high.toLowerCase()}`));
+  c.append(i, o);
+  l.append(b, c);
+  return { l, i, o };
+};
