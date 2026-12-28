@@ -134,6 +134,24 @@ export function gone(h) {
 /** How far the bonnet has sprung open, 0 to 1. */
 export const sprung = h => (h.dead ? 1 : clamp(((h.at[0] + h.at[1]) / 2 - 0.3) / 0.4));
 
+/** When the player drives into another car: closing speed (m/s) that ends it at once, the least that counts, and how far apart two hits are (seconds). */
+export const BASH = { fast: 19.4, least: 5.5, gap: 0.7, fuse: 0.12 };
+/** One hit by the player on another car. 'blast' when it goes up now: at once at high speed, else with the second hit. 'bash' for the first one, which it always survives. */
+export function bash(h, into, now) {
+  if (!(into >= BASH.least)) return '';
+  if (into < BASH.fast) {
+    if (h.bashed === undefined || now - h.bashed < BASH.gap) {
+      h.bashed ??= now;
+      if (h.dead) h.dead = false;
+      h.all = Math.min(h.all, 0.9);
+      return 'bash';
+    }
+  }
+  h.bashed = now;
+  h.dead = true;
+  h.all = 1;
+  return 'blast';
+}
 /** Seconds until a burning wreck goes up. The same on every screen, from the car's own number. */
 export const fuse = seed => 3.2 + ((seed * 0.618) % 1) * 3.6;
 export const SHOCK = 10;

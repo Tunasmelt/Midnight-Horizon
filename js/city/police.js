@@ -98,6 +98,11 @@ export class Cop extends Rival {
     }
     return null;
   }
+  /** Along the streets to a place that may move. */
+  follow(dt, to, cars) {
+    if (!this.aim || Math.hypot(this.aim.x - to.x, this.aim.s - to.s) > 24) this.aim = { x: to.x, s: to.s };
+    this.step(dt, this.aim, cars, true);
+  }
   drive(dt, me, cars) {
     if (this.hurt?.dead) {
       this.step(dt, null, cars, false);
@@ -115,6 +120,33 @@ export class Cop extends Rival {
           }
         }
       this.step(dt, this.beat, cars, true);
+      return;
+    }
+    const o = this.order,
+      d = Math.hypot(me.x - this.x, me.s - this.s);
+    if (o) {
+      const f = [Math.sin(me.yaw), Math.cos(me.yaw)],
+        // Next to him: one on each side, one in front, the rest behind.
+        side = { left: -3.1, right: 3.1 }[o.role] || 0,
+        on = o.role === 'ahead' ? 7 : side ? 2.5 : 0;
+      if (o.role === 'search') {
+        this.follow(dt, o, cars);
+        return;
+      }
+      if (o.role === 'chase' || d < 34) {
+        if (ram(this, dt, { ...me, x: me.x + f[1] * side + f[0] * on, s: me.s - f[0] * side + f[1] * on }, o.role === 'chase' ? 60 : 45)) return;
+      } else if (o.hold && Math.hypot(o.x - this.x, o.s - this.s) < 13 && d > 20) {
+        // A road block: across the street, and wait.
+        this.v = Math.max(0, this.v - 9 * dt);
+        this.brake = 1;
+        this.stuck = 0;
+        const turn = angle(o.yaw - this.yaw),
+          t = Math.abs(turn) > Math.PI / 2 ? angle(turn - Math.PI) : turn;
+        this.yaw += clamp(t * 3, -1.6, 1.6) * dt * clamp(this.v / 3, 0.25, 1);
+        this.move(dt);
+        return;
+      }
+      this.follow(dt, o.role === 'chase' ? me : o, cars);
       return;
     }
     if (ram(this, dt, me)) return;

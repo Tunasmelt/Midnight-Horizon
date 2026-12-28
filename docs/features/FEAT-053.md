@@ -29,7 +29,6 @@ The owner finds Downtown very laggy even at 30 frames a second, in any weather a
 - js/city/town.js
 - js/sky.js
 - js/quality.js
-- js/city/poses.js
 - js/cockpit.js
 - js/world.js
 - js/main.js

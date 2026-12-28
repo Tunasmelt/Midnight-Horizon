@@ -1567,8 +1567,15 @@ export class UI {
     h.classList.toggle('on', o.hurt > 0.02);
     h.firstChild.style.transform = `scaleX(${(1 - o.hurt).toFixed(3)})`;
     h.classList.toggle('worn', o.hurt > 0.66);
-    $('tCops').classList.toggle('on', !!o.chased);
-    o.map.paint(this.mapX || (this.mapX = $('map').getContext('2d')), 300);
+    const c = $('tCops');
+    c.classList.toggle('on', !!o.chased);
+    c.classList.toggle('lost', !!o.hidden);
+    if (c.dataset.heat != o.heat) {
+      c.dataset.heat = o.heat;
+      c.setAttribute('aria-label', `Police, heat ${o.heat} of 5`);
+      [...c.querySelectorAll('i')].forEach((e, i) => e.toggleAttribute('data-on', i < o.heat));
+    }
+    o.map.paint(this.mapX || (this.mapX = $('map').getContext('2d')));
   }
   finish() {
     const q = s => $('finish').querySelector(s);
@@ -1683,6 +1690,10 @@ export class UI {
     $('nos').style.strokeDasharray = `${(g.tank.left * 100).toFixed(1)} 200`;
     $('speed').classList.toggle('dry', g.tank.dry);
     $('speed').classList.toggle('blast', !!g.tank.on);
+    if (this.keysT?.brake) {
+      const back = Math.abs(g.player.v) < 0.3 || g.player.v < 0;
+      if (back !== this.backs) this.keysT.brake.toggleAttribute('data-back', (this.backs = back));
+    }
     if (this.keysT?.nos) this.keysT.nos.style.setProperty('--left', g.tank.left.toFixed(2));
     $('indL').classList.toggle('on', !!p.blOn && (p.blink < 0 || p.hazard));
     $('indR').classList.toggle('on', !!p.blOn && (p.blink > 0 || p.hazard));

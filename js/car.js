@@ -950,12 +950,24 @@ export class Player {
       fragmentShader: WS_FRAG,
     });
     m.wsOut = new THREE.MeshPhysicalMaterial({ color: 0x0c1014, roughness: 0.03, transparent: true, opacity: 0.58, depthWrite: false, side: THREE.DoubleSide });
-    bend(m.wsOut, 'FLIPY', { key: 'g', noHook: true, glass: true });
+    // Seen from outside the glass carries what the driver sees on it: drops, snow, blood, and cracks after a crash.
+    bend(m.wsOut, 'FLIPY', {
+      key: 'ws',
+      noHook: true,
+      glass: true,
+      uniforms: { ...this.wsU, ...glassUniforms(m) },
+      vpars: 'varying vec3 vGp;',
+      vmain: 'vGp=position;',
+      fpars: WS_OUT,
+      color: '{vec4 k=glassSeen(vec2(vGp.x,(vGp.y-uGl.x)*uGl.y));diffuseColor.rgb=mix(diffuseColor.rgb,k.rgb,k.a);diffuseColor.a=max(diffuseColor.a,k.a*.96);}',
+    });
   }
   async use(id, paint = null) {
     const m = await this.load(id);
     this.marks.lift();
     if (this.m) {
+      for (const q of this.m.tail) q.emissive.setHex(0xff1408);
+      this.isBack = false;
       this.body.remove(this.m.grp);
       this.chassis.remove(this.m.under);
       this.w.scene.remove(this.m.shadow);
@@ -1262,7 +1274,13 @@ export class Player {
     );
     for (const q of m.head) q.emissiveIntensity = lit * 7;
     const br = (this.brk > 0.06 && this.v > -0.2) || st.hand;
-    for (const q of m.tail) q.emissiveIntensity = lit * 1.4 + (br ? 6 : 0);
+    // In reverse the lamps at the back shine white.
+    const back = this.v < -0.15 && !st.hand;
+    if (back !== this.isBack) {
+      this.isBack = back;
+      for (const q of m.tail) q.emissive.setHex(back ? 0xfff2e2 : 0xff1408);
+    }
+    for (const q of m.tail) q.emissiveIntensity = back ? 3.2 : lit * 1.4 + (br ? 6 : 0);
     const bl = (this.blink || this.hazard) && Math.sin(time * 9) > 0;
     for (const q of m.blink) q.emissiveIntensity = bl ? 4 : 0.0;
     this.braking = br;
@@ -1423,6 +1441,18 @@ export class Player {
   }
 }
 
+const WS_OUT = `
+varying vec3 vGp;uniform vec4 uGl,uMb,uSb;uniform vec2 uGore;uniform vec3 uBl[3];uniform vec2 uWr;uniform float uCrack,uRainG,uT;
+float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+float swept(vec2 p){float k=0.;for(int i=0;i<3;i++){vec2 q=p-uBl[i].xy;float R=length(q),L=uBl[i].z,a=atan(q.y,q.x);if(L<.01)continue;k=max(k,smoothstep(L,L*.98,R)*smoothstep(L*.11,L*.15,R)*smoothstep(uWr.x,uWr.x+.04,a)*smoothstep(uWr.y,uWr.y-.04,a));}return k;}
+vec4 glassSeen(vec2 p){vec4 o=vec4(0.);float w=swept(p);
+ if(uRainG>.02){vec2 g=p/.045,id=floor(g),f=fract(g)-.5;float h=h1(id+floor(uT*.35+h1(id)*9.));float d=length(f-vec2(h-.5,h1(id.yx)-.5)*.5);float a=step(h,uRainG*.75*(1.-.7*w))*smoothstep(.2,.1,d);o=mix(o,vec4(.42,.46,.5,1.),a*.55);}
+ float ice=mix(uMb.z,uSb.z,w),snow=mix(uMb.w,uSb.w,w);if(ice+snow>.02){float n=vn(p*9.)*.6+vn(p*41.)*.4;float low=1.-smoothstep(0.,.35,p.y/max(uGl.w,.1));float a=clamp(ice*.5*smoothstep(.3,.9,n+.2)+snow*smoothstep(.55,.75,n+low*.55),0.,.95);o=mix(o,vec4(.72,.77,.82,1.),a);}
+ if(uGore.x>.01){float n=vn(p*5.+uGore.y*31.)*.62+vn(p*17.+uGore.y*7.)*.3+vn(p*55.)*.12;float a=smoothstep(.0,.05,n-.95+uGore.x*.52);o=mix(o,vec4(.09,.002,.004,1.),a*.95);}
+ if(uCrack>.02){float cr=0.;for(int i=0;i<3;i++){float fi=float(i),on=smoothstep(fi*.3,fi*.3+.2,uCrack);if(on<=0.)continue;vec2 c=i==0?vec2(.24*uGl.z,.62*uGl.w):i==1?vec2(-.3*uGl.z,.38*uGl.w):vec2(-.02*uGl.z,.8*uGl.w);vec2 q=p-c;float R=length(q),a=atan(q.y,q.x)/6.2832*11.+(vn(p*14.+fi*9.)-.5)*.9,id=floor(a+.5);float reach=(.10+.42*h1(vec2(id,fi)))*on,px=max(fwidth(p.x),fwidth(p.y)),th=max(.0024,px*.8);
+  float d=abs(a-id)*.571*R;cr=max(cr,smoothstep(th,th*.2,d)*smoothstep(reach,reach*.8,R)*(.5+.5*h1(vec2(id,7.)))*min(1.,.004/th+.35));float rg=.028+.05*h1(vec2(floor(a),fi+2.));cr=max(cr,smoothstep(th,th*.2,min(abs(R-rg),abs(R-rg*2.4)))*step(R,reach)*.8);cr=max(cr,smoothstep(.03,.0,R)*(.4+.6*vn(p*380.)));}o=mix(o,vec4(.75,.8,.84,1.),cr*.85);}
+ return o;}`;
 const WS_FRAG = `
 uniform sampler2D uWorld,uOut;uniform vec2 uRs,uWr;uniform vec3 uBl[3];uniform float uT,uRainG,uSpd,uTech1,uTall;uniform vec4 uTau,uGl,uBox;uniform vec3 uCond,uSkyC,uSunV;uniform vec4 uMa,uMb,uSa,uSb;uniform float uTech2,uCrack;uniform vec2 uGore;varying vec3 vP,vN,vV;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -1432,7 +1462,7 @@ float since(vec2 p){float r=1e3;for(int i=0;i<3;i++){vec2 q=p-uBl[i].xy;float R=
 // 1 where a blade passes, 0 in the corners it never reaches; w is the ridge of dirt it pushes to its rim
 vec2 arc(vec2 p){float k=0.,w=0.;for(int i=0;i<3;i++){vec2 q=p-uBl[i].xy;float R=length(q),L=uBl[i].z,a=atan(q.y,q.x);if(L<.01)continue;float on=smoothstep(uWr.x,uWr.x+.04,a)*smoothstep(uWr.y,uWr.y-.04,a);k=max(k,smoothstep(L,L*.98,R)*smoothstep(L*.11,L*.15,R)*on);w=max(w,smoothstep(.016,.0,abs(R-L*1.005))*on);}return vec2(k,w*(1.-k));}
 void main(){vec2 p=vec2(vP.x,(vP.y-uGl.x)*uGl.y);vec2 su=gl_FragCoord.xy/uRs;float sn=since(p);vec2 n=vec2(0.);float cov=0.;float gli=0.;
- float rain=uRainG,dry=exp(-uCond.z*.09);
+ float rain=uRainG,dry=exp(-uCond.z*.2);
  if((rain>.01||dry>.05)&&uTech1>.5){float am=max(rain,.6*dry*step(rain,.05));
   for(int L=0;L<3;L++){float fl=float(L);float cs=L==0?.052:L==1?.026:.013;vec2 g=p/cs+fl*17.3;vec2 id=floor(g),f=fract(g)-.5;float h=h1(id+fl*3.1),h2=h1(id*1.7+9.2);float per=mix(2.2,6.5,h)/(.35+am);float ph=uT/per+h2;float age=fract(ph)*per;float hh=h1(id+floor(ph)*7.7);if(hh>(.12+.40*am))continue;if(age>sn)continue;
    vec2 c=(vec2(h1(id+floor(ph)),h1(id.yx+floor(ph)*1.3))-.5)*.55;float gr=smoothstep(0.,.12,age)*(1.-smoothstep(per*.75,per,age)*.6);

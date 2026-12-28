@@ -691,14 +691,14 @@ export class Debug {
     t('Brakes to a stop, then reverses, then pulls away', () => {
       const u = noRe();
       reset(20);
-      run(6, { brk: 1 });
-      const z = p.v;
-      run(0.2, {});
-      run(2, { brk: 1 });
+      let z = 1;
+      run(6, { brk: 1 }, () => {
+        if (p.v == 0) z = 0;
+      });
       const r = p.v;
       run(3, { thr: 1 });
       u();
-      return [z == 0 && r < 0 && r > -7 && p.v > 1, `reverse ${(r * 3.6).toFixed(0)} km/h`];
+      return [z == 0 && r < -3 && r >= -12 && p.v > 1, `reverse ${(r * 3.6).toFixed(0)} km/h`];
     });
     t('Cruise holds speed with hands off for a minute', () => {
       const u = noRe();

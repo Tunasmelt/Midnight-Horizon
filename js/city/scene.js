@@ -6,6 +6,8 @@ import { WET_POST } from '../world.js';
 import { BLOCK, N, SIZE, half, open, district, ground, RAMPS, BRIDGES, BROKEN, GAP, BANK, WATER, WALK, RAIL, RIVER } from './map.js';
 import { light } from './streets.js';
 import { Portions } from './view.js';
+import { build } from './build.js';
+import { wallPictures, wallPools } from './walls.js';
 
 const KINDS = ['homes', 'shops', 'mid', 'tower', 'works', 'park', 'plaza', 'lot', 'river'];
 /** The plan as a tiny picture the ground can look things up in. */
@@ -290,6 +292,12 @@ export class CityScene {
     this.moving = [];
     this.loose = [];
     this.at = null;
+  }
+  /** Fetches the pictures of the walls and makes the pools the buildings are drawn from. */
+  async walls(few) {
+    this.pools = wallPools(this.w, await wallPictures(few));
+    for (const k in this.pools) this.group.add(this.pools[k].m);
+    this.fine = few ? 8 : 20;
   }
   build() {
     this.floor();
@@ -883,7 +891,16 @@ export class CityScene {
       },
       C = this.city,
       R = rng(77);
-    for (const h of C.houses) put('bld', h.x, h.y, h.s, h.w, h.h, h.d, 0, h.tint, [h.look, h.lit, h.seed, 1]);
+    for (const h of build(C)) {
+      // Small things on roofs and walls only show near by. A number above one: no shops on the ground floor.
+      const fine = h.form === 'box' && h.look < 0 && Math.min(h.w, h.d) < 6 && Math.max(h.w, h.d) < 14;
+      put(fine ? 'f_fine' : h.form === 'round' && h.w < 6.7 ? 'f_tank' : `f_${h.form}`, h.x, h.y, h.s, h.w, h.h, h.d, h.yaw, h.tint, [
+        h.look,
+        h.lit,
+        h.seed * 0.98 + (h.home || h.street === false ? 2 : 0),
+        h.top,
+      ]);
+    }
     for (let k = 0; k < 150; k++) {
       const a = R() * Math.PI * 2,
         r = 1050 + R() * 900,
@@ -894,6 +911,8 @@ export class CityScene {
       put('bld', x, 0, s, 40 + R() * 50, 30 + R() ** 2 * 150 * (s > 700 ? 1.4 : 0.6), 40 + R() * 40, 0, [g, g, g * 1.08], [Math.floor(R() * 4), 0.7, R(), 1]);
     }
     for (const p of C.parts) {
+      // The roofs of the plan give way to those of the buildings.
+      if (p.roof) continue;
       const r = put('kit', p.x, p.y, p.s, p.w, p.h, p.d, 0, p.c, [p.glow, p.rough, p.seed, 0]);
       if (p.post) p.lit = [r];
     }
@@ -934,14 +953,23 @@ export class CityScene {
   fill(x, s, atOnce = true) {
     const far = q => Math.hypot(q.cx - x, q.cs - s),
       list = [...this.map].sort((a, b) => far(a) - far(b)),
-      P = this.w.P,
+      P = { ...this.w.P, ...this.pools },
       shown = (this.shownCells = list.filter(q => far(q) < (this.reach || 450)));
     this.at = { x, s };
     this.stale = false;
     // One pool at a time: each is right by itself, and what is drawn meanwhile reaches far enough.
     this.work.start(
       [
-        ...Object.keys(P).map(key => [key, () => P[key].fill(key === 'bld' ? list : shown, key, 0, key === 'tree' ? (this.w.plants ?? 1) : 1)]),
+        ...Object.keys(P).map(key => [
+          key,
+          () =>
+            P[key].fill(
+              ['bld', 'f_box', 'f_eight', 'f_round', 'f_dome'].includes(key) ? list : key === 'f_fine' ? shown.slice(0, this.fine || 24) : shown,
+              key,
+              0,
+              key === 'tree' ? (this.w.plants ?? 1) : 1,
+            ),
+        ]),
         ...Object.keys(this.kinds).map(kind => [`thing ${kind}`, () => this.gather(kind, x, s)]),
       ],
       atOnce,
@@ -960,6 +988,7 @@ export class CityScene {
     this.work.step(2);
     this.uTS.value = s;
     for (const m of this.moving) m.position.z = s - (m.home || 0);
+    for (const k in this.pools) this.pools[k].m.position.z = s;
     for (const k in this.w.P) {
       const m = this.w.P[k].m;
       m.position.z = s;

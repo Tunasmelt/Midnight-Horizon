@@ -230,3 +230,21 @@ Append-only. Supersede, never edit.
 - Decision: `js/` is formatted by Prettier with the settings in `.prettierrc.json` (160 wide), through `npm run format`. It is fetched when needed and is not a dependency.
 - Why: 307 lines were longer than 400 characters, up to 1,331. Mistakes such as the wrong indicator sat in the middle of them, and every change showed up as a whole changed line.
 - Cost: the code is about a tenth larger to download, and older line numbers no longer fit.
+
+## ADR-039 — Blood instead of jelly
+- Date: 2026-12-28
+- Context: ADR-037 chose red jelly. The owner saw red balls on the road and asked for better.
+- Decision: a short mist, drops that fly the way the blow went, and stains where they land. The shoes and the ghost stay, wounds stay out, and the three choices of the setting stay as they are. This replaces the word jelly in ADR-037, nothing else.
+- Consequences: darker and less of a cartoon. "They fly" and "They get away" are one tap away in the settings.
+
+## ADR-040 — One hit or two for the cars the player drives into
+- Date: 2026-12-28
+- Context: a wreck went up three to seven seconds after its end, and a single slow hit could be the end. The owner wants one hit at high speed, two when slow.
+- Decision: `bash()` in `js/city/wreck.js`, at 70 km/h of closing speed. It covers every car the player drives into: rivals, police, traffic, Downtown and on the expressway. Cars that crash without the player keep the old rules and the fuse of REQ-089.b.
+- Consequences: the strength of a model no longer matters for the player's hits, only the speed.
+
+## ADR-041 — People and walls from free collections
+- Date: 2026-12-28
+- Decision: pedestrians come from the Microsoft Rocketbox avatars (MIT), 26 adults of 115, with 30 recorded movements, baked into three files of 1.8 MB together. Children are left out on purpose, because people can be run over. Walls come from CC0 photographs. Shop fronts with names of real shops were not used.
+- Alternatives: more MakeHuman people with made-up movements; whole building models, which weigh far more than walls on simple forms.
+- Consequences: all bodies lie in tables on the graphics card, so any mix of people takes three draw calls. A phone gets half of the cast.

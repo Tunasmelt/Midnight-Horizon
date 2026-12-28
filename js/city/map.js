@@ -216,10 +216,10 @@ export function buildCity(seed = 5) {
             ])
           : grey(0.75 + R() * 0.35);
       house(x, s, W, D, h, look, tint, 0.5 + R() * 0.8);
-      if (homes || kind === 'shops') part(x, h, s, W + 0.7, 0.5, D + 0.7, homes ? [0.34, 0.15, 0.1] : [0.4, 0.38, 0.35]);
+      if (homes || kind === 'shops') part(x, h, s, W + 0.7, 0.5, D + 0.7, homes ? [0.34, 0.15, 0.1] : [0.4, 0.38, 0.35]).roof = true;
       else if (kind === 'tower' && R() < 0.7) house(x, s, W * 0.66, D * 0.66, h * (0.2 + R() * 0.3), look, tint, 0.8, h);
       for (let k = 0; k < 2; k++)
-        if (!homes) part(x + (R() - 0.5) * W * 0.6, h, s + (R() - 0.5) * D * 0.6, 2 + R() * 2, 1.2 + R() * 1.6, 2 + R() * 2, [0.2, 0.2, 0.22]);
+        if (!homes) part(x + (R() - 0.5) * W * 0.6, h, s + (R() - 0.5) * D * 0.6, 2 + R() * 2, 1.2 + R() * 1.6, 2 + R() * 2, [0.2, 0.2, 0.22]).roof = true;
       const out = ((along ? D : W) / 2) * face;
       if (kind === 'shops' || kind === 'mid') {
         // awning and a sign

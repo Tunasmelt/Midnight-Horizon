@@ -18,11 +18,41 @@ export function siren(t, seed = 0) {
 export const seen = (way, narrow) => (narrow ? step(-0.02, 0.45, way) * (0.22 + 0.78 * clamp(way) ** 10) : step(-0.05, 0.35, way) * (0.45 + 0.55 * clamp(way)));
 
 /**
+ * Where a car's own lamps are: the middle of those on its right, in front and behind, as [side, height, along] in metres, or null.
+ * pos: its points (x to the right, y up, -z forward); mask: four numbers for each point, the second for headlights, the third for tail lights, up to `most`.
+ */
+export function lampSpots(pos, mask, most = 1) {
+  const find = (at, ahead) => {
+    let n = 0,
+      x = 0,
+      y = 0,
+      z = 0,
+      end = 0;
+    const each = f => {
+      for (let i = 0; i < pos.length / 3; i++)
+        if (mask[i * 4 + at] > most * 0.5 && pos[i * 3 + 2] * ahead < 0 && Math.abs(pos[i * 3]) > 0.12)
+          f(Math.abs(pos[i * 3]), pos[i * 3 + 1], -pos[i * 3 + 2]);
+    };
+    // Lamps that reach round the corner are seen from behind: only their outer end counts.
+    each((a, b, c) => (end = Math.max(end, c * ahead)));
+    each((a, b, c) => {
+      if (c * ahead < end - 0.22) return;
+      n++;
+      x += a;
+      y += b;
+      z += c;
+    });
+    return n ? [x / n, y / n, z / n] : null;
+  };
+  return { front: find(1, 1), back: find(2, -1) };
+}
+/**
  * The lamps of one car. long, wide, high: its size; way: cosine from its nose to the eye; night: 0 or 1; t: seconds.
  * glows: [along, side, height, size, r, g, b] as sprites; pools: [along, side, length, width, r, g, b, round] as light on the ground.
+ * spots: where this model's own lamps are, from lampSpots; without them a guess.
  * along is forward from the middle of the car, side to the right.
  */
-export function lampsOf(c, { long, wide, high = 1.5, low = 0.68, way, night, t, near = true }) {
+export function lampsOf(c, { long, wide, high = 1.5, low = 0.68, way, night, t, near = true, spots }) {
   const glows = [],
     pools = [],
     h = c.hurt,
@@ -32,17 +62,19 @@ export function lampsOf(c, { long, wide, high = 1.5, low = 0.68, way, night, t, 
     lit = night && !c.parked,
     w = wide * 0.37,
     nose = long * 0.485,
+    F = spots?.front || [w, low, nose],
+    B = spots?.back || [w, low + 0.06, -nose],
     brake = clamp(c.brake || 0);
   if (lit) {
     const k = seen(way, true);
-    for (const q of [-1, 1]) if (ok(q < 0 ? 0 : 1) && k > 0.02) glows.push([nose, q * w, low, 1.15 + 0.75 * k, 0.8 * k, 0.74 * k, 0.62 * k]);
+    for (const q of [-1, 1]) if (ok(q < 0 ? 0 : 1) && k > 0.02) glows.push([F[2], q * F[0], F[1], 1.15 + 0.75 * k, 0.8 * k, 0.74 * k, 0.62 * k]);
     const both = (ok(0) ? 0.5 : 0) + (ok(1) ? 0.5 : 0);
     if (near && both) pools.push([nose + 1 + 8, 0, 17, wide * 2.7, 0.17 * both, 0.155 * both, 0.125 * both, 0]);
   }
   const red = (lit ? 0.24 : 0) + brake * 0.62;
   if (red > 0.1) {
     const k = seen(-way, false) * red;
-    for (const q of [-1, 1]) if (ok(q < 0 ? 2 : 3) && k > 0.02) glows.push([-nose, q * w, low + 0.06, 0.8 + 0.35 * brake, k, k * 0.045, k * 0.025]);
+    for (const q of [-1, 1]) if (ok(q < 0 ? 2 : 3) && k > 0.02) glows.push([B[2], q * B[0], B[1], 0.8 + 0.35 * brake, k, k * 0.045, k * 0.025]);
     if (near && night) pools.push([-nose - 1.3, 0, 3.6, wide * 1.7, 0.1 * red, 0.006 * red, 0.003 * red, 1]);
   }
   if (c.police && c.lights) {

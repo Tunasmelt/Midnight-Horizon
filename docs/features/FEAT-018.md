@@ -58,8 +58,8 @@ The owner asked for a mode with a whole city, played like Midtown Madness: drive
 - tests/unit/city.test.js
 - index.html
 - style.css
-- assets/people.bin
-- assets/people.json
+- assets/cast/people.bin
+- assets/cast/people.json
 - CREDITS.md
 - scripts/check-game.mjs
 - tests/acceptance/feat-018-downtown.test.js

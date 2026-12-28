@@ -120,7 +120,7 @@ export class Living {
       this.say('yelp', e.x, e.s, me, e.p.tint);
       this.say('thump', e.x, e.s, me);
       if (mine) {
-        T.bad = true;
+        T.wanted('person');
         p.v *= 0.97;
         p.d.v = p.v;
         T.g.trauma = Math.max(T.g.trauma || 0, 0.22);
@@ -128,7 +128,7 @@ export class Living {
         p.gore = Math.min(0.8, (p.gore || 0) + 0.25 + e.v * 0.02);
       }
       if (e.gore) {
-        B.burst('jelly', e.x, e.y + 0.9, e.s, { vx: e.vx * 0.5, vs: e.vs * 0.5, n: 7, lift: 4 });
+        B.bleed(e.x, e.y + 1.05, e.s, { vx: e.vx * 0.8, vs: e.vs * 0.8, n: 26, lift: 2.6 });
         B.burst('shoe', e.x, e.y + 0.2, e.s, { vx: e.vx * 0.12, vs: e.vs * 0.12, n: 2, lift: 6 });
         B.stain(e.x, e.s, 0.55);
       } else B.puff('dust', e.x, e.y + 0.3, e.s, { n: 3 });
@@ -137,12 +137,12 @@ export class Living {
       this.say('thump', e.x, e.s, me);
       if (e.gore) {
         B.stain(e.x, e.s, 0.7 + R() * 0.4);
-        B.burst('jelly', e.x, e.y + 0.1, e.s, { vx: e.vx * 0.4, vs: e.vs * 0.4, n: 4 });
+        B.bleed(e.x, e.y + 0.15, e.s, { vx: e.vx * 0.5, vs: e.vs * 0.5, n: 10, lift: 1.4 });
       } else B.puff('dust', e.x, e.y + 0.2, e.s, { n: 2 });
-    } else if (e.type === 'wall' && e.gore) B.burst('jelly', e.x, e.y + 1.1, e.s, { n: 5 });
+    } else if (e.type === 'wall' && e.gore) B.bleed(e.x, e.y + 1.1, e.s, { vx: -e.vx * 0.15, vs: -e.vs * 0.15, n: 16, lift: 1.5 });
     else if (e.type === 'pop') {
       this.say('pop', e.x, e.s, me);
-      B.burst('jelly', e.x, e.y + 0.4, e.s, { vx: e.vx * 0.3, vs: e.vs * 0.3, n: 26, lift: 6.5, wide: 0.7 });
+      B.bleed(e.x, e.y + 0.5, e.s, { vx: e.vx * 0.4, vs: e.vs * 0.4, n: 60, lift: 4.6, wide: 0.6 });
       B.stain(e.x, e.s, 1.5);
       this.souls.push({ x: e.x, y: e.y, s: e.s, yaw: e.p.yaw + Math.PI, look: e.p.look, tall: e.p.tall, tint: e.p.tint, t: 0 });
       if (this.souls.length > 12) this.souls.shift();

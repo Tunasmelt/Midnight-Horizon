@@ -3,7 +3,7 @@ import { G, clamp, ROAD } from './core.js';
 import { Bits } from './city/bits.js';
 import { Flock } from './city/flock.js';
 import { Birds } from './city/birds.js';
-import { tumble, throwUp, newHurt, blow, toughness, smoke, gone, limp, fuse, shock, SOFT, FRAIL, ownBlow, gather } from './city/wreck.js';
+import { tumble, throwUp, newHurt, blow, toughness, smoke, gone, limp, fuse, shock, SOFT, FRAIL, ownBlow, gather, bash, BASH } from './city/wreck.js';
 /** Seconds between a wreck and the fresh car. */
 export const FRESH = 2.8;
 const R = Math.random;
@@ -115,6 +115,7 @@ export class Harm {
     c.hurt ??= newHurt();
     const cost = blow(c.hurt, { into, ...on, share }, { tough: tough(c.T) * (byMe ? FRAIL : 1), end: D !== 'looks' });
     if (!cost) return;
+    const end = byMe && !had && D !== 'looks' ? bash(c.hurt, into, this.time || 0) : '';
     if (c.T.ln < 7) throwUp(c, into, on.side * -1);
     const x = c.x + (on.side * c.T.wd) / 2,
       s = c.s + (on.along * c.T.ln) / 2;
@@ -122,7 +123,7 @@ export class Harm {
     if (cost > 0.16) this.bits.burst('glass', x, 1, s, { n: 9, vs: c.v * 0.7 });
     if (D !== 'looks') shed(this.bits, c, { x: c.x, s: c.s, yaw: c.yaw || 0, len: c.T.ln, wid: c.T.wd, col: c.col, vs: c.v * 0.8 }, c.hurt);
     if (c.hurt.dead && !had) {
-      c.fuse = fuse(c.seed * 97);
+      c.fuse = end ? BASH.fuse : fuse(c.seed * 97);
       c.hazard = false;
       if (Math.abs(c.s - p.s) < 90) p.emit('break', { kind: 'wreck', f: 0.8, at: [c.x - p.lat, c.s - p.s] });
       if (byMe) this.g.earn?.('wreck');
@@ -152,6 +153,7 @@ export class Harm {
     if (this.g.town.on) return;
     const g = this.g,
       p = g.player;
+    this.time = (this.time || 0) + dt;
     gather(p.hurt, dt);
     if (this.out > 0) {
       p.v *= Math.exp(-dt * 1.6);

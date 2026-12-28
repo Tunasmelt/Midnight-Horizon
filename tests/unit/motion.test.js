@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { EvenClock, follow, between } from '../../js/motion.js';
-import { newDrive, setupFor, stepDrive } from '../../js/drive.js';
+import { newDrive, setupFor, stepDrive, REVERSE } from '../../js/drive.js';
 
 describe('EvenClock', () => {
   it('evens out frame times without drifting', () => {
@@ -58,10 +58,10 @@ describe('between', () => {
 });
 
 describe('reverse', () => {
-  it('needs the brake pressed again after a stop', () => {
+  it('stands still for a moment, then goes back while the brake is held, or at once when it is pressed again', () => {
     const d = newDrive('sedan', 10), road = { grip: 1, curve: 0, slope: -0.03 }, none = { thr: 0, steer: 0, hand: false };
-    const hold = (brk, s) => { for (let i = 0; i < s * 120; i++) stepDrive(d, { ...none, brk }, road, setupFor('sedan'), {}, 1 / 120); };
-    hold(1, 5); expect(d.v).toBe(0);
-    hold(0, 0.2); hold(1, 1); expect(d.v).toBeLessThan(-1);
+    const hold = (brk, s) => { for (let i = 0; i < s * 120; i++) stepDrive(d, { ...none, brk, goBack: true }, road, setupFor('sedan'), {}, 1 / 120); };
+    while (d.v > 0) hold(1, 1 / 120); hold(1, 0.3); expect(d.v).toBe(0); hold(1, 2); expect(d.v).toBeLessThan(-3); hold(1, 9); expect(d.v).toBeLessThan(-9); expect(d.v).toBeGreaterThanOrEqual(-REVERSE.top);
+    const e = newDrive('sedan', 10); Object.assign(d, e); while (d.v > 0) hold(1, 1 / 120); hold(0, 0.1); hold(1, 0.4); expect(d.v).toBeLessThan(-0.5);
   });
 });

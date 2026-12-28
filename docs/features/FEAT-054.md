@@ -42,7 +42,6 @@ The owner wants drivers who lose their temper and calm down again, people who do
 - js/car.js
 - js/main.js
 - js/city/life.js
-- js/city/poses.js
 - js/city/people.js
 - js/city/crowd.js
 - js/city/streets.js

@@ -1,6 +1,7 @@
 // What pedestrians do with the things in the street, and who is out at which hour. Pure numbers.
 const PI = Math.PI;
 /**
+ * clips: movements to choose from, in place of clip.
  * act: what it is called. clip: which pose. secs: how long, from and to. seats: where one stands or sits, in the thing's own axes
  * ([to its right, in front of it, which way one faces: 0 is towards the thing, PI is away from it]). high: how far up from the ground.
  */
@@ -8,6 +9,7 @@ export const SPOTS = {
   bench: {
     act: 'rest',
     clip: 'sit',
+    clips: ['sit', 'sitlook'],
     secs: [9, 26],
     seats: [
       [-0.42, -0.06, PI],
@@ -18,6 +20,7 @@ export const SPOTS = {
   table: {
     act: 'coffee',
     clip: 'sit',
+    clips: ['sit', 'sitlook'],
     secs: [12, 30],
     seats: [
       [0.8, 0, 'in'],
@@ -28,6 +31,7 @@ export const SPOTS = {
   shelter: {
     act: 'bus',
     clip: 'idle',
+    clips: ['wait', 'text', 'look'],
     secs: [10, 28],
     seats: [
       [-1, 0.4, PI],
@@ -38,16 +42,18 @@ export const SPOTS = {
   stall: {
     act: 'shop',
     clip: 'idle',
+    clips: ['look', 'talk', 'wait'],
     secs: [5, 12],
     seats: [
       [-0.6, 1.05, 0],
       [0.6, 1.05, 0],
     ],
   },
-  cart: { act: 'shop', clip: 'idle', secs: [5, 12], seats: [[0, 1, 0]] },
+  cart: { act: 'shop', clip: 'idle', clips: ['look', 'drink'], secs: [5, 12], seats: [[0, 1, 0]] },
   kiosk: {
     act: 'read',
     clip: 'idle',
+    clips: ['news', 'look'],
     secs: [5, 14],
     seats: [
       [-0.35, 1.15, 0],
@@ -56,10 +62,10 @@ export const SPOTS = {
   },
   booth: { act: 'phone', clip: 'call', secs: [8, 22], seats: [[0, 0.1, 0]] },
   mail: { act: 'post', clip: 'fist', secs: [1.6, 3], seats: [[0, 0.75, 0]] },
-  papers: { act: 'read', clip: 'idle', secs: [4, 9], seats: [[0, 0.75, 0]] },
-  board: { act: 'read', clip: 'idle', secs: [3, 8], seats: [[0, 0.9, 0]] },
+  papers: { act: 'read', clip: 'idle', clips: ['news'], secs: [4, 9], seats: [[0, 0.75, 0]] },
+  board: { act: 'read', clip: 'idle', clips: ['look', 'photo'], secs: [3, 8], seats: [[0, 0.9, 0]] },
   bin: { act: 'throw', clip: 'fist', secs: [1, 2], seats: [[0, 0.75, 0]] },
-  bike: { act: 'bike', clip: 'idle', secs: [4, 9], seats: [[0.6, 0, 'in']] },
+  bike: { act: 'bike', clip: 'idle', clips: ['work'], secs: [4, 9], seats: [[0.6, 0, 'in']] },
 };
 /** Where a seat of a thing is on the street, and which way one faces there. */
 export function seatOf(prop, n) {
