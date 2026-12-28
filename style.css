@@ -320,7 +320,8 @@ body[data-ui=film] #view{cursor:grab}body[data-ui=film] #view:active{cursor:grab
 #speed #held{top:69%}#speed:has(#held:not(:empty)) #spdU{visibility:hidden}
 #atlas li i{display:inline-grid;place-items:center;width:18px;height:18px;margin-right:9px;color:#0a0e1a;font:800 12px/1 Overpass,sans-serif;vertical-align:-3px}#atlas ul{font-size:15px;gap:5px}
 @media(max-height:560px) and (min-width:700px){#atlas ul{display:grid;grid-template-columns:1fr 1fr;font-size:12.5px;gap:2px 8px}#atlas li i{width:15px;height:15px;margin-right:5px;font-size:10px}#atlas h2{font-size:22px}#atlas p{margin:0;font-size:14px}}
-@media(max-height:430px) and (orientation:landscape){#menu{padding-block:8px}#menu .logo{width:200px}#menu .list button{font-size:22px;padding:0 0 4px}#menu .list.small button{font-size:17px}#about{margin:0 0 3px;font-size:15px}#line{margin-top:2px}#lineNote{margin-bottom:0}}
+@media(max-height:430px) and (orientation:landscape){#menu{padding-block:6px;gap:0}#menu .logo{width:170px}#menu .list button{font-size:22px;padding:1px 0 4px;min-height:33px}#menu .list.small button{font-size:17px}#about{margin:0 0 3px;font-size:15px}#line{margin-top:2px}#lineNote{margin-bottom:0}}
 /* The pedals stand above the arrows on the left: the console opens beside them, or ends above them. */
 @media(orientation:landscape){.fingers[data-pedals=left] #drawer{left:212px;padding-left:14px}}
 @media(orientation:portrait){.fingers[data-pedals=left] #drawer{max-height:calc(100dvh - var(--under,70px) - 236px)}}
+@media(max-height:430px) and (orientation:landscape){#line button{white-space:nowrap;font-size:14px}}
