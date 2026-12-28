@@ -86,3 +86,4 @@ Append-only, newest last, with IDs.
 - 2026-12-28: FEAT-064. Cyclists, dogs on a lead that no car ever gets, buses that stop at shelters, new shapes for fifteen kinds of street things (REQ-191 to REQ-194).
 - 2026-12-28: FEAT-065. The Heights: hills west of the city with a winding road of 1.7 km, two tunnels and a lookout 48 m up. Traffic, police and rivals know the way (REQ-195 to REQ-197, ADR-043).
 - 2026-12-28: FEAT-066. Replay of the last twenty seconds, photo mode, and a lag test that names what is slow and changes it with one button (REQ-198 to REQ-200).
+- 2026-12-28: FEAT-045 reopened by the owner's yes (ISS-003). Its test of REQ-134.a was wrong, not the game: it forbade naming the classics in `assets/lod.json`, where REQ-028.a needs their counts. It now asks that their shape data (`middleAt`, `farAt`) is only in `assets/lod-more.json`. ISS-003 left the feature file, because an ISS line stands for a fault in the game and needs a test that fails first.
