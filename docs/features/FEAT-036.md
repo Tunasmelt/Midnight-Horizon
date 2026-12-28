@@ -22,7 +22,7 @@ On a browser without 3D the loading screen stayed at 0 % with a raw error under 
 ## Paths
 - js/stopped.js (planned)
 - js/main.js
-- js/ui.js
+- js/ui/ui.js
 - index.html
 - style.css
 - tests/acceptance/feat-036-stopped.test.js (planned)

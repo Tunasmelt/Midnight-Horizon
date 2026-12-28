@@ -22,7 +22,7 @@ The owner asked for a check of the whole project: interface, phone sizes, load t
 
 ## Paths
 - style.css
-- js/ui.js
+- js/ui/ui.js
 - js/main.js
 - js/deeds.js
 - js/net/party.js

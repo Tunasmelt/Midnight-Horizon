@@ -31,7 +31,7 @@ The owner asked for friendly controls on a phone: arrows on the left, accelerati
 - js/quality.js
 - js/traffic.js
 - js/main.js
-- js/ui.js
+- js/ui/ui.js
 - index.html
 - style.css
 - vercel.json (planned)

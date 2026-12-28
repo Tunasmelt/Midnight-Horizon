@@ -28,13 +28,13 @@ Each station has one track, so it repeats about every 80 seconds. Give the radio
 ## Paths
 - js/playlist.js
 - js/audio.js
-- js/ui.js
+- js/ui/ui.js
 - js/main.js
 - index.html
 - assets/radio/tracks.json
 - assets/radio/velvet-1.mp3
 - CREDITS.md
-- docs/SONGS.md
+- docs/notes/SONGS.md
 - scripts/check-game.mjs
 - tests/unit/baseline.test.js
 - tests/acceptance/feat-003-tracks.test.js

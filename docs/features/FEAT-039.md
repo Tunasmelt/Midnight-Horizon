@@ -32,10 +32,10 @@ The owner found the game too shiny, twice (2026-12-27). A walk through every pla
 - js/sky.js
 - js/post.js
 - js/scenery.js
-- js/showroom.js
+- js/car/showroom.js
 - js/city/scene.js
 - js/main.js
-- js/ui.js
+- js/ui/ui.js
 - index.html
 - style.css
 - scripts/check-game.mjs

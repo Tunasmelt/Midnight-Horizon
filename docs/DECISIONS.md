@@ -209,7 +209,7 @@ Append-only. Supersede, never edit.
 
 ## ADR-035 — Cabins are built in code, to each car's measure
 - Context: the owner wants interiors that look real. The models come with a few hundred coarse triangles inside, all different, and free models with a detailed cabin do not exist for these 22 cars.
-- Decision: `js/cabins.js` holds colours and layout, `js/cockpit.js` builds the parts from measurements taken off the model: glass, steering wheel, inner door skin. The model's own dashboard, front seats and door cards are hidden while somebody sits inside, and stay for the view from outside. Parts are made the first time a car is entered. The dashboard is one surface that swells over the dials and in the middle; nothing is stuck onto it, because the owner found separate boxes blocky.
+- Decision: `js/cabins.js` holds colours and layout, `js/car/cockpit.js` builds the parts from measurements taken off the model: glass, steering wheel, inner door skin. The model's own dashboard, front seats and door cards are hidden while somebody sits inside, and stay for the view from outside. Parts are made the first time a car is entered. The dashboard is one surface that swells over the dials and in the middle; nothing is stuck onto it, because the owner found separate boxes blocky.
 - Alternatives: modelling 22 interiors by hand; one interior stretched to fit.
 - Consequences: about 100,000 triangles in some 20 draws, only in the cockpit view. A new car needs a row in `CABINS` and in `MIRRORS`. Model points are stored interleaved: read them with `points()`, never from the raw array.
 
@@ -262,3 +262,10 @@ Append-only. Supersede, never edit.
 - Decision: the grid stays as it is. West of it lies new land with one winding road, a chain of points every two metres (`js/city/hills.js`). It hangs between the streets at 300 m and 800 m, through two tunnels under the ring of houses. `ground()` answers for both. Rivals and police treat the road as one long piece between two junctions.
 - Alternatives: bending the grid itself, which would have meant reopening a dozen features.
 - Consequences: rooms see the hills too, because the land is worked out the same way everywhere. Events stay inside the grid.
+
+## ADR-044 — Folders by what they do, as far as the locked tests allow
+- Date: 2026-12-28
+- Context: `js/` held more than fifty files side by side, and one of them held every screen. The owner asked for order. Locked tests name most of the other files by their path.
+- Decision: `js/ui/` holds the interface, one file for each screen; `js/car/` holds what draws a car; `js/city/` and `js/net/` stay; `docs/notes/` holds lists that are not specs. The four modes moved to `js/modes.js`, so the interface no longer imports the whole game. The files that locked tests name stay where they are.
+- Alternatives: moving everything and reopening the features whose tests name a path. That is the owner's call, and the player would notice nothing.
+- Consequences: a new screen goes into `js/ui/`, and `js/` still has 54 files side by side.

@@ -26,7 +26,7 @@ Find out how fast the game really runs on the owner's laptop, so the next step (
 
 ## Paths
 - js/bench.js (planned)
-- js/debug.js
+- js/ui/debug.js
 - js/main.js
 - tests/acceptance/feat-001-benchmark.test.js (planned)
 

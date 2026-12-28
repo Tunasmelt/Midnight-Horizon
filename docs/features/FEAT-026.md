@@ -40,7 +40,7 @@ The owner asked for car destruction and mechanics that take after GTA 6, and for
 - js/city/scene.js
 - js/city/people.js
 - js/city/town.js
-- js/crush.js
+- js/car/crush.js
 - js/car.js
 - js/traffic.js
 - js/world.js

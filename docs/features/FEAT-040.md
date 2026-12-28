@@ -26,8 +26,8 @@ Settings had grown over seven pages, and what belongs together stood apart: moti
 ## Paths
 - js/settings.js
 - js/main.js
-- js/ui.js
-- js/debug.js
+- js/ui/ui.js
+- js/ui/debug.js
 - index.html
 - style.css
 - scripts/check-game.mjs

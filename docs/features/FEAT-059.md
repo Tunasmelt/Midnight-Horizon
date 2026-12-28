@@ -31,7 +31,7 @@ The owner: police cars do not co-ordinate when there is a heat level.
 - js/city/rival.js
 - js/city/town.js
 - js/city/plan.js
-- js/ui.js
+- js/ui/ui.js
 - tests/acceptance/feat-059-police-together.test.js (planned)
 
 ## Open questions

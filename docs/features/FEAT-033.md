@@ -28,7 +28,7 @@ The owner asked for a drive across a massive suspension bridge high over the sea
 - js/scenery.js
 - js/landmarks.js
 - js/main.js
-- js/ui.js
+- js/ui/ui.js
 - tests/acceptance/feat-033-bridge.test.js (planned)
 
 ## Open questions

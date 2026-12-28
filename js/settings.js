@@ -67,6 +67,72 @@ export const PINS = {
   fxVol: 'Effects volume',
   radio: 'Radio volume',
 };
+/** Other words people type when they look for a setting. */
+const ALSO = {
+  quality: 'lag slow fast smooth performance graphics',
+  fps: 'lag smooth battery heat hz',
+  traffic: 'cars lag',
+  tech: 'lag shadows blur reflections fog beams graphics',
+  light: 'shine shiny glare bright dark glow bloom',
+  style: 'pixel retro modern ps2',
+  weather: 'rain snow fog storm hurricane',
+  cityWeather: 'rain snow fog storm hurricane',
+  hour: 'night day sunset time',
+  cityHour: 'night day sunset time',
+  place: 'map city coast desert route',
+  damage: 'crash wreck',
+  people: 'blood gore pedestrians',
+  police: 'cops heat',
+  skill: 'difficulty opponents ai',
+  side: 'cops robbers',
+  cars: 'unlock all',
+  lanes: 'lanes',
+  preset: 'mode drift sport easy',
+  steerHelp: 'assist easy',
+  assist: 'easy',
+  setups: 'tune power brakes grip suspension',
+  keys: 'keyboard wasd arrows',
+  look: 'camera mouse sensitivity',
+  rumble: 'rumble phone gamepad',
+  touch: 'phone thumb arrows',
+  pedals: 'phone gas brake buttons',
+  dead: 'gamepad controller',
+  stick: 'gamepad controller sensitivity',
+  hud: 'speedometer dials screen',
+  hudSize: 'speedometer big small',
+  gauge: 'speedometer cockpit',
+  unit: 'mph kmh miles',
+  shake: 'motion sick',
+  vol: 'sound loud mute',
+  radio: 'music sound',
+  engineVol: 'sound',
+  roadVol: 'sound rain wind',
+  fxVol: 'sound crash',
+};
+/** The settings that answer to what was typed, the best first. Nothing typed: null. */
+export const findSettings = typed => {
+  const words = String(typed ?? '')
+    .toLowerCase()
+    .split(/[^a-z0-9/]+/)
+    .filter(Boolean);
+  if (!words.length) return null;
+  const rank = k => {
+    const name = PINS[k].toLowerCase().split(' '),
+      more = [...(ALSO[k] || '').split(' '), k.toLowerCase()];
+    let sum = 0;
+    for (const w of words) {
+      const r = name.some(n => n.startsWith(w)) ? 2 : more.some(n => n.startsWith(w)) ? 1 : 0;
+      if (!r) return 0;
+      sum += r;
+    }
+    return sum;
+  };
+  return Object.keys(PINS)
+    .map(k => [k, rank(k)])
+    .filter(q => q[1])
+    .sort((a, b) => b[1] - a[1])
+    .map(q => q[0]);
+};
 const MOST = 12,
   FIRST_SET = ['preset', 'light', 'quality', 'weather', 'vol', 'radio'];
 /** What was saved as the player's set: known settings, each once. */

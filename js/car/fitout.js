@@ -1,6 +1,6 @@
 // The parts one can see on a car: wing, roof lamps and the light below it. Measured from each car's own shape.
 import * as THREE from 'three';
-import { G, bend } from './core.js';
+import { G, bend } from '../core.js';
 /** How high the bodywork stands over the middle of the car at some length, and the roof's highest spot. */
 export function profile(ext) {
   const high = new Map(),

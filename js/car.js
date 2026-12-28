@@ -7,12 +7,12 @@ import { newDrive, stepDrive, setupFor, axleTurn, wheelTurn } from './drive.js';
 import { presetSetup, slideOf } from './presets.js';
 import { between, follow } from './motion.js';
 import { Glass } from './glass.js';
-import { Cabin, drawScreen, drawKeys, hangMirrors, hangWipers, layWipers, glassUniforms } from './cockpit.js';
+import { Cabin, drawScreen, drawKeys, hangMirrors, hangWipers, layWipers, glassUniforms } from './car/cockpit.js';
 import { steered, blur, rubber, pressing } from './wheels.js';
 import { Marks } from './marks.js';
-import { CRUSH_VERT, CRUSH_FRAG, CAKE_FRAG, HOOD_VERT } from './crush.js';
+import { CRUSH_VERT, CRUSH_FRAG, CAKE_FRAG, HOOD_VERT } from './car/crush.js';
 import { newHurt, shape, sprung, ownLimp, gone } from './city/wreck.js';
-import { fitOut } from './fitout.js';
+import { fitOut } from './car/fitout.js';
 /** Paint and glass as the light mix says. A burnt car stays dull. */
 const glossy = (m, burnt) => {
   for (const q of m.paint) {

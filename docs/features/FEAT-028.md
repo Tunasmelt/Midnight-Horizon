@@ -31,7 +31,7 @@ The owner asked for more music and for ways to connect one’s own playlists. Tw
 - js/music.js (planned)
 - js/jukebox.js (planned)
 - js/audio.js
-- js/ui.js
+- js/ui/ui.js
 - js/main.js
 - index.html
 - style.css

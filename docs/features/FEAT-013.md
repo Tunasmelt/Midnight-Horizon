@@ -1,7 +1,7 @@
 # FEAT-013 — Living sky
 
 ## Intent
-The owner asked to plan better skies. Pictures of all six places at three hours (2026-12-27) show the same sunset photo over five places, the same midday clouds over four, clouds that never move, and a night that is nearly black with a few dots. The full plan is in `docs/WORLD_PLAN.md`.
+The owner asked to plan better skies. Pictures of all six places at three hours (2026-12-27) show the same sunset photo over five places, the same midday clouds over four, clouds that never move, and a night that is nearly black with a few dots. The full plan is in `docs/notes/WORLD_PLAN.md`.
 
 ## REQs
 | ID | Requirement | COMP |

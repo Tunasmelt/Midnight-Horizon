@@ -33,7 +33,7 @@ The owner likes the driving but finds turns jittery, and wants it to feel like G
 - js/car.js
 - js/main.js
 - js/traffic.js
-- js/debug.js
+- js/ui/debug.js
 - scripts/check-game.mjs
 - tests/acceptance/feat-007-motion.test.js
 - tests/unit/drive.test.js

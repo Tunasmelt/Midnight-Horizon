@@ -31,7 +31,7 @@ The owner wants the car to be able to blast off.
 - js/car.js
 - js/city/roam.js
 - js/main.js
-- js/ui.js
+- js/ui/ui.js
 - js/audio.js
 - index.html
 - style.css

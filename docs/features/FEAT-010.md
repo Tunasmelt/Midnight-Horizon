@@ -25,10 +25,10 @@ The owner asked for a 3D screen for changing cars. Cars stand in a lit showroom,
 
 ## Paths
 - js/carousel.js
-- js/showroom.js
+- js/car/showroom.js
 - js/car.js
 - js/main.js
-- js/ui.js
+- js/ui/ui.js
 - index.html
 - style.css
 - scripts/check-game.mjs

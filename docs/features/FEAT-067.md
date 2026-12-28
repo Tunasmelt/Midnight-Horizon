@@ -28,8 +28,8 @@ The owner asked for walkthroughs of the live game. Every mode, place, event, car
 ## Paths
 - js/city/heights.js
 - js/city/lots.js
-- js/cockpit.js
-- js/ui.js
+- js/car/cockpit.js
+- js/ui/ui.js
 - index.html
 - style.css
 - tests/acceptance/feat-067-walkthrough.test.js

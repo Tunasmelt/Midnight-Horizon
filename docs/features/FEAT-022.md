@@ -27,7 +27,7 @@ The owner sent a reel about a snow rally that switches on twelve graphics techni
 
 ## Paths
 - js/optics.js
-- js/crush.js
+- js/car/crush.js
 - js/post.js
 - js/core.js
 - js/quality.js
@@ -36,8 +36,8 @@ The owner sent a reel about a snow rally that switches on twelve graphics techni
 - js/car.js
 - js/marks.js
 - js/main.js
-- js/ui.js
-- js/debug.js
+- js/ui/ui.js
+- js/ui/debug.js
 - index.html
 - scripts/check-game.mjs
 - tests/acceptance/feat-022-optics.test.js

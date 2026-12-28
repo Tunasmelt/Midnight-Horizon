@@ -1,4 +1,4 @@
-// The inside of every player car: its colours, its kind of dials, and where everything goes. Pure numbers: drawn by js/cockpit.js.
+// The inside of every player car: its colours, its kind of dials, and where everything goes. Pure numbers: drawn by js/car/cockpit.js.
 // Metres in the car's own space: x to the right, y up, forward is -z.
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 

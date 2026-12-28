@@ -49,12 +49,12 @@ The owner asked for a mode with a whole city, played like Midtown Madness: drive
 - js/city/town.js
 - js/core.js
 - js/main.js
-- js/ui.js
+- js/ui/ui.js
 - js/car.js
 - js/traffic.js
 - js/sky.js
 - js/marks.js
-- js/debug.js
+- js/ui/debug.js
 - tests/unit/city.test.js
 - index.html
 - style.css

@@ -33,7 +33,7 @@ Add the three techniques from the owner's game prompt playbook that are still mi
 - js/post.js
 - js/world.js
 - js/sky.js
-- js/debug.js
+- js/ui/debug.js
 - tests/acceptance/feat-002-techniques.test.js (planned)
 
 ## Open questions

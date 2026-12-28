@@ -38,7 +38,7 @@ The owner asked for all recommended ideas: work to do in the city, money and vis
 
 ## Paths
 - js/purse.js
-- js/fitout.js
+- js/car/fitout.js
 - js/city/jobs.js
 - js/city/places.js
 - js/city/lots.js
@@ -48,7 +48,7 @@ The owner asked for all recommended ideas: work to do in the city, money and vis
 - js/city/scene.js
 - js/settings.js
 - js/car.js
-- js/ui.js
+- js/ui/ui.js
 - index.html
 - tests/acceptance/feat-062-jobs.test.js
 
