@@ -287,17 +287,19 @@ export class People {
       loose = p => !p.fall && !p.cross && p.dodge <= 0 && !(p.act && (p.act.prop || p.act.type === 'cross'));
     for (let i = 0; i < L.length; i++) {
       const p = L[i];
+      const { x, s } = p;
       for (let j = i + 1; j < L.length; j++) {
         const q = L[j],
-          dx = q.x - p.x,
-          ds = q.s - p.s;
-        if (Math.abs(dx) > 0.5 || Math.abs(ds) > 0.5) continue;
+          dx = q.x - x;
+        if (dx > 0.5 || dx < -0.5) continue;
+        const ds = q.s - s;
+        if (ds > 0.5 || ds < -0.5) continue;
         const d = Math.hypot(dx, ds);
         if (d > 0.5) continue;
         const a = loose(p),
           b = loose(q);
         if (!a && !b) continue;
-        const k = ((0.5 - d) * 0.35) / (a && b ? 2 : 1),
+        const k = ((0.5 - d) * 0.6) / (a && b ? 2 : 1),
           nx = d > 0.01 ? dx / d : 1,
           ns = d > 0.01 ? ds / d : 0;
         if (a) this.shove(p, -nx * k, -ns * k);
@@ -514,9 +516,16 @@ export class People {
           if (!p.hop) p.hop = 0.001;
         }
       }
-      if (!p.fall) p.y = Math.max(0, ground(p.x, p.s)) + Math.sin(Math.PI * p.hop) * 0.55 + (p.act?.phase === 'at' ? p.act.high || 0 : 0);
+      // The ground is looked up again after every hand's width.
+      if (!(Math.abs(p.x - p.gx) + Math.abs(p.s - p.gs) < 0.1)) {
+        p.gx = p.x;
+        p.gs = p.s;
+        p.foot = Math.max(0, ground(p.x, p.s));
+      }
+      if (!p.fall) p.y = p.foot + (p.hop ? Math.sin(Math.PI * p.hop) * 0.55 : 0) + (p.act?.phase === 'at' ? p.act.high || 0 : 0);
     }
-    this.part();
+    // Every other step is often enough to step apart.
+    if ((this.odd = !this.odd)) this.part();
     if (gone) this.list = this.list.filter(p => !p.gone);
   }
 
