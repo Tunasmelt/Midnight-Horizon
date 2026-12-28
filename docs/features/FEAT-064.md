@@ -31,14 +31,14 @@ The owner asked for dogs, cyclists, buses that pick people up, and new models fo
 - none
 
 ## Paths
-- js/city/riders.js (planned)
-- js/city/beasts.js (planned)
-- js/city/things.js (planned)
+- js/city/riders.js
+- js/city/beasts.js
+- js/city/things.js
 - js/city/streets.js
 - js/city/people.js
 - js/city/crowd.js
 - js/city/living.js
-- tests/acceptance/feat-064-riders.test.js (planned)
+- tests/acceptance/feat-064-riders.test.js
 
 ## Open questions
 - none

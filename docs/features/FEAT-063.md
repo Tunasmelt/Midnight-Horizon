@@ -25,11 +25,11 @@ The owner asked for police spikes and a helicopter at heat 5.
 - none
 
 ## Paths
-- js/city/air.js (planned)
-- js/city/heli.js (planned)
+- js/city/air.js
+- js/city/heli.js
 - js/city/town.js
 - js/audio.js
-- tests/acceptance/feat-063-air.test.js (planned)
+- tests/acceptance/feat-063-air.test.js
 
 ## Open questions
 - none

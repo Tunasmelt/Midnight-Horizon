@@ -29,14 +29,14 @@ The owner asked for a replay camera, a photo mode, and a way to find the lag on 
 - none
 
 ## Paths
-- js/reel.js (planned)
-- js/film.js (planned)
-- js/lag.js (planned)
+- js/reel.js
+- js/film.js
+- js/lag.js
 - js/main.js
 - js/ui.js
 - index.html
 - style.css
-- tests/acceptance/feat-066-film.test.js (planned)
+- tests/acceptance/feat-066-film.test.js
 
 ## Open questions
 - none

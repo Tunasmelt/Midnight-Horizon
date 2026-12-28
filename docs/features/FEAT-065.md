@@ -27,8 +27,8 @@ The owner asked for curved streets, a hill district and a tunnel. The grid of Do
 - none
 
 ## Paths
-- js/city/hills.js (planned)
-- js/city/heights.js (planned)
+- js/city/hills.js
+- js/city/heights.js
 - js/city/map.js
 - js/city/roam.js
 - js/city/rival.js
@@ -36,7 +36,7 @@ The owner asked for curved streets, a hill district and a tunnel. The grid of Do
 - js/city/plan.js
 - js/city/atlas.js
 - js/core.js
-- tests/acceptance/feat-065-hills.test.js (planned)
+- tests/acceptance/feat-065-hills.test.js
 
 ## Open questions
 - none

@@ -37,12 +37,12 @@ The owner asked for all recommended ideas: work to do in the city, money and vis
 - none
 
 ## Paths
-- js/purse.js (planned)
-- js/fitout.js (planned)
-- js/city/jobs.js (planned)
-- js/city/places.js (planned)
-- js/city/lots.js (planned)
-- js/city/work.js (planned)
+- js/purse.js
+- js/fitout.js
+- js/city/jobs.js
+- js/city/places.js
+- js/city/lots.js
+- js/city/work.js
 - js/city/heat.js
 - js/city/town.js
 - js/city/scene.js
@@ -50,7 +50,7 @@ The owner asked for all recommended ideas: work to do in the city, money and vis
 - js/car.js
 - js/ui.js
 - index.html
-- tests/acceptance/feat-062-jobs.test.js (planned)
+- tests/acceptance/feat-062-jobs.test.js
 
 ## Open questions
 - none
