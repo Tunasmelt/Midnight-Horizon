@@ -3,6 +3,7 @@ import { tumble } from './wreck.js';
 import { touch } from './bump.js';
 import { tempers, manner, lean, anger } from './temper.js';
 import { BLOCK, N, half, lanes, neighbours, open, ground, rng, inside, RIVER } from './map.js';
+import { HILLS, along, line, onHills } from './hills.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const CYCLE = 24,
   GREEN = 9.5,
@@ -18,11 +19,11 @@ const offset = (k, lane) => (lanes(k) > 1 ? 2 + lane * 3.2 : 2.9);
 const stopAt = k => half(k) + 5.5;
 
 /** One piece of driving: straight along a street, or a turn through a junction. */
-function straight(a, b, lane) {
+export function straight(a, b, lane, off) {
   const north = a[0] === b[0],
     dir = north ? b[1] - a[1] : b[0] - a[0],
     k = north ? a[0] : a[1],
-    o = offset(k, lane) * dir;
+    o = (off ?? offset(k, lane)) * dir;
   const from = north ? half(a[1]) + 5.5 : half(a[0]) + 5.5,
     to = BLOCK - stopAt(north ? b[1] : b[0]);
   const at = t => {
@@ -32,11 +33,34 @@ function straight(a, b, lane) {
   const yaw = north ? (dir > 0 ? 0 : Math.PI) : (dir * Math.PI) / 2;
   return { kind: 'road', a, b, lane, north, len: to - from, at, yaw: () => yaw };
 }
-function bend(from, next) {
+/** The winding road over the hills, driven one way or the other: it leads from one street at the edge of the grid to another. */
+function winding(up) {
+  const { length } = line(),
+    from = 5,
+    len = length - from - 14.5,
+    [a, b] = up ? HILLS.streets : [...HILLS.streets].reverse(),
+    spot = t => along(up ? from + t : length - from - t);
+  return {
+    kind: 'road',
+    hill: true,
+    a: [0, a],
+    b: [0, b],
+    north: false,
+    lane: 0,
+    len,
+    at: t => {
+      const p = spot(t),
+        o = up ? 2.7 : -2.7;
+      return [p.x + Math.cos(p.yaw) * o, p.s - Math.sin(p.yaw) * o];
+    },
+    yaw: (t = len) => angle(spot(t).yaw + (up ? 0 : Math.PI)),
+  };
+}
+export function bend(from, next) {
   const p = from.at(from.len),
     q = next.at(0),
     y0 = from.yaw(),
-    y1 = next.yaw(),
+    y1 = next.yaw(0),
     turn = Math.atan2(Math.sin(y1 - y0), Math.cos(y1 - y0));
   if (Math.abs(turn) < 0.1) {
     const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -77,23 +101,29 @@ export class Streets {
     this.crashes = [];
     this.city = null;
     this.moody = false;
+    this.hills = false;
+    /** Bus stops, and what happened at them since the last look. */
+    this.stops = null;
+    this.calls = [];
   }
   pick() {
     let t = this.R() * this.types.reduce((a, x) => a + x.w, 0);
     for (const x of this.types) if ((t -= x.w) < 0) return x;
     return this.types[0];
   }
-  next(road) {
-    const { a, b } = road,
-      list = neighbours(b).filter(n => !(n[0] === a[0] && n[1] === a[1])),
+  next(road, bus = false) {
+    const { a, b } = road;
+    if (this.hills && !b[0] && !road.hill && HILLS.streets.includes(b[1]) && this.R() < 0.34) return winding(b[1] === HILLS.streets[0]);
+    const list = neighbours(b).filter(n => road.hill || !(n[0] === a[0] && n[1] === a[1])),
       to = list.length ? list[Math.floor(this.R() * list.length)] : a;
     const k = b[0] === to[0] ? b[0] : b[1];
-    return straight(b, to, Math.floor(this.R() * lanes(k)));
+    return straight(b, to, bus ? lanes(k) - 1 : Math.floor(this.R() * lanes(k)));
   }
   make(a, b, t, o = {}) {
     const k = a[0] === b[0] ? a[0] : a[1],
       T = o.T || this.pick(),
-      road = straight(a, b, o.lane ?? Math.floor(this.R() * lanes(k)));
+      bus = T.id === 't_bus',
+      road = straight(a, b, o.lane ?? (bus ? lanes(k) - 1 : Math.floor(this.R() * lanes(k))));
     const c = {
       T,
       id: ++this.count,
@@ -132,7 +162,7 @@ export class Streets {
           [0.13, 0.25, 0.36],
         ][Math.floor(this.R() * 9)],
     };
-    c.then = this.next(road);
+    c.then = this.next(road, bus);
     this.put(c);
     return c;
   }
@@ -153,6 +183,20 @@ export class Streets {
       this.cars = this.cars.filter(c => !out.has(c));
       moving -= out.size;
     }
+    // Up on the hills there is one road, and a few cars on it.
+    if (this.hills && onHills(x))
+      for (let tries = 0; moving < Math.min(want, 9) && tries < 6; tries++) {
+        const c = this.make([0, 2], [0, 3], 0),
+          up = this.R() < 0.5;
+        c.road = winding(up);
+        c.t = this.R() * c.road.len;
+        c.then = this.next(c.road);
+        this.put(c);
+        const d = Math.hypot(c.x - x, c.s - s);
+        if (d < clear || d > far || this.crowded(c, 6)) continue;
+        this.cars.push(c);
+        moving++;
+      }
     for (let tries = 0; moving < want && tries < 24; tries++) {
       const a = [Math.floor(this.R() * (N + 1)), Math.floor(this.R() * (N + 1))],
         list = neighbours(a);
@@ -199,6 +243,10 @@ export class Streets {
     c.s = s + c.os;
     c.yaw = c.road.yaw(c.t) + c.spin;
     c.y = Math.max(0, ground(c.x, c.s));
+    if (c.road.hill) {
+      const f = [Math.sin(c.yaw), Math.cos(c.yaw)];
+      c.tip = c.x < HILLS.mouth ? Math.atan2(ground(c.x + f[0] * 1.5, c.s + f[1] * 1.5) - ground(c.x - f[0] * 1.5, c.s - f[1] * 1.5), 3) : 0;
+    } else if (c.tip) c.tip = 0;
   }
 
   /** others: anything else on the road, { x, s, yaw, v, len, wid }. */
@@ -261,9 +309,25 @@ export class Streets {
         const sign = light(road.b[0], road.b[1], road.north, this.time);
         if ((sign === 'red' && !(how.mad && c.mood.dare === road)) || (sign === 'amber' && !how.mad && left > (c.v * c.v) / 7)) stop = left;
         if (left < 9 + c.v && stop > left && !this.clear(c)) stop = left;
-        const turn = Math.sin(c.then.yaw() - road.yaw());
+        // A bus pulls up at its stop, lets people on and off, and goes on.
+        const halt = this.stops && c.T.id === 't_bus' && c.served !== road ? this.stops.get(`${road.a}>${road.b}`) : null;
+        if (halt && c.t < halt.t + 1.5) {
+          const d = halt.t - c.t;
+          if (d < 1.4 && c.v < 0.5) {
+            if (!c.dwell) this.calls.push({ c, halt });
+            c.dwell = (c.dwell || 0) + dt;
+            if (c.dwell > 7) {
+              c.dwell = 0;
+              c.served = road;
+            }
+          }
+          if (c.served !== road) stop = Math.min(stop, Math.max(0, d));
+        }
+        const turn = Math.sin(c.then.yaw(0) - road.yaw());
         c.blink = left < 32 ? (Math.abs(turn) > 0.5 ? Math.sign(turn) : 0) : 0;
+        if (halt && c.served !== road && halt.t - c.t < 26) c.blink = 1;
         if (Math.abs(turn) > 0.5) want = Math.min(want, Math.sqrt(38 + Math.max(0, left) * 4));
+        if (road.hill) want = Math.min(want, 5.6 / Math.sqrt(Math.max(0.02, Math.abs(angle(road.yaw(c.t + 24) - road.yaw(c.t + 4))))));
       }
       const close = (d, v) => {
         const s0 = 2.2 + c.v * 1.1 * how.close + (c.v * (c.v - v)) / 5;
@@ -284,7 +348,7 @@ export class Streets {
           c.road = bend(road, c.then);
         } else {
           c.road = c.then;
-          c.then = this.next(c.road);
+          c.then = this.next(c.road, c.T.id === 't_bus');
           c.from = undefined;
         }
       }
@@ -389,12 +453,12 @@ export class Streets {
   clear(c) {
     const b = c.road.b,
       y = c.road.yaw(),
-      mine = angle(c.then.yaw() - y),
+      mine = angle(c.then.yaw(0) - y),
       x0 = b[0] * BLOCK,
       s0 = b[1] * BLOCK;
     for (const q of this.cars) {
       if (q === c || q.keep || q.parked || q.hurt?.dead || Math.abs(q.x - x0) > 45 || Math.abs(q.s - s0) > 45) continue;
-      const from = q.from ?? q.road.yaw(),
+      const from = q.from ?? q.road.yaw(q.road.hill ? undefined : 0),
         facing = Math.cos(from - y);
       if (q.road.kind === 'junction' && q.road.b === q.fromB && q.road.b[0] === b[0] && q.road.b[1] === b[1]) {
         if (facing > 0.5) continue;

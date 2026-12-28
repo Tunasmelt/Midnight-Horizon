@@ -2,6 +2,7 @@
 import { tumble } from './wreck.js';
 import { touch } from './bump.js';
 import { BLOCK, half, junction, way, ground, neighbours } from './map.js';
+import { HILLS, ROADWAY, along, line, onHills, onRoad } from './hills.js';
 const EDGE = 2.4,
   clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
   angle = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -44,8 +45,27 @@ export class Rival {
     const from = junction(this.x + Math.sin(this.yaw) * 30, this.s + Math.cos(this.yaw) * 30),
       to = junction(goal.x, goal.s);
     this.goal = goal;
-    const start = neighbours(from).length ? from : junction(this.x, this.s);
-    this.path = (way(start, to) || [to]).map(([i, j]) => ({ x: i * BLOCK, s: j * BLOCK, i, j }));
+    const start = neighbours(from).length ? from : junction(this.x, this.s),
+      grid = (a, b) => (way(a, b) || [b]).map(([i, j]) => ({ x: i * BLOCK, s: j * BLOCK, i, j }));
+    const here = onHills(this.x),
+      there = onHills(goal.x);
+    if (!here && !there) {
+      this.path = grid(start, to);
+      return;
+    }
+    // The road over the hills hangs between two streets: take the end that is nearer to both.
+    const { length } = line(),
+      climb = d => ({ ...along(d), to: d, hill: true }),
+      at = here ? onRoad(this.x, this.s).d : 0,
+      goes = there ? onRoad(goal.x, goal.s).d : 0;
+    if (here && there) {
+      this.path = [climb(goes)];
+      return;
+    }
+    const [i, j] = here ? to : start,
+      ends = HILLS.streets.map((k, n) => ({ k, d: n * length, cost: Math.abs((here ? at : goes) - n * length) + (i + Math.abs(j - k)) * BLOCK })),
+      end = ends[0].cost < ends[1].cost ? ends[0] : ends[1];
+    this.path = here ? [climb(end.d), ...grid([0, end.k], to)] : [...grid(start, [0, end.k]), climb(goes)];
   }
   step(dt, goal, cars, going) {
     // Wrecked: it lies there for a moment, then goes on in a fresh car.
@@ -95,11 +115,14 @@ export class Rival {
       if (this.stuck > 3) {
         this.tried = null;
         if (this.goal !== goal || !this.path.length) this.plan(goal);
-        const [p, q] = this.path;
+        const [first, q] = this.path,
+          far = first.hill ? onRoad(this.x, this.s).d : 0,
+          p = first.hill ? along(far + Math.sign(first.to - far) * 9) : first;
         this.stuck = this.hit = 0;
         this.x = p.x;
         this.s = p.s;
-        if (q) {
+        if (first.hill) this.yaw = p.yaw + (first.to < far ? Math.PI : 0);
+        else if (q) {
           this.yaw = Math.atan2(q.x - p.x, q.s - p.s);
           this.path.shift();
         } else this.goal = null;
@@ -126,7 +149,7 @@ export class Rival {
     if (this.goal !== goal) this.plan(goal);
     // Drop the junctions already reached.
     while (this.path.length > 1 && Math.hypot(this.path[0].x - this.x, this.path[0].s - this.s) < 14) this.path.shift();
-    if (this.path.length > 1) {
+    if (this.path.length > 1 && !this.path[0].hill) {
       const [a, b] = this.path,
         ab = [b.x - a.x, b.s - a.s],
         l = Math.hypot(...ab),
@@ -142,8 +165,21 @@ export class Rival {
     // Aim at a point on the right half of the street, further ahead when fast.
     const lookAt = 9 + this.v * 0.55,
       u = [dx / (d || 1), ds / (d || 1)];
-    let tx, ts;
-    if (d > lookAt || !q) {
+    let tx,
+      ts,
+      bends = 1e9;
+    if (p.hill) {
+      // Along the winding road, as far ahead as he looks.
+      const now = onRoad(this.x, this.s).d,
+        go = Math.sign(p.to - now) || 1,
+        a = along(now + go * Math.min(lookAt, Math.abs(p.to - now) + 2)),
+        c = Math.abs(angle(along(now + go * 34).yaw - along(now + go * 8).yaw)) / 26;
+      tx = a.x;
+      ts = a.s;
+      u[0] = Math.sin(a.yaw) * go;
+      u[1] = Math.cos(a.yaw) * go;
+      bends = Math.sqrt((7.5 * this.skill) / Math.max(c, 1e-4));
+    } else if (d > lookAt || !q) {
       const north = Math.abs(ds) >= Math.abs(dx); // along the middle of the street, not straight at the junction
       tx = north ? p.x : this.x + Math.sign(dx) * Math.min(lookAt, Math.abs(dx));
       ts = north ? this.s + Math.sign(ds) * Math.min(lookAt, Math.abs(ds)) : p.s;
@@ -169,7 +205,7 @@ export class Rival {
       lane += (side > 0 ? -1 : 1) * (w + 1.2 - Math.abs(side)) * clamp(18 / along, 0.4, 1.4);
       if (Math.abs(side) < w && along < 5 + this.v * 0.5) slow = Math.min(slow, Math.max(3, c.v * Math.cos(c.yaw - this.yaw) + along * 0.7));
     }
-    const road = Math.abs(u[0]) > Math.abs(u[1]) ? half(p.j) : half(p.i);
+    const road = p.hill ? ROADWAY : Math.abs(u[0]) > Math.abs(u[1]) ? half(p.j) : half(p.i);
     lane = clamp(lane, -road + 1.6, road - 1.6);
     tx += u[1] * lane;
     ts -= u[0] * lane;
@@ -178,8 +214,8 @@ export class Rival {
         Math.abs(turn) > 1.3
           ? Math.sign(turn) * 1.7
           : clamp((2 * Math.max(this.v, 3) * Math.sin(turn)) / Math.max(4, Math.hypot(tx - this.x, ts - this.s)), -1.7, 1.7);
-    let want = 27 * this.skill;
-    if (q) {
+    let want = Math.min(27 * this.skill, bends);
+    if (q && !p.hill) {
       const bend = Math.abs(angle(Math.atan2(q.x - p.x, q.s - p.s) - Math.atan2(dx, ds)));
       if (bend > 0.4 && d > 1) want = Math.min(want, Math.sqrt(115 * this.skill + 2 * 7.5 * Math.max(0, d - 11)));
     }
@@ -195,6 +231,24 @@ export class Rival {
   move(dt) {
     this.x += Math.sin(this.yaw) * this.v * dt;
     this.s += Math.cos(this.yaw) * this.v * dt;
+    if (this.x < -10) {
+      // On the hills the barriers and the walls of the tunnels hold him.
+      const r = onRoad(this.x, this.s);
+      if (r.off > 6.6) {
+        const p = along(r.d),
+          k = 6.6 / r.off;
+        this.x = p.x + (this.x - p.x) * k;
+        this.s = p.s + (this.s - p.s) * k;
+        this.v *= 1 - 1.2 * dt;
+      }
+      this.climbing = true;
+      this.level(dt);
+      return;
+    }
+    if (this.climbing) {
+      this.climbing = false;
+      this.tip = 0;
+    }
     // Never further from the middle of a street than its houses: slides along them instead.
     const cx = Math.round(this.x / BLOCK) * BLOCK,
       cs = Math.round(this.s / BLOCK) * BLOCK,
@@ -208,6 +262,13 @@ export class Rival {
       this.v *= 1 - 1.2 * dt;
     }
     this.y = Math.max(0, ground(this.x, this.s));
+  }
+  /** Stands as steep as the road. */
+  level(dt) {
+    const f = [Math.sin(this.yaw), Math.cos(this.yaw)];
+    this.y = Math.max(0, ground(this.x, this.s));
+    const up = Math.atan2(ground(this.x + f[0] * 1.4, this.s + f[1] * 1.4) - ground(this.x - f[0] * 1.4, this.s - f[1] * 1.4), 2.8);
+    this.tip += (clamp(up, -0.4, 0.4) - this.tip) * Math.min(1, dt * 10);
   }
 }
 const box = c => ({ x: c.x, s: c.s, yaw: c.yaw, len: c.T.ln, wid: c.T.wd }),

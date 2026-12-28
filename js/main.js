@@ -36,6 +36,10 @@ import { Jukebox } from './jukebox.js';
 import { passing, DAY } from './skyline.js';
 import { count, isOpen, richer } from './deeds.js';
 import { Debug } from './debug.js';
+import { fitted, press, PARTS } from './purse.js';
+import { Film } from './film.js';
+import { Lag, judge, report, straightOn } from './lag.js';
+import { fitOut, lampsOn } from './fitout.js';
 import { Town, DOWNTOWN, EVENTS, CHOICES } from './city/town.js';
 import { Party } from './net/party.js';
 const $ = id => document.getElementById(id);
@@ -84,6 +88,7 @@ class Game {
     this.audio = new Audio();
     this.town = new Town(this);
     this.harm = new Harm(this);
+    this.film = new Film(this);
     this.ui = new UI(this);
     this.dbg = new Debug(this);
     this.sky.onThunder = d => this.audio.thunder(d);
@@ -203,6 +208,7 @@ class Game {
     });
     this.useDriving();
     this.light();
+    this.player.parts = id => fitted(this.set.purse, id);
   }
   /** Changes the light mix, in part or whole, and gives it to everything that draws. */
   light(v) {
@@ -517,6 +523,25 @@ class Game {
     this.camInit = true;
     this.save();
   }
+  /** Buys a part for a car, or takes one that is owned off or puts it on. */
+  part(car, id) {
+    const S = this.set,
+      said = press(S.purse, car, id),
+      m = this.player.models[car];
+    if (m) fitOut(m, fitted(S.purse, car));
+    if (said == 'poor') this.ui.toast('Not enough money yet', 2.6, 'Taxi rides, deliveries and getaways in Downtown pay');
+    else if (said == 'bought') {
+      this.audio.start();
+      this.audio.chime(2);
+      this.ui.toast(PARTS[id].name, 2, PARTS[id].say);
+    }
+    if (said != 'poor') this.save();
+    return said;
+  }
+  /** Another colour than now, picked by whoever holds the gun. */
+  repaint() {
+    this.paint((this.set.paint + 1 + Math.floor(Math.random() * (PAINTS.length - 1))) % PAINTS.length);
+  }
   paint(i) {
     this.set.paint = i;
     this.player.recolor(this.player.m, PAINTS[i][1]);
@@ -754,6 +779,76 @@ class Game {
       this.dbg.showBench(this.benchText);
     } else this.ui.toast('Speed test stopped', 2);
   }
+  // ---------- the lag test ----------
+  /** One tap: half a minute through Downtown, then what is slow and what helps. */
+  async lagTest() {
+    if (this.lag || this.bench || this.party.on || this.garage) return false;
+    const was = { mode: this.mode, traffic: this.set.traffic };
+    if (!(await this.beginTown('cruise', 0))) return false;
+    this.lag = new Lag();
+    this.lagWas = was;
+    this.dbg.root.hidden = true;
+    this.set.traffic = Math.max(1, was.traffic);
+    return true;
+  }
+  lagFrame(ms) {
+    const n = this.lag.frame(ms);
+    if (!n) return;
+    const T = this.town;
+    this.useLevel();
+    T.quiet = false;
+    if (n.type == 'end') {
+      this.lagEnd(n.results);
+      return;
+    }
+    const id = n.stage.id;
+    if (id == 'small') {
+      this.level = { ...this.level, draw: { ...this.level.draw, pixels: this.level.draw.pixels * 0.5 } };
+      this.rrW = 0;
+      this.resize();
+    }
+    T.quiet = id == 'empty';
+    this.force = id == 'night' ? { hour: 'night', weather: 'rain' } : { hour: 'day', weather: 'clear' };
+    this.applyPlace(true);
+    T.put(805.2, 618, 0, 12);
+    T.settle(14);
+    T.scene.at = null;
+    this.ui.toast(n.stage.name, 9, `Lag test, ${n.n} of ${n.of}. Hands off, please. Pause stops it`);
+  }
+  /** The car drives itself: straight on, and it stops for whoever is ahead. */
+  lagInput() {
+    const p = this.player,
+      gap = Math.min(1e9, ...this.town.streets.cars.filter(c => Math.abs(c.x - p.lat) < 2.4 && c.s > p.s).map(c => c.s - p.s - c.T.ln / 2 - p.len / 2));
+    return straightOn({ x: p.lat, yaw: p.yaw, v: p.v }, 805.2, gap);
+  }
+  lagEnd(results) {
+    const W = this.lagWas;
+    this.lag = this.lagWas = null;
+    this.town.quiet = false;
+    this.set.traffic = W.traffic;
+    this.useLevel();
+    this.force = null;
+    this.ui.toast('', 0);
+    this.toMenu();
+    if (!results) {
+      this.ui.toast('Lag test stopped', 2);
+      return;
+    }
+    const m = this.machine(),
+      v = judge(results, { mode: this.level.id, cap: this.set.fps });
+    this.lagText = report(
+      results,
+      `Midnight Express, ${this.level.name}${this.set.quality == 'auto' ? ' (automatic)' : ''}, ${this.post.w} by ${this.post.h} points, ${m.card}, ${m.hz} Hz`,
+    );
+    this.ui.lagResult(results, v, this.lagText);
+  }
+  /** Does what the lag test advises. */
+  lagHelp(v) {
+    if (v.mode) this.graphics(v.mode);
+    if (v.traffic !== null) this.traffic.density = this.set.traffic = Math.min(this.set.traffic, v.traffic);
+    if (v.fps) this.frameRate(v.fps);
+    this.save();
+  }
   // ---------- showroom ----------
   async openGarage() {
     this.room = this.room || new Showroom(this, Object.keys(GARAGE), () => PAINTS[this.set.paint]?.[1]);
@@ -833,7 +928,7 @@ class Game {
         p.blink = p.blink > 0 ? 0 : 1;
       },
       console: () => this.ui.console(),
-      photo: () => this.ui.photo(),
+      photo: () => this.ui.film(true),
       modern: () => this.pickStyle('modern'),
       soft: () => this.pickStyle('soft'),
       ps2: () => this.pickStyle('ps2'),
@@ -905,7 +1000,8 @@ class Game {
       return Math.hypot(a[0] - b[0], a[1] - b[1]);
     };
     this.cv.addEventListener('pointerdown', e => {
-      if (!this.garage) return;
+      if (!this.garage && !this.film.on) return;
+      document.body.classList.remove('photo');
       fingers.set(e.pointerId, [e.clientX, e.clientY]);
       moved = 0;
       if (fingers.size == 2) gapWas = spread();
@@ -913,16 +1009,17 @@ class Game {
     });
     this.cv.addEventListener('pointermove', e => {
       const was = fingers.get(e.pointerId);
-      if (!this.garage || !was) return;
+      const room = this.film.on ? this.film : this.room;
+      if ((!this.garage && !this.film.on) || !was) return;
       const dx = e.clientX - was[0],
         dy = e.clientY - was[1];
       moved += Math.abs(dx) + Math.abs(dy);
       fingers.set(e.pointerId, [e.clientX, e.clientY]);
       if (fingers.size == 2) {
         const g = spread();
-        if (gapWas > 0) this.room.zoom(gapWas / g);
+        if (gapWas > 0) room.zoom(gapWas / g);
         gapWas = g;
-      } else this.room.drag(dx, dy);
+      } else room.drag(dx, dy);
     });
     const lift = e => {
       if (fingers.delete(e.pointerId) && this.garage && moved < 6 && e.type == 'pointerup' && !this.room.inside) {
@@ -936,9 +1033,9 @@ class Game {
     this.cv.addEventListener(
       'wheel',
       e => {
-        if (this.garage) {
+        if (this.garage || this.film.on) {
           e.preventDefault();
-          this.room.zoom(Math.exp(e.deltaY * 0.001));
+          (this.film.on ? this.film : this.room).zoom(Math.exp(e.deltaY * 0.001));
         }
       },
       { passive: false },
@@ -1046,6 +1143,11 @@ class Game {
       if (on !== false) this.endBench(null);
       return;
     }
+    if (this.lag) {
+      if (on !== false) this.lagEnd(null);
+      return;
+    }
+    if (this.film.on) return;
     if (this.mode == 'menu') return;
     this.paused = on === undefined ? !this.paused : on;
     this.ui.pause(this.paused);
@@ -1147,6 +1249,7 @@ class Game {
   }
   input() {
     if (this.bench) return this.pilot();
+    if (this.lag) return this.lagInput();
     const k = this.keys,
       t = this.touch || {},
       gp = this.padIn;
@@ -1219,8 +1322,10 @@ class Game {
         dt,
       ),
     };
+    // The big tank empties more slowly.
+    if (this.tank.on && this.town.on && this.town.work.parts.includes('tank')) this.tank.left = Math.min(1, this.tank.left + dt / 15);
     this.inp = inp;
-    const g = (this.gust = gust(this.time, this.sky.w.wind, !this.town.on && this.route.inTunnel(p.s)));
+    const g = (this.gust = gust(this.time, this.sky.w.wind, this.town.on ? this.town.within : this.route.inTunnel(p.s)));
     p.wind = g ? shove(g, DRIVE[p.id]) : 0;
     if (this.town.on) this.town.step(dt, inp, this.sky.w.grip);
     else {
@@ -1467,12 +1572,13 @@ class Game {
     const raw = (now - this.last) / 1000;
     this.last = now;
     if (this.bench) this.benchFrame(raw * 1000);
+    else if (this.lag) this.lagFrame(raw * 1000);
     else {
       this.gov.frame(raw * 1000);
       if (this.gov.level !== this.level) this.useLevel();
     }
     try {
-      this.tick(this.paused ? 0 : dt * (this.dbg.slow || 1), dt);
+      this.tick(this.film.on ? (this.film.playing ? dt : 0) : this.paused ? 0 : dt * (this.dbg.slow || 1), dt);
       this.draw(dt);
     } catch (e) {
       this.fail(e);
@@ -1500,8 +1606,11 @@ class Game {
       this.dbg.update(real);
       return;
     }
-    this.steps.advance(dt, h => this.step(h));
-    this.keepT = (this.keepT || 0) + dt;
+    if (this.film.on) this.film.apply(dt);
+    else {
+      this.steps.advance(dt, h => this.step(h));
+      this.keepT = (this.keepT || 0) + dt;
+    }
     if (this.keepT > 6) {
       this.keepT = 0;
       this.keepDrive();
@@ -1521,8 +1630,9 @@ class Game {
       }
     }
     // From here to the end of the frame the car stands where it is seen: between its last two steps.
-    p.show(this.steps.part);
+    p.show(this.film.on ? 1 : this.steps.part);
     const town = this.town.on;
+    if (!this.film.on) this.film.record(dt);
     if (town) {
       this.world.cur = DOWNTOWN;
       G.uTun.value.set(1e6, 1e6 + 1, 1e6, 1e6 + 1);
@@ -1532,7 +1642,7 @@ class Game {
     this.harm.frame(dt);
     this.jet(dt);
     this.gale(dt);
-    const inTun = this.route.inTunnel(p.s);
+    const inTun = town ? this.town.within : this.route.inTunnel(p.s);
     this.inTun = inTun;
     if (this.passes) {
       if (this.mode != 'menu') this.dayT += dt;
@@ -1578,8 +1688,10 @@ class Game {
     setOrigin(p.s);
     if (town) G.uS0.value = p.s;
     p.visual(dt, this.time, this.st);
+    if (p.m) lampsOn(p.m, p.lit && !p.hurt.dead);
     this.audio.update(dt, p, this.st);
-    this.camera(Math.max(dt, this.paused ? 0 : 0.0001));
+    if (this.film.on) this.film.camera(this.cam, real);
+    else this.camera(Math.max(dt, this.paused ? 0 : 0.0001));
     this.party.frame();
     this.fade = Math.max(0, this.fade - real * 1.1);
     this.ui.update(real);
@@ -1935,7 +2047,8 @@ class Game {
     ];
     if (wantR && (this.town.on && this.level.draw.shades < 1 ? (this.wetTurn = !this.wetTurn) : true)) {
       if (this.town.on && this.level.draw.shades < 1)
-        for (const k in this.town.scene.kinds) if (k != 'lamp' && k != 'signal') hideR.push(this.town.scene.kinds[k]);
+        for (const k in this.town.scene.kinds)
+          if (k != 'lamp' && k != 'signal') hideR.push(this.town.scene.kinds[k], ...(this.town.scene.round[k] ? [this.town.scene.round[k]] : []));
       const vs = hideR.map(m => m.visible);
       hideR.forEach(m => (m.visible = false));
       G.uFlip.value = -1;

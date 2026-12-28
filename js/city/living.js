@@ -7,6 +7,8 @@ import { outNow } from './life.js';
 import { anger } from './temper.js';
 import { light } from './streets.js';
 import { Birds } from './birds.js';
+import { Beasts } from './beasts.js';
+import { Riders, busStops, heel, walks } from './riders.js';
 const R = Math.random,
   SOUL = 5;
 
@@ -25,6 +27,9 @@ export class Living {
       return f;
     });
     this.birds = new Birds(town.scene.group, 80);
+    this.riders = new Riders();
+    this.beasts = new Beasts(town.scene.group, town.g.phone ? 16 : 34);
+    town.streets.stops = busStops(town.city.props);
   }
   /** What holds for people and drivers now. */
   rules() {
@@ -39,6 +44,8 @@ export class Living {
     this.rules();
     this.t.people.things.empty();
     this.souls.length = 0;
+    this.riders.clear();
+    this.t.streets.calls.length = 0;
     this.folk = [];
     for (const f of this.flocks) f.list = [];
     this.t.people.events.length = 0;
@@ -61,6 +68,7 @@ export class Living {
     const w = this.t.g.sky.w,
       o = outNow({ night: G.uNight.value, rain: w.rain, snow: w.snow, wind: w.wind });
     this.umbrellas = o.umbrellas;
+    this.out_ = Math.max(0.15, o.share - o.umbrellas * 0.5);
     return o.share;
   }
   /** Once for every step of the people, with everything that moves on the streets. */
@@ -70,6 +78,9 @@ export class Living {
       cars = T.streets.cars;
     // Drivers brake for whoever is on the road.
     this.folk = P.list.filter(p => p.cross || p.fall).map(p => ({ x: p.x, s: p.s, yaw: 0, v: 0, len: 0.7, wid: 0.7, folk: true }));
+    for (const c of this.riders.list) this.folk.push({ x: c.x, s: c.s, yaw: c.yaw, v: c.v, len: 1.8, wid: 0.6, folk: true });
+    this.cycle(dt, me, movers);
+    for (const e of T.streets.calls.splice(0)) this.board(e);
     for (const e of P.events.splice(0)) this.happened(e, me);
     for (const c of cars) if (c.mood?.mad > 0) this.fume(c, dt, me);
     for (const f of this.flocks) {
@@ -82,6 +93,59 @@ export class Living {
     }
     for (const g of this.souls) g.t += dt;
     if (this.souls[0]?.t > SOUL) this.souls.shift();
+  }
+  /** Cyclists, those who come off, and dogs. */
+  cycle(dt, me, movers) {
+    const T = this.t,
+      P = T.people,
+      all = [
+        ...movers,
+        ...T.streets.cars.filter(c => Math.hypot(c.x - me.x, c.s - me.s) < 120).map(c => ({ x: c.x, s: c.s, yaw: c.yaw, v: c.v, len: c.T.ln, wid: c.T.wd })),
+      ];
+    if ((this.more = (this.more || 0) - dt) < 0) {
+      this.more = 1.3;
+      const few = T.g.phone ? 5 : 11;
+      this.riders.fill(me.x, me.s, Math.round(few * Math.min(1, T.g.set.traffic ?? 1) * this.out_), { clear: this.riders.list.length ? 60 : 24 });
+    }
+    for (const { c, vx, vs, by } of this.riders.step(dt, all, T.streets.time, P.rule === 'safe')) {
+      const p = P.join(c.x, c.s, { look: c.look, tint: c.tint, y: c.y });
+      if (p) P.hit(p, { vx, vs, by });
+      T.bits.burst('metal', c.x, c.y + 0.6, c.s, { n: 4, col: c.col, vx: vx * 0.4, vs: vs * 0.4 });
+    }
+    for (const p of P.list) if (p.dog || (walks(p) && Math.hypot(p.x - me.x, p.s - me.s) < 70)) heel(p, dt, movers);
+  }
+  /** A bus has opened its doors: some of those near by get on, others come out. */
+  board({ c, halt }) {
+    const T = this.t,
+      P = T.people,
+      f = [Math.sin(c.yaw), Math.cos(c.yaw)],
+      door = k => ({ x: c.x + f[0] * k + f[1] * (c.T.wd / 2 + 0.4), s: c.s + f[1] * k - f[0] * (c.T.wd / 2 + 0.4) }),
+      into = door(c.T.ln * 0.36),
+      from = door(-c.T.ln * 0.05);
+    let on = 0;
+    for (const p of P.list) {
+      if (on >= 4) break;
+      if (p.fall || p.dodge > 0 || p.dog || Math.hypot(p.x - halt.x, p.s - halt.s) > 11) continue;
+      on++;
+      p.gone = true;
+      T.work.fares.push({
+        x: p.x,
+        s: p.s,
+        y: p.y,
+        yaw: p.yaw,
+        look: p.look,
+        tint: p.tint,
+        wear: p.wear,
+        tall: p.tall,
+        clip: 'walk',
+        step: p.step,
+        into,
+        left: 7,
+      });
+    }
+    if (on) P.list = P.list.filter(p => !p.gone);
+    for (let k = 1 + Math.floor(R() * 3); k > 0; k--) P.join(from.x + f[0] * k * 0.8, from.s + f[1] * k * 0.8);
+    this.say('thump', c.x, c.s, { x: T.g.player.lat, s: T.g.player.s });
   }
   /** Steam from the roof, and the horn. */
   fume(c, dt, me) {
@@ -151,6 +215,7 @@ export class Living {
   /** Once a picture. */
   frame(dt, p) {
     this.birds.draw(this.flocks, p.s);
+    this.beasts.draw(this.riders.list, this.riders.down, this.t.people.list, p.s, this.t.g.cam.position);
     if (!(dt > 0)) return;
     const B = this.t.bits,
       w = this.t.g.sky.w,

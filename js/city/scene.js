@@ -5,6 +5,10 @@ import { G, bend, depthMat, BEND_GLSL, SKY_GLSL, rng, lerp } from '../core.js';
 import { WET_POST } from '../world.js';
 import { BLOCK, N, SIZE, half, open, district, ground, RAMPS, BRIDGES, BROKEN, GAP, BANK, WATER, WALK, RAIL, RIVER } from './map.js';
 import { light } from './streets.js';
+import { heights } from './heights.js';
+import { Lots } from './lots.js';
+import { finer } from './things.js';
+import { HILLS } from './hills.js';
 import { Portions } from './view.js';
 import { build } from './build.js';
 import { wallPictures, wallPools } from './walls.js';
@@ -247,6 +251,11 @@ export const THINGS = {
     ),
   crate: () => join([box(0.9, 0.7, 0.9, 0, 0, 0, wood), box(0.94, 0.1, 0.94, 0, 0.3, 0, [0.22, 0.12, 0.05])]),
 };
+
+/** Those with many round parts are only drawn that way near the car: further off the plain shape does. */
+export const PLAIN = Object.fromEntries(['booth', 'table', 'planter', 'cart', 'stall', 'kiosk', 'bin', 'bollard'].map(k => [k, THINGS[k]]));
+const ROUND = 50;
+Object.assign(THINGS, finer(join));
 
 /** What gives way: how much speed it costs, and what it goes to pieces as. Things without `parts` fly off whole. */
 export const GIVES = {
@@ -492,6 +501,8 @@ export class CityScene {
     rm.castShadow = rm.receiveShadow = true;
     rm.frustumCulled = false;
     this.add(rm);
+    if (this.city.hills) heights(this, { box, join });
+    if (this.city.places) this.lots = new Lots(this, { box, join });
   }
   /** Things that stay put in the city move with the player's `s`, like everything else in the game. */
   add(m) {
@@ -527,6 +538,7 @@ export class CityScene {
 
   things() {
     this.kinds = {};
+    this.round = {};
     this.city.props.forEach((p, no) => {
       p.no = no;
     });
@@ -539,7 +551,7 @@ export class CityScene {
       deep = depthMat('ANCHOR');
     for (const kind in THINGS) {
       const mine = list.filter(p => p.kind === kind),
-        m = new THREE.InstancedMesh(THINGS[kind](), mat, Math.max(1, mine.length));
+        m = new THREE.InstancedMesh((PLAIN[kind] || THINGS[kind])(), mat, Math.max(1, mine.length));
       m.count = mine.length;
       m.customDepthMaterial = deep;
       m.castShadow = m.receiveShadow = true;
@@ -554,6 +566,14 @@ export class CityScene {
       m.list = mine;
       this.kinds[kind] = m;
       this.add(m);
+      if (PLAIN[kind]) {
+        const f = (this.round[kind] = new THREE.InstancedMesh(THINGS[kind](), mat, Math.max(1, mine.length)));
+        f.count = 0;
+        f.customDepthMaterial = deep;
+        f.castShadow = f.receiveShadow = true;
+        f.frustumCulled = f.visible = false;
+        this.add(f);
+      }
     }
     this.near = new Map();
     for (const p of list) {
@@ -872,8 +892,11 @@ export class CityScene {
       const g = gates[i];
       m.visible = !!g;
       if (g) {
-        m.position.set(g.x, 0, -(g.s - s));
-        m.own.uC.value.setRGB(...(g.last ? [0.25, 1, 0.55] : [1, 0.6, 0.15]));
+        // Work has a small, low ring; a gate is a tall column.
+        const k = g.r ? g.r / WIDE : 1;
+        m.scale.set(k, g.r ? 0.2 : 1, k);
+        m.position.set(g.x, Math.max(0, ground(g.x, g.s)), -(g.s - s));
+        m.own.uC.value.setRGB(...(g.col || (g.last ? [0.25, 1, 0.55] : [1, 0.6, 0.15])));
         m.own.uK.value = lerp(1, 0.55, 1 - G.uNight.value);
       }
     });
@@ -907,8 +930,21 @@ export class CityScene {
         x = 500 + Math.cos(a) * r,
         s = 500 + Math.sin(a) * r;
       if (x > 960) continue;
-      const g = 0.55 + R() * 0.2;
-      put('bld', x, 0, s, 40 + R() * 50, 30 + R() ** 2 * 150 * (s > 700 ? 1.4 : 0.6), 40 + R() * 40, 0, [g, g, g * 1.08], [Math.floor(R() * 4), 0.7, R(), 1]);
+      const g = 0.55 + R() * 0.2,
+        r2 = [R(), R(), R(), R(), R()];
+      if (this.city.hills && x < HILLS.x1 && x > HILLS.x0 - 40 && s > HILLS.s0 - 40 && s < HILLS.s1 + 40) continue;
+      put(
+        'bld',
+        x,
+        0,
+        s,
+        40 + r2[0] * 50,
+        30 + r2[1] ** 2 * 150 * (s > 700 ? 1.4 : 0.6),
+        40 + r2[2] * 40,
+        0,
+        [g, g, g * 1.08],
+        [Math.floor(r2[3] * 4), 0.7, r2[4], 1],
+      );
     }
     for (const p of C.parts) {
       // The roofs of the plan give way to those of the buildings.
@@ -917,13 +953,12 @@ export class CityScene {
       if (p.post) p.lit = [r];
     }
     for (const t of C.trees) {
-      const r = put('tree', t.x, -0.1, t.s, t.h, t.h, 1, 0, t.tint, [t.cell, t.turn, 0, 0]);
+      const r = put('tree', t.x, (t.y || 0) - 0.1, t.s, t.h, t.h, 1, 0, t.tint, [t.cell, t.turn, 0, 0]);
       if (t.post) t.lit = [r];
     }
     for (const g of C.signs) put('sign', g.x, g.y, g.s, 1.4, g.h, 0.25, g.turn, [1, 1, 1], [g.cell, 0, g.cell / 16, 0]);
     for (const l of C.lamps) {
-      const ox = l.north ? -l.side : 0,
-        os = l.north ? 0 : -l.side;
+      const [ox, os] = l.dir || (l.north ? [-l.side, 0] : [0, -l.side]);
       l.lit = [
         put('kit', l.x + ox * 1.6, l.y + 6.36, l.s + os * 1.6, 0.5, 0.12, 0.5, 0, [1, 1, 1], [6, 0, 0, 0]),
         put('glow', l.x + ox * 1.6, l.y + 6.3, l.s + os * 1.6, 3.4, 3.4, 1, 0, [1, 1, 1], [1, 0, 0, 0]),
@@ -937,16 +972,27 @@ export class CityScene {
     const near = (this.reach || 450) * 0.34;
     {
       const far = near * (kind === 'lamp' ? 1.6 : kind === 'signal' ? 1.4 : TINY.has(kind) ? 0.6 : 1),
-        m = this.kinds[kind];
-      let n = 0;
-      for (const p of m.list)
-        if (p.fly || (Math.abs(p.x - x) < far && Math.abs(p.s - s) < far)) {
-          p.i = n;
-          m.setMatrixAt(n++, p.fly?.M || p.home);
+        m = this.kinds[kind],
+        f = this.round[kind],
+        n = [0, 0];
+      for (const p of m.list) {
+        const d = Math.max(Math.abs(p.x - x), Math.abs(p.s - s));
+        if (p.fly || d < far) {
+          const k = f && d < ROUND ? 1 : 0;
+          p.m = k ? f : m;
+          p.i = n[k];
+          p.m.setMatrixAt(n[k]++, p.fly?.M || p.home);
         } else p.i = -1;
-      m.count = n;
-      m.visible = n > 0;
-      m.instanceMatrix.needsUpdate = true;
+      }
+      for (const [q, k] of [
+        [m, 0],
+        [f, 1],
+      ]) {
+        if (!q) continue;
+        q.count = n[k];
+        q.visible = n[k] > 0;
+        q.instanceMatrix.needsUpdate = true;
+      }
     }
   }
   /** Nearest squares first, so whatever does not fit in a pool is far away. */
@@ -983,6 +1029,10 @@ export class CityScene {
   }
   frame(dt, x, s, time) {
     const off = this.at ? Math.hypot(x - this.at.x, s - this.at.s) : 1e9;
+    if (!this.seen || Math.hypot(x - this.seen.x, s - this.seen.s) > 14) {
+      this.seen = { x, s };
+      for (const kind in this.round) this.gather(kind, x, s);
+    }
     if (off > 160) this.fill(x, s);
     else if (off > 45 || (this.stale && !this.work.busy)) this.fill(x, s, false);
     this.work.step(2);
@@ -999,6 +1049,12 @@ export class CityScene {
       this.showLights(x, s, time);
     }
     this.run(time);
+    this.lots?.frame(dt, this.washing, x, s);
+    // From the middle of the city only the land of the hills shows over the roofs.
+    this.uphill?.forEach(({ q, cast }, i) => {
+      q.visible = !i || x < 330;
+      q.castShadow = cast && x < 130;
+    });
     this.fly(dt, x, s);
   }
 }

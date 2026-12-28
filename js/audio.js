@@ -1158,6 +1158,37 @@ export class Audio {
     this.sv = v;
     this.si.gain.setTargetAtTime(v * v * 0.2, t, 0.12);
   }
+  /** The helicopter overhead: blades that beat the air, eleven times a second. v: 0 to 1 by nearness. */
+  rotor(v) {
+    if (!this.ok || (!v && !this.ro)) return;
+    const c = this.c,
+      t = c.currentTime;
+    if (!this.ro) {
+      const n = c.createBufferSource(),
+        b = c.createBuffer(1, c.sampleRate, c.sampleRate),
+        d = b.getChannelData(0),
+        f = c.createBiquadFilter(),
+        g = c.createGain();
+      // One second holds eleven beats, each a soft thud with a hiss behind it.
+      for (let i = 0; i < d.length; i++) {
+        const u = ((i / d.length) * 11) % 1,
+          e = Math.exp(-u * 7) * Math.min(1, u * 30);
+        d[i] = (Math.random() * 2 - 1) * (0.16 + 0.84 * e) * 0.6 + Math.sin(u * 6.283 * 2.2) * e * 0.5;
+      }
+      n.buffer = b;
+      n.loop = true;
+      f.type = 'lowpass';
+      f.frequency.value = 620;
+      g.gain.value = 0;
+      n.connect(f);
+      f.connect(g);
+      g.connect(this.roadBus);
+      n.start();
+      this.ro = { g, f };
+    }
+    this.ro.g.gain.setTargetAtTime(v * v * 0.75, t, 0.2);
+    this.ro.f.frequency.setTargetAtTime(260 + 900 * v, t, 0.2);
+  }
   thunder(d) {
     if (!this.ok || this.shot('thunder', { at: d, gain: clamp(1 - d * 0.17, 0.25, 0.9), dull: clamp(9000 - d * 1500, 900, 9000) })) return;
     const t = this.c.currentTime + d,

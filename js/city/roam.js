@@ -103,7 +103,7 @@ export function roam(d, at, r, input, { grip, setup, assists, city, cars = [], s
   for (let pass = 0; pass < 2; pass++)
     for (const o of near(city, me.x, me.s, size.len / 2 + 1)) {
       if (o.down || r.y > (o.h ?? 6) - 0.3) continue;
-      const c = o.w ? touch(me, { x: o.x, s: o.s, yaw: 0, len: o.d, wid: o.w }) : touchPost(me, o);
+      const c = o.w ? touch(me, { x: o.x, s: o.s, yaw: o.yaw || 0, len: o.d, wid: o.w }) : touchPost(me, o);
       if (!c) continue;
       const into = -(vx * c.nx + vs * c.ns);
       // Lamps and signals stand in a socket: hit hard enough they snap off and cost a little speed.

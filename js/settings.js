@@ -6,6 +6,7 @@ import { defaultKeys, loadKeys, mapKey, loadDrive, LAYOUTS, ACTIONS } from './co
 import { touchChoice, pedalChoice } from './touch.js';
 import { cleanTech } from './tech.js';
 import { cleanDeeds, isOpen } from './deeds.js';
+import { cleanPurse } from './purse.js';
 import { cleanLight, MIXES } from './light.js';
 import { CHOICES } from './city/race.js';
 import { LEVELS } from './samples.js';
@@ -74,7 +75,7 @@ export const cleanPins = saved =>
 /** Puts a setting into the set, or takes it out. A full set stays as it is. */
 export const pin = (pins, key) => (pins.includes(key) ? pins.filter(k => k !== key) : cleanPins([...pins, key]));
 /** What is remembered but is not a setting: no reset touches it. */
-export const KEPT = ['car', 'paint', 'station', 'music', 'drive', 'km', 'deeds', 'courses', 'best', 'layoutSeen', 'pins'];
+export const KEPT = ['car', 'paint', 'station', 'music', 'drive', 'km', 'deeds', 'purse', 'courses', 'best', 'layoutSeen', 'pins'];
 /** The controls that stand in the page itself, and the setting each one changes. */
 export const FIELDS = {
   sHelp: 'steerHelp',
@@ -153,6 +154,7 @@ export function defaults({ still = false } = {}) {
     drive: null,
     km: 0,
     deeds: cleanDeeds(null),
+    purse: cleanPurse(null),
     courses: {},
     best: {},
     layoutSeen: true,
@@ -192,6 +194,7 @@ export function cleanSettings(saved, { still = false, paints = 1, ...lists } = {
   S.setups = cleanSetup(old.setups);
   S.light = cleanLight(old.light);
   S.deeds = cleanDeeds(old.deeds);
+  S.purse = cleanPurse(old.purse);
   if (!isOpen(S.car, S.deeds, S.cars === 'all')) S.car = usual.car;
   S.paint = Number.isInteger(old.paint) && old.paint >= 0 && old.paint < paints ? old.paint : 0;
   // Effects. An older version kept motion blur as a setting of its own.

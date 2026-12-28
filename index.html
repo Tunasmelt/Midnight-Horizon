@@ -46,8 +46,10 @@
 <link rel="modulepreload" href="js/controls.js">
 <link rel="modulepreload" href="js/touch.js">
 <link rel="modulepreload" href="js/deeds.js">
+<link rel="modulepreload" href="js/purse.js">
 <link rel="modulepreload" href="js/city/race.js">
 <link rel="modulepreload" href="js/city/map.js">
+<link rel="modulepreload" href="js/city/hills.js">
 <link rel="modulepreload" href="js/samples.js">
 <link rel="modulepreload" href="js/bench.js">
 <link rel="modulepreload" href="js/stopped.js">
@@ -71,6 +73,7 @@
 <link rel="modulepreload" href="js/glass.js">
 <link rel="modulepreload" href="js/wheels.js">
 <link rel="modulepreload" href="js/marks.js">
+<link rel="modulepreload" href="js/fitout.js">
 <link rel="modulepreload" href="js/post.js">
 <link rel="modulepreload" href="js/audio.js">
 <link rel="modulepreload" href="js/playlist.js">
@@ -84,6 +87,9 @@
 <link rel="modulepreload" href="js/jukebox.js">
 <link rel="modulepreload" href="js/music.js">
 <link rel="modulepreload" href="js/debug.js">
+<link rel="modulepreload" href="js/film.js">
+<link rel="modulepreload" href="js/reel.js">
+<link rel="modulepreload" href="js/lag.js">
 <link rel="modulepreload" href="js/city/town.js">
 <link rel="modulepreload" href="js/city/plan.js">
 <link rel="modulepreload" href="js/city/roam.js">
@@ -96,6 +102,10 @@
 <link rel="modulepreload" href="js/city/rival.js">
 <link rel="modulepreload" href="js/city/scene.js">
 <link rel="modulepreload" href="js/city/gate.js">
+<link rel="modulepreload" href="js/city/heights.js">
+<link rel="modulepreload" href="js/city/lots.js">
+<link rel="modulepreload" href="js/city/places.js">
+<link rel="modulepreload" href="js/city/things.js">
 <link rel="modulepreload" href="js/city/build.js">
 <link rel="modulepreload" href="js/city/walls.js">
 <link rel="modulepreload" href="js/city/police.js">
@@ -104,7 +114,13 @@
 <link rel="modulepreload" href="js/city/atlas.js">
 <link rel="modulepreload" href="js/net/share.js">
 <link rel="modulepreload" href="js/city/crowd.js">
+<link rel="modulepreload" href="js/city/beasts.js">
 <link rel="modulepreload" href="js/city/living.js">
+<link rel="modulepreload" href="js/city/riders.js">
+<link rel="modulepreload" href="js/city/work.js">
+<link rel="modulepreload" href="js/city/jobs.js">
+<link rel="modulepreload" href="js/city/air.js">
+<link rel="modulepreload" href="js/city/heli.js">
 <link rel="modulepreload" href="js/net/party.js">
 <link rel="modulepreload" href="js/net/judge.js">
 <link rel="modulepreload" href="js/net/room.js">
@@ -123,7 +139,7 @@
   <nav id="modes" class="list" aria-label="Drive"><button id="goOn" data-item="resume" hidden><b>Keep going</b><span id="goOnSub"></span></button></nav>
   <p id="about"></p>
   <nav class="list small" aria-label="Car and settings"><button id="garageBtn"><b>Showroom</b><em id="ride"></em></button><button id="partyBtn"><b>Race friends</b></button><button id="setBtn"><b>Settings</b></button></nav>
-  <div id="line"><p id="lineNote"></p><div id="cityOpts" hidden><button data-turn="cityHour"></button><button data-turn="cityWeather"></button><button data-turn="side" id="sideBtn"></button><button data-turn="skill" id="skillBtn"></button></div><ol id="stops"></ol></div>
+  <div id="line"><p id="lineNote"></p><div id="cityOpts" hidden><button data-turn="cityHour"></button><button data-turn="cityWeather"></button><button data-turn="side" id="sideBtn"></button><button data-turn="skill" id="skillBtn"></button><button id="lagGo">Lag test</button></div><ol id="stops"></ol></div>
   <p id="total"></p>
 </main>
 
@@ -131,6 +147,7 @@
   <header><h2 id="cName">Car</h2><p id="cKind"></p></header><p id="cFacts"></p>
   <dl><dt>Top speed</dt><dd><i id="b1"></i></dd><dt>Pull</dt><dd><i id="b2"></i></dd><dt>Grip</dt><dd><i id="b3"></i></dd><dt>Brakes</dt><dd><i id="b4"></i></dd></dl>
   <div id="paints" role="group" aria-label="Paint"></div>
+  <details class="more" id="kitBox"><summary>Parts <b id="cCash"></b></summary><div id="kit" role="group" aria-label="Parts"></div></details>
   <div class="chips" data-presets="short" role="group" aria-label="Driving preset"></div>
   <nav><button id="gGo" class="main">Drive it</button><button id="gSetup">Car setup</button><button id="gBack">Done</button></nav>
   <div id="looks" class="chips" role="group" aria-label="Look from"></div><button id="cLights" aria-pressed="true">Lights</button>
@@ -240,10 +257,23 @@
 
 <section id="pause" class="panel" hidden>
   <h2>Pulled over</h2>
-  <nav class="list small"><button id="resume" class="first">Keep driving</button><button id="pMap" hidden>Map</button><button id="pRoad">Back on the road</button><button id="pCar">Change car</button><button id="setBtn2">Settings</button><button id="setupBtn">Car setup</button><button id="keysBtn">Controls</button><button id="dbgBtn">Debug menu</button><button id="quit">Main menu</button></nav>
+  <nav class="list small"><button id="resume" class="first">Keep driving</button><button id="pMap" hidden>Map</button><button id="pJob" hidden>Drop the job</button><button id="pRoad">Back on the road</button><button id="pFilm">Replay and photos</button><button id="pCar">Change car</button><button id="setBtn2">Settings</button><button id="setupBtn">Car setup</button><button id="keysBtn">Controls</button><button id="dbgBtn">Debug menu</button><button id="quit">Main menu</button></nav>
   <div class="chips" data-presets="short" role="group" aria-label="Driving preset"></div>
   <div id="pCity" data-city="cityHour cityWeather" hidden></div>
   <dl id="keyList"></dl>
+</section>
+
+<section id="film" class="panel" hidden aria-label="Replay and photos">
+  <label id="fmWhen">Time<input type="range" id="fmTime" min="0" max="20" step="0.05"></label>
+  <nav><button id="fmPlay" class="main">Replay</button><button id="fmAuto" aria-pressed="false">Film cameras</button><button id="fmSave">Save picture</button><button id="fmHide">Hide this</button><button id="fmDone">Done</button></nav>
+  <div class="grid"><label>Lens<input type="range" id="fmLens" min="18" max="85" step="1"></label><label>Tilt<input type="range" id="fmTilt" min="-0.6" max="0.6" step="0.02"></label></div>
+  <div id="fmLook" class="chips" role="group" aria-label="Look"></div>
+</section>
+
+<section id="lag" class="panel" hidden aria-label="Lag test">
+  <h2 id="lagWhy">Lag test</h2><p id="lagDo" class="lead"></p><ol id="lagRows"></ol>
+  <nav><button id="lagFix" class="main"></button><button id="lagGo2">Test again</button><button id="lagCopy">Copy the result</button><button id="lagDone">Main menu</button></nav>
+  <details class="more" id="lagMore"><summary>All numbers</summary><pre id="lagText"></pre></details>
 </section>
 
 <section id="atlas" class="panel" hidden aria-label="Map of Downtown">
@@ -285,7 +315,7 @@
   </div>
   <div id="radioNow"><b id="rName"></b><span id="rSong"></span></div>
   <div id="place"><b id="pName"></b><span id="pSub"></span></div>
-  <div id="town"><canvas id="map" width="400" height="300" aria-label="Map"></canvas><div id="tGoal"><i id="tArrow"></i><span id="tFar"></span></div><div id="tHead"><b id="tPos"></b><span id="tOf"></span><em id="tSub"></em></div><div id="tHurt" aria-label="Condition of the car"><i></i></div><div id="tCops"><b>Police</b><i></i><i></i><i></i><i></i><i></i></div></div><div id="tags" aria-hidden="true"></div><div id="big" aria-live="assertive"></div>
+  <div id="town"><canvas id="map" width="400" height="300" aria-label="Map"></canvas><div id="tGoal"><i id="tArrow"></i><span id="tFar"></span></div><div id="tHead"><b id="tPos"></b><span id="tOf"></span><em id="tSub"></em><b id="tCash"></b></div><div id="tHurt" aria-label="Condition of the car"><i></i></div><div id="tCops"><b>Police</b><i></i><i></i><i></i><i></i><i></i></div></div><div id="tags" aria-hidden="true"></div><div id="big" aria-live="assertive"></div>
   <div id="toast" role="status"></div>
 </div>
 <aside id="tube" aria-label="YouTube" hidden><div id="tubeBox"></div><b id="tubeName"></b><nav><button id="tubeNext">Next</button><button id="tubeFold">Hide</button><button id="tubeOff">Close</button></nav></aside>

@@ -302,3 +302,16 @@ body[data-ui=garage] #garage{bottom:78px;padding-bottom:12px}
 .fingers [data-mode=town] #toast,.fingers [data-mode=journey] #toast,.fingers [data-mode=trance] #toast{top:calc(var(--under,70px) + 6px);max-width:min(560px,calc(100vw - 32px))}
 .fingers [data-mode=town] #town:has(#tGoal.on)~#toast{top:calc(var(--under,70px) + 78px)}
 #touch [data-touch-key=brake][data-back]::after{content:"Reverse"}
+#tCash{grid-column:1/-1;font-size:18px;font-weight:800;color:#8fe3a4;font-variant-numeric:tabular-nums}#tCash:empty{display:none}.fingers #tCash{font-size:14px}
+#kitBox{border:0;padding:0}#kitBox summary{padding:4px 0}#cCash{color:#8fe3a4;margin-left:10px;font-variant-numeric:tabular-nums}
+#kit{display:grid;grid-template-columns:1fr 1fr;gap:6px}#kit button{display:grid;grid-template-columns:1fr auto;gap:0 8px;text-align:left;padding:7px 11px;min-height:48px;border-radius:8px;font-size:14px;line-height:1.25}
+#kit button b{font-weight:700}#kit button span{grid-column:1/-1;grid-row:2;font-size:12.5px;opacity:.75}#kit button i{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}#kit .dear i{opacity:.5}
+@media(max-height:640px){#kit button span{display:none}#kit button{min-height:44px;align-items:center}}
+#film{inset:auto 0 0;top:auto;height:auto;width:100%;max-height:none;background:linear-gradient(transparent,rgba(8,12,24,.86) 34%);padding:44px clamp(14px,3vw,40px) max(14px,env(safe-area-inset-bottom));display:grid;gap:10px;align-content:end;pointer-events:none}#film[hidden]{display:none}
+#film>*{pointer-events:auto}#film label{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;font-weight:600}#film nav,#fmLook{display:flex;flex-wrap:wrap;gap:8px}#film .grid{gap:6px 24px}#film button{min-height:44px}.photo #film{display:none}
+body[data-ui=film] #view{cursor:grab}body[data-ui=film] #view:active{cursor:grabbing}
+#lag{align-content:safe center;gap:14px}#lagRows{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-width:420px}#lagRows li{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:baseline;border-bottom:1px solid rgba(244,239,226,.16);padding-bottom:5px}#lagRows b{font-size:24px;font-variant-numeric:tabular-nums}#lag pre{white-space:pre-wrap;user-select:text;font-size:13px;margin:0}
+@media(max-height:520px){#film .grid{display:none}#film{padding-top:26px;gap:7px}#fmLook button,#film button{min-height:40px;padding:4px 11px}}
+/* An open list of parts takes the place of the paints, so that nothing has to be scrolled. */
+#garage:has(#kitBox[open]) :is(dl,#cFacts,#paints,.chips[data-presets]){display:none}#kitBox{order:2}
+@media(max-height:520px) and (orientation:landscape){body[data-ui=garage] #garage{bottom:72px;overflow-y:auto}#garage{gap:6px}#garage nav button{min-height:40px}}
