@@ -206,6 +206,7 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-064 Cyclists, dogs, buses and better street things (see docs/features/FEAT-064.md)
 - FEAT-065 The Heights (see docs/features/FEAT-065.md)
 - FEAT-066 Replay, photos and the lag test (see docs/features/FEAT-066.md)
+- FEAT-067 What a walk through the live game turned up (see docs/features/FEAT-067.md)
 
 ## Non-goals
 - Losing points or progress for a collision. Damage can be switched off (ADR-018, ADR-021)
