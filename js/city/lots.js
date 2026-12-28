@@ -110,10 +110,28 @@ export class Lots {
         for (const q of [-1, 1]) at(solid, [1, 5], [q * 1.9 - 0.08, q * 1.9 + 0.08], 0, 0.14, [0.8, 0.6, 0.08]);
         sign(roof.u[0] - 0.3, 0, roof.y + 1.3, 6.6, 1.5, 'street');
       }
+      // The long walls are seen from the street too: a dark foot, two stripes and the name.
+      if (p.kind === 'paint' || p.kind === 'wash')
+        for (const b of STANDS[p.kind].filter(q => q.what === 'wall')) {
+          const q = b.v[0] < 0 ? -1 : 1,
+            out = q < 0 ? b.v[0] : b.v[1],
+            strip = (y, h, c, far = 0.05) => at(solid, b.u, [Math.min(out, out + q * far), Math.max(out, out + q * far)], y, h, c);
+          if (p.kind === 'paint') {
+            strip(0, 0.7, DARK);
+            strip(1.5, 0.5, L.band);
+            strip(2.15, 0.16, [0.85, 0.6, 0.05]);
+          }
+          sign((b.u[0] + b.u[1]) / 2, out + q * 0.27, p.kind === 'paint' ? 3.6 : 4.95, 5.4, p.kind === 'paint' ? 1.9 : 1.5, 'along');
+        }
       if (p.kind === 'paint') {
         for (const b of STANDS.paint.filter(q => q.what === 'wall' || q.what === 'back')) at(solid, b.u, b.v, 0, b.h, L.wall);
         at(solid, roof.u, roof.v, roof.y, roof.h, [0.3, 0.29, 0.31]);
         at(solid, [8.8, 9.05], [-6, 6], 4.1, 1.7, L.band);
+        // White boards and a pale floor, lit by the tubes: a room to see a colour in.
+        for (const q of [-1, 1]) at(light, [9.4, 26.9], [q * 4.76 - 0.02, q * 4.76 + 0.02], 0.1, 4.6, [0.62, 0.61, 0.66]);
+        at(light, [26.94, 26.98], [-4.7, 4.7], 0.1, 4.6, [0.62, 0.61, 0.66]);
+        at(light, [9.4, 26.9], [-4.7, 4.7], 0.04, 0.02, [0.34, 0.34, 0.36]);
+        at(light, [9.4, 26.9], [-4.7, 4.7], roof.y - 0.05, 0.02, [0.5, 0.49, 0.53]);
         // The door, rolled up.
         at(solid, [9.1, 9.7], [-4.8, 4.8], 4.3, 0.6, STEEL, 0);
         for (let u = 11; u < 26; u += 5) for (const v of [-3, 3]) at(light, [u, u + 3], [v - 0.1, v + 0.1], 4.86, 0.08, [3, 2.9, 3.1]);
@@ -188,9 +206,10 @@ export class Lots {
       join(glass),
       bend(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.12, metalness: 0, envMapIntensity: 1 }), 'FLIPY', {
         key: 'lotglass',
-        color: 'vec3 pane=diffuseColor.rgb;',
+        color: 'vec3 pane=vColor.rgb;',
         emissive:
-          '{vec3 q=vSP*vec3(1.9,.8,1.9);float n=texture2D(uNoise,vec2(q.x+q.z+uS0*1.9,q.y)/9.).r;totalEmissiveRadiance+=pane*(.12+.75*uNight)*(.35+1.1*n);diffuseColor.rgb=vec3(.05,.06,.07);}',
+          // Behind a shop's window: shelves full of things, a wall and a row of lamps. A car wash has plain blue panes.
+          '{float a=vSP.x+vSP.z+uS0,y=vSP.y,far=length(vSP);vec3 c;if(pane.b>pane.r){c=pane*(.5+.18*sin(a*.8));}else{vec2 k=vec2(a*3.2,(y-.2)*2.4),i=floor(k),f=fract(k);float h=fract(sin(dot(i,vec2(12.9,78.2)))*437.5),t=smoothstep(.06,.1,f.x)*smoothstep(.94,.9,f.x)*step(f.y,.35+.45*fract(h*7.3))*step(.18,h);vec3 g=mix(vec3(.75,.2,.12),mix(vec3(.15,.42,.5),vec3(.85,.65,.25),step(.66,fract(h*3.7))),step(.33,fract(h*3.7)));c=mix(vec3(.34,.27,.19),g*.8,t);c=mix(c,vec3(.12,.09,.06),smoothstep(.9,.97,f.y));c=mix(c,vec3(.5,.42,.3),step(2.05,y));c+=vec3(1.1,.9,.6)*smoothstep(.12,.0,abs(y-2.62))*step(.3,fract(a*.42));c*=mix(1.,.8,smoothstep(20.,60.,far));}totalEmissiveRadiance+=c*(.3+.75*uNight);diffuseColor.rgb=vec3(.05,.06,.07);}',
       }),
       false,
     );

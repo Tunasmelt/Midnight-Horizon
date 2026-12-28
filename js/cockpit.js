@@ -2270,8 +2270,10 @@ export function hangMirrors(p, m, room) {
     'hard',
     tube(
       [
+        // Behind the glass until it is above the frame, however far the windscreen leans.
         [x, y + 0.005, z - 0.03],
-        [x, lerp(y, yt, 0.55), lerp(z - 0.035, zt, 0.6)],
+        [x, y + H / 2 + 0.014, z - 0.034],
+        [x, lerp(y + H / 2 + 0.014, yt, 0.6), lerp(z - 0.034, zt, 0.55)],
         [x, yt, zt],
       ],
       0.0065,
@@ -2300,6 +2302,49 @@ export function hangMirrors(p, m, room) {
       r = { geometry: o.full };
     o.cut = cutBy(q, drop, true);
     o.full = cutBy(r, drop, true);
+  }
+  // The Hoshi's inner pillar trim stood free in the middle of the view: the body's own pillar is enough.
+  if (id === 'hoshi')
+    for (const o of room.old) {
+      const strut = (a, b, d) => {
+        const off = d - (gl.a + gl.b * b + gl.c * a * a);
+        return Math.abs(a) > 0.3 && Math.abs(a) < 0.75 && b > gl.y0 + 0.02 && b < gl.y1 + 0.03 && off > 0.012 && off < 0.3;
+      };
+      if (!/^int/.test(o.q.name)) continue;
+      o.cut = cutBy({ geometry: o.cut }, strut);
+      o.full = cutBy({ geometry: o.full }, strut);
+    }
+  // The Raijin's windscreen is narrower than the hole it sits in: a black seal closes the slit beside it.
+  if (id === 'raijin') {
+    const [u0, v0, ku, kv] = m.rimOf.box,
+      { data, width, height } = m.rimOf.t.image,
+      J = new Kit(),
+      edge = v => {
+        const r = Math.min(height - 1, Math.max(0, Math.floor((v - v0) * kv * height)));
+        let k = width - 1;
+        while (k > 0 && data[(r * width + k) * 4] < 60) k--;
+        return (k + 0.5) / width / ku + u0;
+      },
+      // A straight line down the glass, however coarse the picture of its outline is.
+      mid = v0 + 0.5 / kv,
+      lean = (edge(mid + 0.2) - edge(mid - 0.2)) / 0.4,
+      line = v => edge(mid) + lean * (v - mid);
+    for (const s of [-1, 1])
+      J.add(
+        'hard',
+        sheet(
+          3,
+          14,
+          (a, b) => {
+            const y = lerp(gl.y0 + 0.03, gl.y1 - 0.01, b),
+              x = s * (line((y - gl.y0) * gl.sl) + 0.004 + a * 0.045);
+            return [x, y, gl.a + gl.b * y + gl.c * x * x + 0.006 + a * 0.03];
+          },
+          { flip: s < 0 },
+        ),
+        { color: black },
+      );
+    for (const q of J.meshes(S)) room.root.add(q);
   }
   // So do its own wipers: whatever lies on the glass away from its edge.
   const [u0, v0, ku, kv] = m.rimOf.box,

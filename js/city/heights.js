@@ -98,7 +98,8 @@ export function heights(scene, { box, join }) {
       extra = [];
     for (let b = 0; b < ns; b++) {
       const o = b * nx + nx - 1;
-      extra.push(P[o * 3] + 0.5, -4, P[o * 3 + 2]);
+      // Over a tunnel the bank ends above its arch, or a wall of rock would stand across the road.
+      extra.push(P[o * 3] + 0.5, TUNNELS.some(c => Math.abs(-P[o * 3 + 2] - c) < 11) ? 8.4 : -4, P[o * 3 + 2]);
       if (b < ns - 1) I.push(o, rim + b, rim + b + 1, o, rim + b + 1, o + nx);
     }
     const g = new THREE.BufferGeometry();
