@@ -123,6 +123,21 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | edge case test | A check in the debug menu that runs against the live game | acceptance test |
 | benchmark run | A fixed, repeatable drive that measures frame time | edge case test |
 | frame budget | The longest a frame may take: 16.7 ms for 60 fps (proposed) | frame rate |
+| job | A piece of work Downtown: a ride, a delivery or a getaway | event, mission |
+| offer | A job that waits for the player in a ring on the street | gate |
+| ring | The low circle of light in which a car stops for a job | gate |
+| part | Something bought for one car: seen, felt or both | setup, preset |
+| bay | The spot of a petrol station, car wash, paint shop or drive-through where the car stands | lane |
+| hiding place | An alley, a roof or a tunnel in which the police lose sight of the car | cover |
+| spikes | A strip a police car throws across the road; it takes the tyres | barrier |
+| cyclist | Somebody on a bicycle in the street | person, rival |
+| bus stop | The spot beside a shelter where a bus stops | bay |
+| Heights | The hills west of the city with their winding road | place, terrain |
+| lookout | The spot at the top of the Heights to stop at | view |
+| reel | The last seconds of a drive, kept for the replay | benchmark run |
+| replay | Watching the reel, with film cameras or one's own | benchmark run |
+| photo mode | Time stands still and the camera walks round the car | view |
+| lag test | Four short drives Downtown that show what is slow | benchmark run |
 
 ## Features
 - FEAT-001 Benchmark run (see docs/features/FEAT-001.md)
@@ -186,6 +201,11 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-059 Police that work together (see docs/features/FEAT-059.md)
 - FEAT-060 Buildings of many kinds (see docs/features/FEAT-060.md)
 - FEAT-061 A cast of twenty-six (see docs/features/FEAT-061.md)
+- FEAT-062 Jobs, money and places to use (see docs/features/FEAT-062.md)
+- FEAT-063 Helicopter and spikes (see docs/features/FEAT-063.md)
+- FEAT-064 Cyclists, dogs, buses and better street things (see docs/features/FEAT-064.md)
+- FEAT-065 The Heights (see docs/features/FEAT-065.md)
+- FEAT-066 Replay, photos and the lag test (see docs/features/FEAT-066.md)
 
 ## Non-goals
 - Losing points or progress for a collision. Damage can be switched off (ADR-018, ADR-021)

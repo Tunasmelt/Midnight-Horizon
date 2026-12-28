@@ -537,3 +537,4 @@ export const inside = (city, x, s, grow = 0) => {
   for (const o of near(city, x, s, grow + 1)) if (o.w && Math.abs(x - o.x) < o.w / 2 + grow && Math.abs(s - o.s) < o.d / 2 + grow) return true;
   return false;
 };
+export const sort = city => city;

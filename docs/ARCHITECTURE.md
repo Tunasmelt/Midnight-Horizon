@@ -58,6 +58,12 @@ Stack: see SPEC.md Tech stack.
 | COMP-50 | Self-driver: which lane, how fast, which indicator (`js/pilot.js`, pure numbers) | none |
 | COMP-51 | Police force: heat, duties, where they look (`js/city/heat.js`, pure numbers) | COMP-20 |
 | COMP-52 | Buildings: what stands on each plot (`js/city/build.js`, pure numbers; drawn by `js/city/walls.js`) | COMP-20 |
+| COMP-53 | Purse: money and parts for each car (`js/purse.js`, pure numbers; parts drawn by `js/fitout.js`) | COMP-01, three |
+| COMP-54 | Work: jobs, places to drive into, what happens there (`js/city/jobs.js`, `places.js`, pure numbers; `work.js`; drawn by `js/city/lots.js`) | COMP-01, COMP-20, COMP-48, COMP-53, three |
+| COMP-55 | Air: helicopter and spikes (`js/city/air.js`, pure numbers; drawn by `js/city/heli.js`) | COMP-01, COMP-20, three |
+| COMP-56 | Riders: cyclists, dogs, bus stops (`js/city/riders.js`, pure numbers; drawn by `js/city/beasts.js`), and street things (`js/city/things.js`) | COMP-01, COMP-20, COMP-48, three |
+| COMP-57 | The Heights: land, road, tunnels (`js/city/hills.js`, pure numbers; drawn by `js/city/heights.js`) | COMP-01, COMP-20, three |
+| COMP-58 | Film: replay, photos, lag test (`js/reel.js`, `js/lag.js`, pure numbers; `js/film.js`) | COMP-01, COMP-20 |
 | COMP-37 | Settings: usual values, which page each belongs to, cleaning what was saved (`js/settings.js`, pure numbers) | COMP-11, COMP-12, COMP-14, COMP-19, COMP-20, COMP-28, COMP-34, COMP-36 |
 | COMP-22 | Room server: who is in which room, passes messages on (`server/rooms.js`, `api/ws.js`) | ws |
 | COMP-23 | Rooms in the game: finding friends, links between players, friends in motion, shared traffic and dents (`js/net/`) | COMP-20 |
