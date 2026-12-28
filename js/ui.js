@@ -1227,6 +1227,7 @@ export class UI {
     const show = [
       ['go', 'left', 'brake', 'right'],
       'hand',
+      'nos',
       'view',
       'map',
       ['lookLeft', 'lookRight', 'lookBack'],
