@@ -102,6 +102,7 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | glare | How big and blinding the sun looks, and its rays | glow |
 | light mix | The six values for shine, glow, glare, lamps and brightness: Matt, Calm, Glossy or your own | art style, graphics mode |
 | page | One of the five groups of settings | tab |
+| row | One setting on a page: its name on the left, its control on the right, its star at the end | line |
 | set | The short list of settings a player has picked, shown first ("My set") | page, preset |
 | cadence | How many refreshes of the screen each picture stays | frame rate |
 | blast | A wreck going up: flash, fireball, ring, pieces, smoke | crash |
@@ -207,6 +208,7 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-065 The Heights (see docs/features/FEAT-065.md)
 - FEAT-066 Replay, photos and the lag test (see docs/features/FEAT-066.md)
 - FEAT-067 What a walk through the live game turned up (see docs/features/FEAT-067.md)
+- FEAT-068 One look for every page (see docs/features/FEAT-068.md)
 
 ## Non-goals
 - Losing points or progress for a collision. Damage can be switched off (ADR-018, ADR-021)

@@ -18,10 +18,23 @@ There is no build step, and playing needs no `npm install`. Press Esc while driv
 npm install
 npm test             # unit and acceptance tests
 npm run test:game    # opens Chrome: 23 edge cases, 30 scenes
-npm run test:screens # every menu at eleven screen sizes
+npm run test:screens # every menu at fifteen screen sizes
 ```
 
 ## Work on it
+| Folder | What is inside |
+| --- | --- |
+| `js/ui/` | The interface, one file for each screen |
+| `js/car/` | What draws a car: cabin, dents, parts, showroom |
+| `js/city/` | Downtown: streets, houses, people, police, jobs, races |
+| `js/net/` | Rooms with friends |
+| `js/` | Driving, picture, sound, weather, places, settings |
+| `assets/` | Models, pictures, sounds, music |
+| `api/`, `server/` | The small server that introduces friends to each other |
+| `tests/` | Locked acceptance tests and unit tests |
+| `scripts/` | Checks in a real browser, pictures, the build |
+| `docs/` | Spec, decisions, feature files; `docs/notes/` for lists |
+
 Start with [docs/PRODUCT.md](docs/PRODUCT.md) for what and why, and [docs/PHASES.md](docs/PHASES.md) for what comes next. Features are built with [Solo Harness](https://github.com/Tunasmelt/solo-harness): on a branch in Claude Code, run `/slice-loop`.
 
 ## Credits

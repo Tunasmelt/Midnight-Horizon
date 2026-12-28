@@ -17,7 +17,7 @@ Stack: see SPEC.md Tech stack.
 | COMP-05 | Traffic: traffic cars and their lamps (`js/traffic.js`) | COMP-48, COMP-01, COMP-13, COMP-14, three |
 | COMP-06 | Picture: art styles, bloom, grading (`js/post.js`) | COMP-01, three |
 | COMP-07 | Audio: engine, weather sound, radio (`js/audio.js`) | COMP-01 |
-| COMP-08 | Interface: menus, HUD, console, debug menu, benchmark run, start-up trouble (`js/ui/ui.js`, `js/ui/debug.js`, `js/bench.js`, `js/stopped.js`) | COMP-01 to COMP-07, COMP-11, COMP-12, COMP-14, COMP-15, COMP-16, COMP-19, three |
+| COMP-08 | Interface: menus, HUD, console, debug menu, benchmark run, start-up trouble (`js/ui/`, one file for each screen, put together in `js/ui/ui.js`; `js/modes.js`, `js/bench.js`, `js/stopped.js`) | COMP-01 to COMP-07, COMP-11, COMP-12, COMP-14, COMP-15, COMP-16, COMP-19, three |
 | COMP-09 | Game: modes, cameras, input, frame loop (`js/main.js`) | all |
 | COMP-11 | Driving model: engine, tyres, steering, setups (`js/drive.js`). Pure numbers, no graphics | none |
 | COMP-12 | Controls: actions, keys, gamepad shaping (`js/controls.js`), and the HUD reading (`js/hud.js`) | none |

@@ -262,3 +262,10 @@ Append-only. Supersede, never edit.
 - Decision: the grid stays as it is. West of it lies new land with one winding road, a chain of points every two metres (`js/city/hills.js`). It hangs between the streets at 300 m and 800 m, through two tunnels under the ring of houses. `ground()` answers for both. Rivals and police treat the road as one long piece between two junctions.
 - Alternatives: bending the grid itself, which would have meant reopening a dozen features.
 - Consequences: rooms see the hills too, because the land is worked out the same way everywhere. Events stay inside the grid.
+
+## ADR-044 — Folders by what they do, as far as the locked tests allow
+- Date: 2026-12-28
+- Context: `js/` held more than fifty files side by side, and one of them held every screen. The owner asked for order. Locked tests name most of the other files by their path.
+- Decision: `js/ui/` holds the interface, one file for each screen; `js/car/` holds what draws a car; `js/city/` and `js/net/` stay; `docs/notes/` holds lists that are not specs. The four modes moved to `js/modes.js`, so the interface no longer imports the whole game. The files that locked tests name stay where they are.
+- Alternatives: moving everything and reopening the features whose tests name a path. That is the owner's call, and the player would notice nothing.
+- Consequences: a new screen goes into `js/ui/`, and `js/` still has 54 files side by side.
