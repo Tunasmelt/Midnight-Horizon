@@ -16,7 +16,7 @@ export const ACTIONS = {
   lookLeft: ['Look left', 'Looking', 'KeyQ'],
   lookRight: ['Look right', 'Looking', 'KeyE'],
   lookBack: ['Look back', 'Looking', 'KeyC'],
-  photo: ['Hide everything', 'Looking', 'KeyP'],
+  photo: ['Replay and photos', 'Looking', 'KeyP'],
   console: ['Car console', 'Car', 'Tab'],
   lights: ['Headlights', 'Car', 'KeyL'],
   hazard: ['Hazard lights', 'Car', 'KeyK'],

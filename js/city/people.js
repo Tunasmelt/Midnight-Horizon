@@ -187,6 +187,50 @@ export class People {
     }
     return true;
   }
+  /** Somebody who comes from elsewhere, out of a car or a bus: walks to the nearest pavement and on from there. */
+  join(x, s, who = {}) {
+    const i = clamp(Math.floor(x / BLOCK), 0, N - 1),
+      j = clamp(Math.floor(s / BLOCK), 0, N - 1);
+    let best = null;
+    for (let a = Math.max(0, i - 1); a <= Math.min(N - 1, i + 1); a++)
+      for (let b = Math.max(0, j - 1); b <= Math.min(N - 1, j + 1); b++) {
+        if (district(a, b) === 'river') continue;
+        const loop = People.walk(a, b);
+        for (let t = 0; t < loop.round; t += 3) {
+          const [px, ps] = People.at(loop, t),
+            d = Math.hypot(px - x, ps - s);
+          if (!best || d < best.d) best = { d, loop, t };
+        }
+      }
+    if (!best || best.d > 24) return null;
+    const p = {
+      loop: best.loop,
+      t: best.t,
+      way: this.R() < 0.5 ? 1 : -1,
+      side: (this.R() - 0.5) * 1.4,
+      x,
+      s,
+      y: 0,
+      yaw: 0,
+      look: pick('shops', this.R(), this.R()),
+      tint: this.R(),
+      pace: 1.2 + this.R() * 0.5,
+      idle: 0,
+      step: this.R(),
+      clip: 'walk',
+      dodge: 0,
+      hop: 0,
+      vx: 0,
+      vs: 0,
+      back: true,
+      ...who,
+    };
+    this.dress(p);
+    this.place(p);
+    p.yaw = Math.atan2(p.tx - x, p.ts - s);
+    this.list.push(p);
+    return p;
+  }
   place(p) {
     const [x, s, yaw] = People.at(p.loop, p.t),
       h = yaw + (p.way < 0 ? Math.PI : 0);

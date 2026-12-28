@@ -1,6 +1,9 @@
 // The plan of the city, made from the same data as the city itself, so the maps can't disagree with the streets. Pure numbers, and a pen.
 import { SIZE, BLOCK, N, half, open, district, BROKEN, RIVER, BANK, RAIL, RAMPS, GAP, WALK, WATER, ground } from './map.js';
+import { line, HILLS, LOOKOUT } from './hills.js';
 export const EDGE = 260;
+/** How much further the maps reach in the west, for the hills. */
+export const WEST = 170;
 const SHORE = SIZE + half(N) + WALK;
 /** What each kind of ground looks like on paper. */
 export const INK = {
@@ -73,6 +76,40 @@ export function shown(list, x, s) {
   return 'land';
 }
 
+/** The hills and their road, drawn over the plan. */
+export function inkHills(c, to, k) {
+  const { list } = line(),
+    [x0, y0] = to(HILLS.x0, HILLS.s1),
+    [x1, y1] = to(HILLS.x1, HILLS.s0);
+  c.save();
+  c.fillStyle = INK.park;
+  c.beginPath();
+  c.roundRect(x0, y0, x1 - x0, y1 - y0, 40 * k);
+  c.fill();
+  c.lineJoin = c.lineCap = 'round';
+  c.strokeStyle = INK.street;
+  c.lineWidth = 12 * k;
+  c.beginPath();
+  list.forEach((p, i) => i % 3 === 0 && c.lineTo(...to(p.x, p.s)));
+  c.lineTo(...to(-4, HILLS.streets[1] * 100));
+  c.stroke();
+  // The tunnels are dashed.
+  c.strokeStyle = INK.house;
+  c.lineWidth = 8 * k;
+  c.setLineDash([10 * k, 9 * k]);
+  for (const n of HILLS.streets) {
+    c.beginPath();
+    c.moveTo(...to(HILLS.mouth, n * 100));
+    c.lineTo(...to(-14, n * 100));
+    c.stroke();
+  }
+  c.setLineDash([]);
+  c.fillStyle = INK.path;
+  c.beginPath();
+  c.arc(...to(LOOKOUT.x, LOOKOUT.s), 14 * k, 0, 7);
+  c.fill();
+  c.restore();
+}
 /** Draws the plan. to: city metres to canvas; k: pixels per metre. */
 export function ink(c, list, to, k) {
   for (const p of list) {

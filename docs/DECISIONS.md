@@ -248,3 +248,17 @@ Append-only. Supersede, never edit.
 - Decision: pedestrians come from the Microsoft Rocketbox avatars (MIT), 26 adults of 115, with 30 recorded movements, baked into three files of 1.8 MB together. Children are left out on purpose, because people can be run over. Walls come from CC0 photographs. Shop fronts with names of real shops were not used.
 - Alternatives: more MakeHuman people with made-up movements; whole building models, which weigh far more than walls on simple forms.
 - Consequences: all bodies lie in tables on the graphics card, so any mix of people takes three draw calls. A phone gets half of the cast.
+
+## ADR-042 — Money that is never taken away
+- Date: 2026-12-28
+- Context: the owner wants jobs, money and upgrades, and has said from the start that a collision must never cost points. The non-goals rule out accounts and stored data on a server.
+- Decision: money lies in the saved settings of the device (`purse`). It grows with jobs and shrinks only when the player presses a button or drives into a bay. A place takes its price or whatever there is, so nobody is ever turned away. Jobs exist only while cruising alone; the parts that can be felt do nothing in a room.
+- Alternatives: fines, repair bills, a wallet on the server. All of them break a non-goal.
+- Consequences: a player can edit his own savings. It harms nobody, because rooms ignore it.
+
+## ADR-043 — The hills stand beside the grid
+- Date: 2026-12-28
+- Context: the owner wants curved streets, a hill district and a tunnel. The grid of Downtown is the base of traffic, police, events, maps and many locked tests.
+- Decision: the grid stays as it is. West of it lies new land with one winding road, a chain of points every two metres (`js/city/hills.js`). It hangs between the streets at 300 m and 800 m, through two tunnels under the ring of houses. `ground()` answers for both. Rivals and police treat the road as one long piece between two junctions.
+- Alternatives: bending the grid itself, which would have meant reopening a dozen features.
+- Consequences: rooms see the hills too, because the land is worked out the same way everywhere. Events stay inside the grid.

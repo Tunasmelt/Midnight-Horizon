@@ -7,6 +7,8 @@ import { STYLES } from './post.js';
 import { TECHS } from './tech.js';
 import { GARAGE } from './car.js';
 import { TYPES, Traffic } from './traffic.js';
+import { money, pay } from './purse.js';
+import { LOOKOUT } from './city/hills.js';
 const el = (t, c, h) => {
   const e = document.createElement(t);
   if (c) e.className = c;
@@ -255,6 +257,49 @@ export class Debug {
       x.loseContext();
       setTimeout(() => x.restoreContext(), 1200);
     });
+    const d = this.sec('Downtown');
+    const town = f => () => {
+      if (g.town.on && g.mode == 'town') f(g.town);
+      else g.ui.toast('Start Downtown first', 2);
+    };
+    this.btn(d, 'Lots of money', () => {
+      pay(g.set.purse, 5000);
+      g.save();
+      g.ui.toast(money(g.set.purse.cash), 2);
+    });
+    for (const n of [1, 3, 5])
+      this.btn(
+        d,
+        `Heat ${n}`,
+        town(T => {
+          T.force.heat = n + 0.8;
+          T.call();
+        }),
+      );
+    this.btn(
+      d,
+      'Lose the police',
+      town(T => T.forget()),
+    );
+    this.btn(d, 'Flat tyres', () => (g.player.flat = [0, 1, 2, 3]));
+    for (const [name, x, s, yaw] of [
+      ['Tunnel', -8, 303, -Math.PI / 2],
+      ['Lookout', LOOKOUT.x, LOOKOUT.s, Math.PI / 2],
+      ['Petrol station', 495, 150, Math.PI / 2],
+      ['Car wash', 404, 350, -Math.PI / 2],
+      ['Paint shop', 104, 650, -Math.PI / 2],
+      ['Drive-through', 196, 440.6, Math.PI / 2],
+    ])
+      this.btn(
+        d,
+        name,
+        town(T => {
+          T.put(x, s, yaw);
+          T.settle(14);
+          T.scene.at = null;
+        }),
+      );
+    this.btn(d, 'Lag test', () => g.lagTest());
     const c = this.sec('Car');
     this.btn(c, '0 km/h', () => {
       p().v = p().set = 0;

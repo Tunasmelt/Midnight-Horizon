@@ -15,6 +15,6 @@ describe('REQ-133 five to drive', () => {
   it('REQ-133.c credited', () => { const book = fs.readFileSync('CREDITS.md', 'utf8'), page = fs.readFileSync('index.html', 'utf8'); for (const who of ['nickbroad', 'Lexyc16', 'Bexxie', 'David_Holiday']) { expect(book).toContain(who); expect(page).toContain(who); } });
 });
 describe('REQ-134 on the road', () => {
-  it('REQ-134.a a lighter shape, loaded later', () => { expect(SHAPES).toHaveLength(5); const first = JSON.parse(fs.readFileSync('assets/lod.json', 'utf8')), more = JSON.parse(fs.readFileSync('assets/lod-more.json', 'utf8')); for (const id of SHAPES) { expect(TYPES.map(t => t.id), id).toContain(id); expect(fs.existsSync(`assets/${id}.glb`), id).toBe(true); expect(more, id).toHaveProperty(id); expect(first, id).not.toHaveProperty(id); } });
+  it('REQ-134.a a lighter shape, loaded later', () => { expect(SHAPES).toHaveLength(5); const first = JSON.parse(fs.readFileSync('assets/lod.json', 'utf8')), more = JSON.parse(fs.readFileSync('assets/lod-more.json', 'utf8')); for (const id of SHAPES) { expect(TYPES.map(t => t.id), id).toContain(id); expect(fs.existsSync(`assets/${id}.glb`), id).toBe(true); for (const far of ['middleAt', 'farAt']) { expect(more[id], id).toHaveProperty(far); expect(first[id] || {}, `${id} in the first load`).not.toHaveProperty(far); } } });
 });
 it('EC-1 still there after a restart', () => { expect(ids.length).toBe(5); for (const id of ids) expect(cleanSettings({ car: id }, { car: Object.keys(car.GARAGE), paints: 3 }).car).toBe(id); });

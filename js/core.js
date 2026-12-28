@@ -192,7 +192,7 @@ float tunIn(float s){return max(step(uTun.x,s)*step(s,uTun.y),step(uTun.z,s)*ste
 float tunSoft(float s){return max(smoothstep(uTun.x-2.,uTun.x+45.,s)*(1.-smoothstep(uTun.y-45.,uTun.y+2.,s)),smoothstep(uTun.z-2.,uTun.z+45.,s)*(1.-smoothstep(uTun.w-45.,uTun.w+2.,s)));}
 // Downtown's lamps stand on both sides of every street of its grid.
 float townLamp(float across,float along,float y){float d=abs(across-floor(across/100.+.5)*100.);float f=fract(along/100.)*100.;float q=min(abs(f-14.),min(abs(f-50.),abs(f-86.)));float e=max(abs(d-8.),0.);return 1./(q*q+e*e+y*y+30.);}
-vec3 lampLight(vec3 p){float s=-p.z+uS0;if(uTown>.5){float y=max(6.4-p.y,1.);vec3 q=uLampCol*uLampOn*105.*(townLamp(p.x,s,y)+townLamp(s,p.x,y))*smoothstep(11.,5.,p.y);return q/(1.+.55*max(0.,max(q.r,max(q.g,q.b))-.9));}float ds=abs(fract(s/uLampGap+.5)-.5)*uLampGap;float dx=min(abs(abs(p.x)-uLampX),abs(p.x)*1.15);float dy=max(9.5-p.y,1.);float q=ds*ds+dx*dx+dy*dy;return uLampCol*uLampOn*(150./(q+28.))*smoothstep(13.,6.,p.y);}
+vec3 lampLight(vec3 p){float s=-p.z+uS0;if(uTown>.5){float y=max(6.4-p.y,1.);vec3 q=uLampCol*uLampOn*105.*(townLamp(p.x,s,y)+townLamp(s,p.x,y))*smoothstep(11.,5.,p.y)*smoothstep(-22.,-14.,p.x);return q/(1.+.55*max(0.,max(q.r,max(q.g,q.b))-.9));}float ds=abs(fract(s/uLampGap+.5)-.5)*uLampGap;float dx=min(abs(abs(p.x)-uLampX),abs(p.x)*1.15);float dy=max(9.5-p.y,1.);float q=ds*ds+dx*dx+dy*dy;return uLampCol*uLampOn*(150./(q+28.))*smoothstep(13.,6.,p.y);}
 vec3 shadeHook(vec3 lit,vec3 alb,vec3 emi){
  float s=-vSP.z;float tIn=0.;if(abs(vSP.x)<uHalf+1.&&vSP.y<11.)tIn=tunSoft(s);
  vec3 c=lit-emi;c*=1.-.93*tIn;

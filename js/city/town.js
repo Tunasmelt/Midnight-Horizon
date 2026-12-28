@@ -4,8 +4,8 @@ import { G, clamp, lerp, damp, flat } from '../core.js';
 import { follow } from '../motion.js';
 import { slideOf } from '../presets.js';
 import { TYPES } from '../traffic.js';
-import { BLOCK, SIZE, N, half, open, buildCity, near, ground, RIVER } from './map.js';
-import { plan, ink, onPlate, PLATE, INK, EDGE, SPAN, LOW } from './plan.js';
+import { BLOCK, SIZE, N, half, open, buildCity, near, ground, RIVER, sort } from './map.js';
+import { plan, ink, inkHills, onPlate, PLATE, INK, EDGE, WEST, SPAN, LOW } from './plan.js';
 import { roam, newRoam, FREE } from './roam.js';
 import { Streets } from './streets.js';
 import { People } from './people.js';
@@ -23,6 +23,14 @@ import { FRESH, tough as holds, shed, fume } from '../harm.js';
 import { draw as drawAtlas, spot } from './atlas.js';
 import { Crowd } from './crowd.js';
 import { Living } from './living.js';
+import { furnish } from './places.js';
+import { pierce } from './hills.js';
+import { plant } from './heights.js';
+import { Work } from './work.js';
+import { Chopper, Strips, flats } from './air.js';
+import { Heli } from './heli.js';
+import { tuned } from '../purse.js';
+import { along, inBore, onHills, onRoad } from './hills.js';
 
 /** Downtown as a place: the sky, lamps and colours it prefers. */
 export const DOWNTOWN = {
@@ -99,6 +107,8 @@ export class Town {
     this.out = 0;
     this.bad = false;
     this.force = new Force();
+    this.work = new Work(this);
+    this.strips = new Strips();
     this.told = new Map();
     this.away = [];
     this.snapped = [];
@@ -106,7 +116,9 @@ export class Town {
   async load() {
     if (this.ready) return this.ready;
     return (this.ready = (async () => {
-      this.city = buildCity();
+      this.city = furnish(pierce(buildCity()));
+      plant(this.city, this.g.phone);
+      sort(this.city);
       this.scene = new CityScene(this.g.world, this.city);
       this.scene.build();
       await this.scene.walls(this.g.phone);
@@ -122,8 +134,11 @@ export class Town {
         if (T.id !== 't_police') this.streets.types.push(T);
       };
       this.streets.city = this.city;
+      this.streets.hills = true;
       this.people = new People(this.city);
       this.living = new Living(this);
+      this.air = new Chopper(this.city);
+      this.heli = new Heli(this.scene);
       this.drawPlan();
     })().catch(e => {
       this.ready = null;
@@ -158,6 +173,7 @@ export class Town {
     }
   }
   get amount() {
+    if (this.quiet) return { cars: 0, parked: 0, people: 0, cops: 0 };
     const k = this.g.set.traffic ?? 1,
       p = this.g.phone ? 0.55 : 1,
       me = { x: this.g.player.lat, s: this.g.player.s },
@@ -190,11 +206,15 @@ export class Town {
     this.out = 0;
     g.player.mend();
     g.audio.siren(0);
+    g.audio.rotor(0);
+    this.heli.hide();
+    this.work.clear();
     this.on = false;
     this.wet = 0;
     flat(false);
     this.scene.show(false);
     this.crowd.hide();
+    this.living.beasts.hide();
     g.world.away(false);
     g.player.free = false;
     g.player.y = g.player.tip = 0;
@@ -221,6 +241,10 @@ export class Town {
     this.cam = null;
     this.g.camInit = true;
   }
+  /** Below ground: no rain, lamps on. */
+  get within() {
+    return inBore(this.g.player.lat, this.g.player.s);
+  }
   /** A quiet corner by the river for the menu. */
   pose() {
     this.enter();
@@ -233,6 +257,9 @@ export class Town {
       n = this.amount;
     this.streets.cars = [];
     this.living.clear();
+    this.work.clear();
+    this.air.calm();
+    this.strips.clear();
     this.cops = [];
     this.people.list = [];
     for (let k = 0; k < 6; k++) this.streets.fill(p.lat, p.s, n.cars, { clear, parked: n.parked });
@@ -337,7 +364,14 @@ export class Town {
       solid = [...this.streets.cars, ...(this.rivals || []), ...this.cops, ...this.away, ...friends];
     const vx0 = p.v * Math.sin(p.yaw),
       vs0 = p.v * Math.cos(p.yaw);
-    const bad = p.hurt.all > 0 ? ownLimp(p.hurt) : null;
+    const parts = this.work.parts;
+    let bad = p.hurt.all > 0 ? ownLimp(p.hurt) : null;
+    if (p.flat?.length) {
+      const f = flats(p.flat);
+      grip *= f.grip;
+      bad = { power: (bad?.power ?? 1) * f.power, top: (bad?.top ?? 1) * f.top, pull: (bad?.pull ?? 0) + f.pull };
+    }
+    const setup = parts.length ? tuned(p.setup, parts) : p.setup;
     if (bad && p.v > 3 && !hold) inp.steer = clamp(inp.steer + bad.pull, -1, 1);
     const hits = roam(
       d,
@@ -346,7 +380,7 @@ export class Town {
       inp,
       {
         grip,
-        setup: bad ? { ...p.setup, power: p.setup.power * bad.power, top: p.setup.top * bad.top } : p.setup,
+        setup: bad ? { ...setup, power: setup.power * bad.power, top: setup.top * bad.top } : setup,
         assists: { steerHelp: p.steerHelp, curveHelp: 1, ...slideOf(p.preset, p.steerHelp) },
         city: this.city,
         cars: solid,
@@ -400,7 +434,7 @@ export class Town {
       }
     }
     // Everyone else.
-    const me = { x: p.lat, s: p.s, yaw: p.yaw, v: p.v, len: p.len, wid: p.wid, player: true },
+    const me = { x: p.lat, s: p.s, y: p.y || 0, yaw: p.yaw, v: p.v, len: p.len, wid: p.wid, player: true },
       others = [
         me,
         ...(this.rivals || []),
@@ -411,7 +445,11 @@ export class Town {
     this.streets.step(dt, this.living.folk.length ? [...others, ...this.living.folk] : others);
     this.chain();
     this.fuses(dt);
-    if (!menu) this.patrol(dt, me);
+    if (!menu) {
+      this.work.step(dt, me);
+      this.overhead(dt, me);
+      this.patrol(dt, me);
+    }
     if (this.rivals?.length && R.gold) this.raid(dt, me);
     else if (this.rivals?.length) {
       const block = [me, ...this.streets.cars, ...this.rivals, ...this.cops];
@@ -613,7 +651,7 @@ export class Town {
   harm(hits) {
     const p = this.g.player,
       D = this.g.set.damage,
-      tough = toughness(p.C.mass, true);
+      tough = toughness(p.C.mass, true) * (this.work.parts.includes('plates') ? 1.35 : 1);
     for (const h of hits) {
       if (h.type === 'post') {
         const q = this.scene.fell(h.o, h.vx, h.vs);
@@ -831,6 +869,42 @@ export class Town {
       this.force.add(what);
     }
   }
+  /** They are looking for somebody else now: nobody follows any more. */
+  forget() {
+    if (this.chased) this.g.earn?.('escape');
+    this.chased = false;
+    this.force.calm();
+    this.air.calm();
+    for (const c of this.cops) Object.assign(c, { after: false, lights: false, rest: CALM, skill: 0.5, goal: null, order: null, duty: null });
+  }
+  /** Everybody with a siren comes after the player. */
+  call() {
+    this.chased = true;
+    this.nextCop = 0;
+  }
+  /** The helicopter and the spikes. In a room every player would see others, so there are none. */
+  overhead(dt, me) {
+    const p = this.g.player,
+      level = this.chased && !this.room && !this.done ? this.force.level : 0,
+      said = this.air.step(dt, me, level, this.force.last);
+    me.spotted = this.air.sees && this.chased;
+    if (said === 'comes') this.g.ui.toast('A helicopter', 2.4, 'It cannot see below a roof, in an alley or in a tunnel');
+    for (const c of this.cops) {
+      if (!c.order?.hold) c.threw = false;
+      if (level) this.strips.lay(c, me, level);
+    }
+    const hit = this.strips.step(dt, me);
+    if (!hit.length) return;
+    p.flat = p.flat || [];
+    for (const i of hit)
+      if (!p.flat.includes(i)) {
+        p.flat.push(i);
+        p.emit('break', { kind: 'glass', f: 0.5 });
+        p.emit('life', { kind: 'thump', seed: 0.5, at: [0, 0] });
+        this.bits.puff('dust', me.x, 0.3, me.s, { n: 2 });
+        if (p.flat.length === 1) this.g.ui.toast('Spikes', 2.6, 'A petrol station or the paint shop changes tyres');
+      }
+  }
   /** Patrol cars come and go like traffic, a little way off. More are sent out when the heat rises. */
   patrol(dt, me) {
     this.cool = Math.max(0, (this.cool || 0) - dt);
@@ -874,7 +948,10 @@ export class Town {
       const n = ready ? c.watch(dt, me, this.bad) : null;
       if (n && !this.force.heat) this.force.add('wreck', true);
       // Whoever stops and waits is let go, by all of them. A wrecked police car ends nothing: others are on their way.
-      if (n === false && !c.hurt?.dead) this.force.calm();
+      if (n === false && !c.hurt?.dead) {
+        this.force.calm();
+        this.work.caught();
+      }
       if (n && !this.chased) {
         this.chased = true;
         this.g.ui.toast('Police behind you', 2.4, 'Get out of sight and they give up');
@@ -958,7 +1035,7 @@ export class Town {
       R = this.race;
     return drawAtlas(c, w, h, {
       plan: this.flat,
-      spots: this.done ? [] : this.spots,
+      spots: this.done ? [] : [...this.spots, ...(R.gold ? [] : this.work.pins)],
       me: { x: p.lat, s: p.s, yaw: p.yaw },
       gates: this.done || R.gold ? [] : R.open('me').map(i => ({ ...R.gates[i], last: R.count('me') === R.goal - 1 })),
       mark: this.mark,
@@ -1159,6 +1236,16 @@ export class Town {
     const p = this.g.player,
       x = p.lat,
       s = p.s;
+    if (onHills(x)) {
+      const r = onRoad(x, s),
+        q = along(clamp(r.d, 6, 1e9)),
+        back = Math.cos(p.yaw - q.yaw) < 0 ? Math.PI : 0,
+        yaw = q.yaw + back;
+      this.wet = 0;
+      this.put(q.x + Math.cos(yaw) * 2.7, q.s - Math.sin(yaw) * 2.7, yaw);
+      this.streets.cars = this.streets.cars.filter(c => Math.hypot(c.x - q.x, c.s - q.s) > 9);
+      return;
+    }
     let best = null,
       least = 1e9;
     for (let i = 0; i <= N; i++)
@@ -1215,7 +1302,19 @@ export class Town {
         back: g.vw === 'cockpit',
       };
     this.living.frame(dt, p);
-    this.crowd.draw(this.people.list, p.s, g.camInit ? { ...eye, yaw: NaN } : eye, this.living.souls, this.living.umbrellas);
+    this.heli.draw(dt, this.air, this.strips.list, p.s);
+    {
+      const far = this.air.here ? Math.hypot(this.air.x - p.lat, this.air.s - p.s, this.air.y) : 1e9;
+      g.audio.rotor(g.paused || g.mode === 'menu' ? 0 : clamp(1 - far / 340));
+    }
+    this.crowd.draw(
+      this.work.fares.length ? [...this.work.fares, ...this.people.list] : this.people.list,
+      p.s,
+      g.camInit ? { ...eye, yaw: NaN } : eye,
+      this.living.souls,
+      this.living.umbrellas,
+      this.living.riders.list,
+    );
     if ((this.lampT = (this.lampT || 0) - dt) < 0) {
       this.lampT = 0.25;
       p.lamp3 = this.city.lamps
@@ -1227,7 +1326,7 @@ export class Town {
       g.mode === 'menu' || this.done || (R.gold && R.by === 'me' && !R.going)
         ? []
         : R.open('me').map(i => ({ ...R.gates[i], last: R.count('me') === R.goal - 1 }));
-    this.scene.showGates(goals, p.s);
+    this.scene.showGates(goals.length ? goals : this.work.rings.filter(q => Math.abs(q.x - p.lat) + Math.abs(q.s - p.s) < 420), p.s);
     if ((this.tell -= dt) < 0 && g.mode === 'town') {
       this.tell = g.phone ? 0.12 : 0.08;
       this.hud();
@@ -1332,19 +1431,21 @@ export class Town {
     const K = (this.K = this.g.phone ? 1 : 1.5),
       S = Math.round((SIZE + EDGE * 2) * K),
       c = (this.plan = document.createElement('canvas'));
-    c.width = c.height = S;
-    ink(c.getContext('2d'), this.flat, (x, s) => [(x + EDGE) * K, (SIZE + EDGE - s) * K], K);
+    c.width = S + WEST * K;
+    c.height = S;
+    ink(c.getContext('2d'), this.flat, (x, s) => [(x + EDGE + WEST) * K, (SIZE + EDGE - s) * K], K);
+    inkHills(c.getContext('2d'), (x, s) => [(x + EDGE + WEST) * K, (SIZE + EDGE - s) * K], K);
   }
   hud() {
     const g = this.g,
       p = g.player,
       R = this.race,
-      goal = this.done ? null : this.nearest('me', p.lat, p.s) || this.toMark(),
+      goal = this.done ? null : this.nearest('me', p.lat, p.s) || this.work.goal(p) || this.toMark(),
       rank = R.racers.size > 1 && (R.course || this.event !== 'cruise') ? R.rank().findIndex(r => r.id === 'me') + 1 : 0,
       n = R.count('me');
     const lines =
       this.event === 'cruise'
-        ? { head: '', sub: '' }
+        ? this.work.lines || { head: '', sub: '' }
         : R.gold
           ? { head: clock(R.left), sub: `Robbers ${R.score.robbers}, cops ${R.score.cops}`, late: R.left < 20 }
           : {
@@ -1365,6 +1466,7 @@ export class Town {
       chased: this.chased,
       heat: this.chased ? this.force.level : 0,
       hidden: this.chased && !this.force.seen && this.force.dark > 1.5,
+      cash: this.work.cash,
     });
   }
   toMark() {
@@ -1410,7 +1512,7 @@ export class Town {
     x.save();
     x.rotate(-p.yaw);
     x.scale(z, z);
-    x.drawImage(this.plan, -(p.lat + EDGE) * K, -(SIZE + EDGE - p.s) * K);
+    x.drawImage(this.plan, -(p.lat + EDGE + WEST) * K, -(SIZE + EDGE - p.s) * K);
     x.restore();
     const dot = (at, r, col, ring, rim) => {
       const q = onPlate(me, at, (rim ?? r + 3) * u);
@@ -1445,7 +1547,19 @@ export class Town {
         x.textBaseline = 'middle';
         x.fillText(q.sign, at.x, at.y + u);
       }
-    else for (const i of R.open('me')) dot(R.gates[i], 10, R.count('me') === R.goal - 1 ? '#4dff9a' : '#ffb54a', '#0a0e1a', 13);
+    else {
+      // Places and work near by, and the next stop of a job wherever it is.
+      for (const q of this.work.pins) {
+        const at = dot(q, q.sign ? 9 : 11, q.col, '#0a0e1a', q.rim ? 14 : undefined);
+        if (!at || !q.sign) continue;
+        x.fillStyle = '#0a0e1a';
+        x.font = `800 ${12 * u}px Overpass, sans-serif`;
+        x.textAlign = 'center';
+        x.textBaseline = 'middle';
+        x.fillText(q.sign, at.x, at.y + u);
+      }
+      for (const i of R.open('me')) dot(R.gates[i], 10, R.count('me') === R.goal - 1 ? '#4dff9a' : '#ffb54a', '#0a0e1a', 13);
+    }
     if (this.mark) dot(this.mark, 9, '#ffb54a', '#fff', 13);
     for (const c of [...this.cops, ...this.away.filter(c => c.police)]) if (!c.hurt?.dead) dot(c, 7, c.after || c.lights ? '#ff4a3a' : '#5aa2ff', '#0a0e1a');
     const side = r => (R.sides ? (R.sides.get(r.id) === 'cops' ? '#5aa2ff' : '#ff8a3a') : `rgb(${r.col.map(v => (90 + v * 200) | 0)})`);

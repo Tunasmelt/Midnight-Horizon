@@ -1,5 +1,6 @@
 // Downtown: a small lakeside city on a grid. Pure data from a seed: where streets, buildings, water and jumps are.
 // x runs east and s runs north, in metres. A heading of 0 points north and grows clockwise.
+import { rise, HILLS } from './hills.js';
 export const BLOCK = 100,
   N = 10,
   SIZE = BLOCK * N,
@@ -107,6 +108,7 @@ const DECK = (s, x, i) => Math.abs(x - i * BLOCK) < half(i) + WALK - 0.4 && s > 
 export const WATER = -2.6;
 /** Height of the ground. Bridges hump, the broken one is a jump, and water is a hole. */
 export function ground(x, s) {
+  if (x < HILLS.x1) return rise(x, s);
   for (const r of RAMPS) {
     const dx = x - r.x,
       ds = s - r.s;
@@ -511,6 +513,11 @@ export function buildCity(seed = 5) {
   return { houses, parts, trees, signs, lamps, posts, solids, props, signals, index: index(solids, posts) };
 }
 
+/** Finds everything solid again after something was added or taken away. */
+export const sort = city => {
+  city.index = index(city.solids, city.posts);
+  return city;
+};
 const CELL = 25,
   cellKey = (a, b) => (a + 40) * 1000 + b + 40;
 function index(solids, posts) {
@@ -522,7 +529,11 @@ function index(solids, posts) {
           (map.get(k) || map.set(k, []).get(k)).push(o);
         }
     };
-  for (const o of solids) put(o, o.x - o.w / 2, o.x + o.w / 2, o.s - o.d / 2, o.s + o.d / 2);
+  for (const o of solids) {
+    const w = o.yaw ? Math.hypot(o.w, o.d) / 2 : o.w / 2,
+      d = o.yaw ? w : o.d / 2;
+    put(o, o.x - w, o.x + w, o.s - d, o.s + d);
+  }
   for (const o of posts) put(o, o.x - 1, o.x + 1, o.s - 1, o.s + 1);
   return map;
 }
@@ -534,6 +545,13 @@ export function near(city, x, s, reach = 5) {
   return out;
 }
 export const inside = (city, x, s, grow = 0) => {
-  for (const o of near(city, x, s, grow + 1)) if (o.w && Math.abs(x - o.x) < o.w / 2 + grow && Math.abs(s - o.s) < o.d / 2 + grow) return true;
+  for (const o of near(city, x, s, grow + 1)) {
+    if (!o.w) continue;
+    const c = o.yaw ? Math.cos(o.yaw) : 1,
+      n = o.yaw ? Math.sin(o.yaw) : 0,
+      dx = x - o.x,
+      ds = s - o.s;
+    if (Math.abs(dx * c - ds * n) < o.w / 2 + grow && Math.abs(dx * n + ds * c) < o.d / 2 + grow) return true;
+  }
   return false;
 };

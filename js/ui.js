@@ -7,6 +7,7 @@ import { STRAIT } from './strait.js';
 import { HOURS, WEATHER } from './sky.js';
 import { GARAGE, PAINTS } from './car.js';
 import { toDo, isOpen } from './deeds.js';
+import { PARTS, money, owns } from './purse.js';
 import { STYLES } from './post.js';
 import { MODES } from './main.js';
 import { presetSetup } from './presets.js';
@@ -78,6 +79,7 @@ export class UI {
       });
       b.addEventListener('pointerleave', () => clearTimeout(this.over));
     }
+    this.buildFilm();
     $('garageBtn').onclick = () => this.garage(true);
     $('setBtn').onclick = () => this.settings(true);
     $('setBtn2').onclick = () => this.settings(true);
@@ -90,6 +92,10 @@ export class UI {
     $('quit').onclick = () => g.toMenu();
     $('goOn').onclick = () => g.resumeDrive();
     $('pCar').onclick = () => this.garage(true);
+    $('pJob').onclick = () => {
+      g.pause(false);
+      g.town.work.give();
+    };
     $('pRoad').onclick = () => {
       g.pause(false);
       g.recover();
@@ -654,6 +660,36 @@ export class UI {
   get car() {
     return this.g.garage ? this.g.room.id : this.g.set.car;
   }
+  /** What can be fitted to the car in the middle, and what is left to spend. */
+  kitText() {
+    const g = this.g,
+      P = g.set.purse,
+      car = this.car,
+      shut = !isOpen(car, g.set.deeds, g.set.cars == 'all'),
+      box = $('kit');
+    if (!P) return;
+    if (!box.children.length)
+      for (const [id, p] of Object.entries(PARTS)) {
+        const b = el('button');
+        b.dataset.part = id;
+        b.append(el('b', 0, p.name), el('span', 0, p.say), el('i'));
+        b.onclick = () => {
+          g.part(this.car, id);
+          this.kitText();
+        };
+        box.append(b);
+      }
+    $('cCash').textContent = money(P.cash);
+    for (const b of box.children) {
+      const id = b.dataset.part,
+        has = owns(P, car, id),
+        on = has && P.cars[car][id];
+      b.disabled = shut;
+      b.setAttribute('aria-pressed', !!on);
+      b.classList.toggle('dear', !has && P.cash < PARTS[id].price);
+      b.lastChild.textContent = on ? 'On' : has ? 'Off' : money(PARTS[id].price);
+    }
+  }
   carText() {
     const g = this.g,
       C = GARAGE[this.car] || GARAGE.sedan;
@@ -672,6 +708,7 @@ export class UI {
     b('b2', Math.sqrt(S.power / 250));
     b('b3', (S.grip - 0.6) / 0.7);
     b('b4', (S.brakes - 5) / 8);
+    this.kitText();
     [...$('paints').children].forEach((x, i) => x.setAttribute('aria-pressed', i == g.set.paint));
   }
   // ---------- touch ----------
@@ -1329,6 +1366,14 @@ export class UI {
       this.atlas(false);
       return;
     }
+    if (!$('film').hidden) {
+      this.film(false);
+      return;
+    }
+    if (!$('lag').hidden) {
+      this.show('menu');
+      return;
+    }
     if (!$('party').hidden) {
       if (!g.party.on) this.show('menu');
     } else if (!$('settings').hidden) this.settings(false);
@@ -1340,7 +1385,7 @@ export class UI {
     } else if (g.mode != 'menu' && !g.over && !(onlyBack && !g.paused)) g.pause();
   }
   show(id) {
-    for (const k of ['menu', 'garage', 'settings', 'pause', 'finish', 'party', 'atlas']) $(k).hidden = k !== id;
+    for (const k of ['menu', 'garage', 'settings', 'pause', 'finish', 'party', 'atlas', 'film', 'lag']) $(k).hidden = k !== id;
     document.body.dataset.ui = id || 'game';
   }
   /** Back from a drive, the choice is to keep going. */
@@ -1503,8 +1548,8 @@ export class UI {
       town:
         g.town.event == 'cruise' || !g.town.race
           ? tc
-            ? 'Go anywhere. The bridge with the hole wants about 80 km/h.'
-            : `Go anywhere. ${keyName(g.set.keys.map)} opens the map, ${keyName(g.set.keys.hand)} is the handbrake, ${keyName(g.set.keys.nos)} is NOS, ${keyName(g.set.keys.recover)} puts you back on a street.`
+            ? 'Go anywhere. Stop in a ring on the road to start a job.'
+            : `Go anywhere. ${keyName(g.set.keys.map)} opens the map, ${keyName(g.set.keys.hand)} is the handbrake, ${keyName(g.set.keys.nos)} is NOS, ${keyName(g.set.keys.recover)} puts you back on a street. Stop in a ring to start a job.`
           : `${g.town.race.course.name}. ${EVENTS[g.town.event].line}`,
       trance: 'Sit back. Touch the wheel at any time to take over.',
     }[m];
@@ -1515,6 +1560,7 @@ export class UI {
     this.letGo();
     const town = this.g.mode == 'town';
     $('pCity').hidden = $('pMap').hidden = !town;
+    $('pJob').hidden = !town || !this.g.town.work.jobs.now;
     this.cityText();
     this.show(on ? 'pause' : null);
   }
@@ -1557,6 +1603,7 @@ export class UI {
     $('tPos').classList.toggle('late', !!o.late);
     $('tOf').textContent = o.of ? `of ${o.of}` : '';
     $('tSub').textContent = o.sub;
+    $('tCash').textContent = o.cash;
     const a = $('tGoal');
     a.classList.toggle('on', o.turn != null && this.g.set.hud != 'off');
     if (o.turn != null) {
@@ -1620,9 +1667,117 @@ export class UI {
     d.classList.toggle('open');
     this.syncConsole();
   }
-  photo() {
-    document.body.classList.toggle('photo');
-    if (!document.body.classList.contains('photo')) this.toast('Photo mode off');
+  /** Replay and photos: the last seconds again, and a camera to walk round with. */
+  film(on) {
+    const g = this.g,
+      F = g.film;
+    if (on == F.on) return;
+    if (on) {
+      if (!F.open()) {
+        this.toast(g.party.on ? 'Not in a room: the others drive on' : 'Not now', 2.4);
+        return;
+      }
+      this.letGo();
+      this.show('film');
+      $('fmTime').max = F.reel.length.toFixed(2);
+      this.filmText();
+      $('fmPlay').focus({ preventScroll: true });
+    } else {
+      F.close();
+      document.body.classList.remove('photo');
+      g.paused = true;
+      g.pause(true);
+    }
+  }
+  filmText() {
+    const F = this.g.film;
+    $('fmPlay').textContent = F.playing ? 'Stop' : 'Replay';
+    $('fmPlay').disabled = F.reel.length < 1;
+    $('fmTime').value = F.t;
+    $('fmLens').value = F.free.lens;
+    $('fmTilt').value = F.free.tilt;
+    $('fmAuto').setAttribute('aria-pressed', F.auto);
+    for (const b of $('fmLook').children) b.setAttribute('aria-pressed', b.dataset.look == this.g.post.style);
+  }
+  buildFilm() {
+    const g = this.g,
+      F = g.film;
+    $('pFilm').onclick = () => this.film(true);
+    $('fmDone').onclick = () => this.film(false);
+    $('fmPlay').onclick = () => {
+      F.play();
+      this.filmText();
+    };
+    $('fmAuto').onclick = () => {
+      F.auto = !F.auto;
+      this.filmText();
+    };
+    $('fmTime').oninput = e => {
+      F.seek(+e.target.value);
+      this.filmText();
+    };
+    $('fmLens').oninput = e => {
+      F.auto = false;
+      F.free.lens = +e.target.value;
+    };
+    $('fmTilt').oninput = e => {
+      F.auto = false;
+      F.free.tilt = +e.target.value;
+    };
+    for (const [id, s] of Object.entries(STYLES)) {
+      const b = el('button', 0, s.name);
+      b.dataset.look = id;
+      b.onclick = () => {
+        g.styleSet(id);
+        this.filmText();
+      };
+      $('fmLook').append(b);
+    }
+    $('fmHide').onclick = () => document.body.classList.add('photo');
+    $('fmSave').onclick = async () => {
+      const name = await F.save();
+      if (name) this.toast('Picture saved', 2, name);
+    };
+    $('lagGo').onclick = $('lagGo2').onclick = () => g.lagTest();
+    $('lagDone').onclick = () => this.show('menu');
+    $('lagCopy').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(g.lagText);
+        $('lagCopy').textContent = 'Copied';
+      } catch {
+        const r = document.createRange();
+        r.selectNodeContents($('lagText'));
+        getSelection().removeAllRanges();
+        getSelection().addRange(r);
+        $('lagMore').open = true;
+      }
+    };
+  }
+  /** What the lag test found. */
+  lagResult(results, v, text) {
+    $('lagWhy').textContent = v.why;
+    $('lagDo').textContent = v.do;
+    $('lagRows').replaceChildren(
+      ...results.map(r => {
+        const li = el('li');
+        li.append(el('span', 0, r.name), el('b', 0, `${r.fps}`), el('span', 0, 'a second'));
+        return li;
+      }),
+    );
+    $('lagText').textContent = text;
+    $('lagCopy').textContent = 'Copy the result';
+    const help = v.mode || v.traffic !== null || v.fps;
+    $('lagFix').hidden = !help;
+    $('lagFix').textContent = [v.mode && `Use ${GRAPHICS[v.mode].name}`, v.traffic !== null && 'Less traffic', v.fps && `Steady ${v.fps}`]
+      .filter(Boolean)
+      .join(' and ');
+    $('lagFix').onclick = () => {
+      this.g.lagHelp(v);
+      this.sync();
+      $('lagFix').hidden = true;
+      $('lagDo').textContent = 'Done. Run the test again to see what it brought';
+    };
+    this.show('lag');
   }
   syncConsole() {
     const g = this.g,
@@ -1646,6 +1801,7 @@ export class UI {
     if (this.k < 0.1) return;
     this.k = 0;
     if (this.atlasOpen()) this.sheetText();
+    if (g.film.on) this.filmText();
     if ($('drawer').classList.contains('open')) this.syncConsole();
     if (g.mode == 'arcade') {
       $('aScore').textContent = String(Math.round(g.score)).padStart(6, '0');

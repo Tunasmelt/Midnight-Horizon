@@ -1,19 +1,27 @@
 // The big map: the whole city on one sheet. Which spot of the screen is which spot of the city, and the names on it.
 import { SIZE, BLOCK, N, open, WATER, ground, neighbours } from './map.js';
-import { INK, ink } from './plan.js';
+import { INK, ink, inkHills } from './plan.js';
+import { along as climb, onRoad } from './hills.js';
 const EDGE = 34,
+  HILLS = 384,
   SHORE = 60;
 /** Fits the city into a box of w by h. North is up. */
 export function sheet(w, h, pad = 14) {
-  const wide = SIZE + EDGE + SHORE,
+  const wide = SIZE + EDGE + HILLS + SHORE,
     tall = SIZE + EDGE * 2,
     k = Math.min((w - pad * 2) / wide, (h - pad * 2) / tall),
-    ox = (w - wide * k) / 2 + EDGE * k,
+    ox = (w - wide * k) / 2 + (EDGE + HILLS) * k,
     oy = (h + tall * k) / 2 - EDGE * k;
   return { k, to: (x, s) => [ox + x * k, oy - s * k], from: (px, py) => ({ x: (px - ox) / k, s: (oy - py) / k }) };
 }
 /** Somewhere a marker may stand: inside the city, on dry land. */
 export function spot({ x, s }) {
+  // Up in the hills there is only one road.
+  if (x < -60 && x > -400 && s > 120 && s < 970) {
+    const r = onRoad(x, s),
+      p = climb(r.d);
+    return { x: p.x, s: p.s };
+  }
   if (!(x >= -10 && x <= SIZE + 10 && s >= -10 && s <= SIZE + 10)) return null;
   x = Math.min(SIZE, Math.max(0, x));
   s = Math.min(SIZE, Math.max(0, s));
@@ -44,6 +52,7 @@ export const NAMES = [
   ['Glass Heights', 580, 850],
   ['Lakeside', 930, 400],
   ['Broken Bridge', 400, 550],
+  ['The Heights', -230, 540],
 ];
 
 /** Draws the sheet. o: { plan, me, gates, spots, mark, rivals, friends, police }. */
@@ -53,7 +62,7 @@ export function draw(c, w, h, o) {
   c.clearRect(0, 0, w, h);
   c.save();
   {
-    const [x0, y0] = S.to(-EDGE, SIZE + EDGE),
+    const [x0, y0] = S.to(-EDGE - HILLS, SIZE + EDGE),
       [x1, y1] = S.to(SIZE + SHORE, -EDGE);
     c.beginPath();
     c.rect(x0, y0, x1 - x0, y1 - y0);
@@ -62,6 +71,7 @@ export function draw(c, w, h, o) {
   c.fillStyle = INK.land;
   c.fillRect(0, 0, w, h);
   ink(c, o.plan, S.to, k);
+  inkHills(c, S.to, k);
   c.restore();
   const type = Math.max(10, Math.min(17, 25 * k));
   c.textAlign = 'center';
@@ -89,9 +99,10 @@ export function draw(c, w, h, o) {
     }
   };
   for (const q of o.spots || []) {
-    dot(q, 11, q.col, '#0a0e1a');
+    dot(q, q.sign ? 9 : 11, q.col, '#0a0e1a');
+    if (!q.sign) continue;
     const [a, b] = S.to(q.x, q.s);
-    c.font = `800 13px Overpass, sans-serif`;
+    c.font = `800 12px Overpass, sans-serif`;
     c.fillStyle = '#0a0e1a';
     c.fillText(q.sign, a, b + 1);
   }

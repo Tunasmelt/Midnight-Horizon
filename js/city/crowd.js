@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { bend, depthMat } from '../core.js';
 import { inPicture } from './view.js';
 import { HANGS } from './wear.js';
+import { riding, TURNS } from './beasts.js';
 const NEAR = 13,
   MIDDLE = 38,
   ACROSS = 15;
@@ -42,6 +43,7 @@ export class Crowd {
     this.clips = meta.clips;
     this.turns = take(meta.q, Int16Array);
     this.hips = take(meta.hips, Int16Array);
+    this.saddle(meta);
     // A phone gets every other person; whoever is missing is played by somebody of the same kind.
     const all = meta.people,
       kept = few ? all.filter((p, i) => all.findIndex(q => q.kind === p.kind) === i || i % 2 === 0) : all;
@@ -53,6 +55,42 @@ export class Crowd {
     kept.forEach((p, slot) => (p.slot = slot));
     const own = { uPose: { value: this.poses(kept) }, ...this.bodies(kept, take), uSkin: { value: this.skins(sheet, all, kept) } };
     this.build(own);
+  }
+  /** Adds the frames of somebody on a bicycle behind those of each sex. */
+  saddle(meta) {
+    const Q = [],
+      H = [],
+      clips = { m: {}, f: {} },
+      J = meta.joints * 4;
+    let n = 0;
+    for (const sex of ['m', 'f']) {
+      const own = meta.clips[sex],
+        list = Object.values(own),
+        from = Math.min(...list.map(c => c[0])),
+        to = Math.max(...list.map(c => c[0] + c[1])),
+        ride = riding(
+          meta.people.find(p => p.sex === sex),
+          meta.up,
+        );
+      for (const k in own) clips[sex][k] = [own[k][0] - from + n, ...own[k].slice(1)];
+      Q.push(this.turns.subarray(from * J, to * J), Int16Array.from(ride.q));
+      H.push(this.hips.subarray(from * 3, to * 3), Int16Array.from(ride.hips));
+      n += to - from;
+      clips[sex].ride = [n, TURNS, 1, 0];
+      n += TURNS;
+    }
+    const join = list => {
+      const out = new Int16Array(list.reduce((a, b) => a + b.length, 0));
+      let o = 0;
+      for (const l of list) {
+        out.set(l, o);
+        o += l.length;
+      }
+      return out;
+    };
+    this.turns = join(Q);
+    this.hips = join(H);
+    this.clips = clips;
   }
   /** Where every joint of everybody is in every frame, worked out once: three points for each joint, fifteen people's frames side by side in a row. */
   poses(kept) {
@@ -385,7 +423,7 @@ export class Crowd {
     );
   }
   /** list: from js/city/people.js. eye: the camera, { x, z, yaw, half, down }, with `back` when a mirror looks behind. souls: ghosts on their way up. brollies: how many of the people carry one, 0 to 1. */
-  draw(list, s0, eye, souls = [], brollies = 0) {
+  draw(list, s0, eye, souls = [], brollies = 0, riders = []) {
     if (!this.brolly) {
       this.extras(this.max);
       this.worn = this.things(this.max);
@@ -395,6 +433,7 @@ export class Crowd {
     const { M, Q, q, P, S, C, count: n } = this,
       Y = this.Y || (this.Y = new THREE.Vector3(0, 1, 0)),
       X = this.X || (this.X = new THREE.Vector3(1, 0, 0)),
+      Z = this.Z || (this.Z = new THREE.Vector3(0, 0, 1)),
       near = NEAR * (this.reach || 1);
     n.clear();
     let up = 0,
@@ -415,6 +454,7 @@ export class Crowd {
         f = (((step % 1) + 1) % 1) * frames,
         a = Math.floor(f);
       Q.setFromAxisAngle(Y, Math.PI - p.yaw);
+      if (p.rider) Q.multiply(q.setFromAxisAngle(Z, p.lean)).multiply(q.setFromAxisAngle(X, -p.tip));
       P.set(p.x, 0.02 + h, z);
       // Somebody who tumbles turns about the middle of the body, not about the feet.
       const F = p.fall;
@@ -456,6 +496,7 @@ export class Crowd {
         ...(h < 0.45 ? [0.035, 0.036, 0.04] : h < 0.6 ? [0.5, 0.05, 0.05] : h < 0.75 ? [0.05, 0.13, 0.4] : h < 0.88 ? [0.55, 0.42, 0.05] : [0.4, 0.42, 0.42]),
       );
     }
+    for (const p of riders) one(p, p.tint, 'ride', p.step, p.y);
     for (const g of souls) {
       const t = g.t / 5,
         at = one(g, 2 + Math.min(0.98, t), 'fist', g.t * 0.35, g.y + g.t * 1.5);

@@ -177,6 +177,15 @@ try {
     key('KeyM'); key('Escape'); ok('Esc closes the map', document.body.dataset.ui === 'game' && !g.paused);
     g.choose('cityHour', 'night'); g.sky.snap(); run(3); ok('it can be night', __g.sky.cur === 'neon'); g.choose('cityHour', 'auto');
     for (const id of ['hauler', 'compact', 'sedan']) { await g.car(id); run(3); ok(`${id} drives in the city`, Number.isFinite(p.v)); }
+    // Work, places, hiding, spikes, the hills, replay and the lag test.
+    { const T = g.town, J = T.work.jobs, P = await import('/js/city/places.js'), at = (x, s, yaw = 0) => { T.put(x, s, yaw); T.settle(12); }, bay = k => P.spotOf(P.SITES.find(q => q.kind === k)), stand = n => run(n);
+      await game.town('cruise', 0, {}); g.set.police = 'off'; g.set.purse.cash = 0; run(30); const o = J.offers.find(q => q.kind === 'taxi'); at(o.x, o.s); T.work.jobs.offers = [o]; stand(30); ok('a ride starts in its ring', J.now?.kind === 'taxi'); const q = J.goals[0]; T.put(q.x, q.s, 0); stand(30); ok('and is paid at its end', !J.now && g.set.purse.cash > 60);
+      const f = bay('fuel'); at(f.x, f.s); p.flat = [0, 1]; g.tank.left = .1; const paid = g.set.purse.cash; stand(60); ok('the petrol station changes tyres and fills the tank', p.flat.length === 0 && g.tank.left > .9 && g.set.purse.cash < paid);
+      const w = bay('wash'); at(w.x, w.s, Math.PI / 2); p.gore = .7; stand(80); ok('the car wash washes', p.gore === 0);
+      g.set.police = 'on'; T.force.heat = 5.8; T.call(); at(505, 640); T.force.heat = 5.8; T.call(); stand(240); ok('heat five brings a helicopter', T.air.here); T.cops.forEach(c => { c.x = c.s = 990; }); const pa = bay('paint'), paint = g.set.paint; T.put(pa.x, pa.s, Math.PI / 2); T.air.sees = false; T.air.x = 5000; stand(60); ok('the paint shop ends a chase', !T.chased && g.set.paint !== paint && !p.hurt.all); g.paint(0);
+      at(-8, 303, -Math.PI / 2); g.script = { thr: .6 }; run(190); g.script = null; ok('through the tunnel to the hills', p.lat < -60 && !p.hurt.all); at(-338, 545, 1.4); run(3); ok('the lookout is high up', p.y > 40); g.recover(); run(2); ok('back on the road up there', p.y > 30 && p.lat < -200);
+      at(505, 640); g.script = { thr: 1 }; run(80); g.script = null; const kept = [p.lat, p.s]; g.ui.film(true); ok('replay opens', document.body.dataset.ui === 'film' && g.film.reel.length > 2); g.film.play(); for (let k = 0; k < 20; k++) { g.tick(1 / 20, 1 / 20); g.player.hide(); } ok('and shows what was', g.film.t > .5 && Math.abs(p.s - kept[1]) > 5); game.frame(1 / 30); g.ui.film(false); g.pause(false); run(1); ok('then the drive goes on where it was', Math.hypot(p.lat - kept[0], p.s - kept[1]) < 4);
+      await g.lagTest(); ok('the lag test starts', !!g.lag); for (let k = 0; k < 2500 && g.lag; k++) g.lagFrame(16); ok('and ends with advice', !g.lag && document.body.dataset.ui === 'lag' && document.getElementById('lagRows').children.length === 4); g.set.police = 'on'; }
     g.toMenu(); g.begin('journey'); run(5);
     ok('leaving brings the expressway back', !g.town.on && g.mode === 'journey' && Math.abs(p.yaw) < 0.2);
     // This round: crashes on the expressway, landmarks, later cars, own music, earned cars.

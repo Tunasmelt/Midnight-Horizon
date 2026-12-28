@@ -1,5 +1,6 @@
 // The police as one force: how badly they want the player, who of them does what, and where they look once he is out of sight. Pure numbers.
 import { BLOCK, N, open } from './map.js';
+import { HILLS, onHills } from './hills.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /** Points for what the player does. A heat level is a whole point, five at most. */
 export const PRICE = { thing: 0.12, car: 0.3, person: 0.6, wreck: 0.75, police: 0.7 };
@@ -48,6 +49,9 @@ export class Force {
     const dx = Math.abs(me.x - c.x),
       ds = Math.abs(me.s - c.s),
       d = Math.hypot(dx, ds);
+    // An alley or a roof hides whoever is not right in front of them.
+    if (me.cover && d > (me.cover === 'alley' ? 24 : 15)) return false;
+    if (onHills(me.x) && onHills(c.x)) return !c.hurt?.dead && d < SIGHT * 0.7;
     return !c.hurt?.dead && (d < CLOSE || (d < SIGHT && Math.min(dx, ds) < 11));
   }
   /**
@@ -60,7 +64,7 @@ export class Force {
       for (const c of cars) c.order = null;
       return this;
     }
-    this.seen = able.some(c => c.after && Force.sees(c, me));
+    this.seen = !!me.spotted || able.some(c => c.after && Force.sees(c, me));
     if (this.seen || !this.last) {
       this.dark = 0;
       this.last = { x: me.x, s: me.s, yaw: me.yaw, v: me.v };
@@ -68,10 +72,12 @@ export class Force {
       this.dark += dt;
       if (this.dark < GUESS) {
         const { yaw, v } = this.last;
-        this.last.x = clamp(this.last.x + Math.sin(yaw) * v * dt, 0, N * BLOCK);
+        this.last.x = clamp(this.last.x + Math.sin(yaw) * v * dt, onHills(this.last.x) ? HILLS.x0 : 0, N * BLOCK);
         this.last.s = clamp(this.last.s + Math.cos(yaw) * v * dt, 0, N * BLOCK);
       }
-      if (this.dark > COLD) this.heat = Math.max(0, this.heat - FALL * dt);
+      // Whoever waits in a hiding place is forgotten sooner than somebody who drives about.
+      const hid = me.cover && Math.abs(me.v) < 3;
+      if (this.dark > (hid ? 2 : COLD)) this.heat = Math.max(0, this.heat - FALL * (hid ? 3 : 1) * dt);
       if (this.heat < 1) this.heat = 0;
     }
     if (!this.heat) return this.step(dt, me, cars);
@@ -108,6 +114,10 @@ export class Force {
       c.after = c.lights = true;
       c.skill = L.skill;
       c.lost = 0;
+      if (onHills(at.x)) {
+        c.order = { role: 'chase', x: at.x, s: at.s };
+        return;
+      }
       if (!this.seen && this.dark > GUESS) {
         // Out of sight: they spread out over the streets around the place where he was last seen.
         const a = n * 2.4 + Math.floor(this.dark / 7) * 1.3,

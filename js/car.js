@@ -12,6 +12,7 @@ import { steered, blur, rubber, pressing } from './wheels.js';
 import { Marks } from './marks.js';
 import { CRUSH_VERT, CRUSH_FRAG, CAKE_FRAG, HOOD_VERT } from './crush.js';
 import { newHurt, shape, sprung, ownLimp, gone } from './city/wreck.js';
+import { fitOut } from './fitout.js';
 /** Paint and glass as the light mix says. A burnt car stays dull. */
 const glossy = (m, burnt) => {
   for (const q of m.paint) {
@@ -391,6 +392,7 @@ export class Player {
   }
   mend() {
     this.hurt = newHurt();
+    this.flat = [];
     this.dent();
   }
   async load(id) {
@@ -460,15 +462,16 @@ export class Player {
           uPt: { value: new THREE.Vector4(0.5, 0.5, 0.5, 1) },
           uMean: { value: k },
           uRoom: { value: 0 },
+          uStripe: { value: 0 },
           uPane: { value: new THREE.Vector4(...(W ? [W.lo[2], W.lo[1], W.hi[1], M.dim[0] / 2] : [-9, 9, 9, 9])) },
         };
         mat.userData.U = U;
         this.folds(mat, 'paint', half, {
           hood,
           uniforms: U,
-          fpars: 'uniform vec4 uPt,uPane;uniform float uMean,uRoom;',
+          fpars: 'uniform vec4 uPt,uPane;uniform float uMean,uRoom,uStripe;',
           color:
-            '{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 c=uPt.rgb*clamp(l/uMean,.35,1.7);diffuseColor.rgb=mix(diffuseColor.rgb,c,uPt.a);if(uRoom>.5&&vCp.z>uPane.x+.03&&vCp.y>uPane.y-.08&&abs(vCp.x)<uPane.w-.02)diffuseColor.rgb=vec3(.03,.03,.032);}',
+            '{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 c=uPt.rgb*clamp(l/uMean,.35,1.7);diffuseColor.rgb=mix(diffuseColor.rgb,c,uPt.a);if(uStripe>.5){float q=abs(abs(vCp.x)-.21),f=fwidth(vCp.x)+.002,k=1.-smoothstep(.115-f,.115+f,q);diffuseColor.rgb=mix(diffuseColor.rgb,dot(uPt.rgb,vec3(.33))>.3?vec3(.025):vec3(.72,.7,.64),k);}if(uRoom>.5&&vCp.z>uPane.x+.03&&vCp.y>uPane.y-.08&&abs(vCp.x)<uPane.w-.02)diffuseColor.rgb=vec3(.03,.03,.032);}',
         });
         mdl.paint.push(mat);
       } else if (role == 'windshield') {
@@ -863,6 +866,7 @@ export class Player {
       for (const q of m.flanks || []) q.color.setRGB(...k);
     }
     for (const q of m.paint) q.userData.U.uPt.value.set(...(c || [0.5, 0.5, 0.5]), c ? 1 : 0);
+    if (this.parts) fitOut(m, this.parts(m.id));
   }
   /** fit z = a + b*y + c*x^2 to the windscreen so wipers and drops can live on its surface */
   fitGlass(m) {
