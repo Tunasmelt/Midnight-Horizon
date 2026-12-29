@@ -1,4 +1,5 @@
 // The player's own music: what a pasted link is, how a playlist file is read, and where to get the tracks. No sound here, only lists.
+import { itemOf } from './channels.js';
 const AUDIUS = 'https://api.audius.co/v1',
   APP = 'app_name=MidnightExpress';
 /** Services that allow no game to play them. They run in their own app, next to the game. */
@@ -28,6 +29,9 @@ export function read(text) {
   const t = String(text ?? '').trim();
   if (!t) return { kind: 'no', why: 'Paste a link, or type what you feel like' };
   if (/^spotify:/i.test(t)) return { kind: 'along', name: 'Spotify' };
+  // Several links at once make a list.
+  const many = t.split(/\s+/);
+  if (many.length > 1 && many.every(q => /^https:\/\/\S+$/i.test(q))) return { kind: 'several', links: many.slice(0, 100) };
   let u = null;
   if (/^[a-z][a-z\d+.-]*:/i.test(t) || /^[\w-]+(\.[\w-]+)+\/\S*$/.test(t))
     try {
@@ -54,11 +58,16 @@ export function read(text) {
     if (/^(RD|WL$|LL$)/.test(out.list || '')) delete out.list;
     return out.list || out.video ? out : { kind: 'no', why: 'Copy the link of a playlist or a video' };
   }
+  if (/(^|\.)archive\.org$/.test(host)) {
+    const id = itemOf(u.href);
+    if (id && !/\.(mp3|ogg|m4a)$/i.test(u.pathname)) return { kind: 'archive', id };
+    if (!id) return { kind: 'no', why: 'Open an album on the Internet Archive and copy its link' };
+  }
   if (u.protocol === 'http:') return { kind: 'no', why: 'Browsers only play stations with a link that starts with https' };
   return /\.(m3u|pls|xspf)$/i.test(u.pathname) ? { kind: 'list', url: u.href } : { kind: 'stream', url: u.href, title: nameOf(u).slice(0, 80) };
 }
 
-/** The tracks in an M3U or PLS file: [{ title, url }]. Anything that is not an https link is left out. */
+/** The tracks in an M3U, PLS or XSPF file: [{ title, url }]. Anything that is not an https link is left out. */
 export function readList(text) {
   const out = [],
     add = (url, title) => {
@@ -80,6 +89,17 @@ export function readList(text) {
       if (m) (at[m[2]] ??= {})[m[1].toLowerCase()] = m[3];
     }
     for (const k of Object.keys(at).sort((a, b) => a - b)) if (at[k].file) add(at[k].file, at[k].title);
+    return out.slice(0, 500);
+  }
+  // XSPF: a list in tags.
+  if (lines.some(l => /<playlist[\s>]/i.test(l))) {
+    const plain = s =>
+        s
+          .replace(/<!\[CDATA\[(.*?)\]\]>/gs, '$1')
+          .replace(/&(lt|gt|quot|apos|amp);/g, (_, k) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[k])
+          .trim(),
+      tag = (s, k) => plain(s.match(new RegExp(`<${k}[^>]*>([\\s\\S]*?)</${k}>`, 'i'))?.[1] || '');
+    for (const m of lines.join('\n').matchAll(/<track[\s>][\s\S]*?<\/track>/gi)) add(tag(m[0], 'location'), tag(m[0], 'title'));
     return out.slice(0, 500);
   }
   let title = '';
@@ -129,14 +149,20 @@ export class Audius {
     return d
       .filter(p => p && p.id && !p.is_private && (p.track_count ?? 1) > 0)
       .slice(0, 8)
-      .map(p => ({ id: p.id, name: String(p.playlist_name).slice(0, 60), by: String(p.user?.name || '').slice(0, 40), count: p.track_count || 0 }));
+      .map(p => ({
+        id: p.id,
+        name: String(p.playlist_name).slice(0, 60),
+        by: String(p.user?.name || '').slice(0, 40),
+        count: p.track_count || 0,
+        link: p.permalink ? `https://audius.co${p.permalink}` : '',
+      }));
   }
 }
 
 /** Sound files among whatever was chosen or dropped, in the order of their names; playlist files apart. */
 export function sortFiles(files) {
   const all = [...files],
-    lists = all.filter(f => /\.(m3u8?|pls)$/i.test(f.name)),
+    lists = all.filter(f => /\.(m3u8?|pls|xspf)$/i.test(f.name)),
     songs = all.filter(f => !lists.includes(f) && (/^audio\//.test(f.type) || /\.(mp3|m4a|aac|ogg|oga|opus|flac|wav|weba|webm)$/i.test(f.name)));
   songs.sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric: true }));
   return { songs, lists };

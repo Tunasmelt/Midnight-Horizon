@@ -280,7 +280,7 @@ export class Sky {
     this.rain.renderOrder = 8;
     this.scene.add(this.rain);
   }
-  update(dt, car, cam, inTun) {
+  update(dt, car, cam, inTun, roof = +inTun) {
     const w = this.w,
       t = this.target,
       k = 1 - Math.exp(-dt * 0.35);
@@ -327,7 +327,7 @@ export class Sky {
       const b = this.bt;
       this.flash = b < 0.08 ? 1 : b < 0.14 ? 0.15 : b < 0.24 ? 0.75 : Math.max(0, 0.75 - (b - 0.24) * 2.4);
     }
-    G.uFlash.value = this.flash * (inTun ? 0 : 1);
+    G.uFlash.value = this.flash * (1 - roof);
     const dark = lerp(1, 0.62, Math.max(0, w.cloud - 0.4) / 0.6);
     w.gale = lerp(w.gale || 0, t.gale || 0, k);
     G.uGloom.value.set(1 - 0.56 * w.gale, 1 - 0.46 * w.gale, 1 - 0.48 * w.gale);
@@ -337,12 +337,12 @@ export class Sky {
     G.uFog.value.set(w.fog * (1 + 2.2 * G.uTown.value * Math.min(1, w.fog / 0.0034)), w.mist, 0, 0);
     G.uWet.value = this.wetNow;
     G.uSnow.value = this.snowNow;
-    G.uRain.value = inTun ? 0 : w.rain;
+    G.uRain.value = w.rain * (1 - roof);
     const lamps = clamp((G.uNight.value - 0.22) * 2.2 + Math.max(0, w.fog - 0.0018) * 300);
     G.uLampOn.value = damp(G.uLampOn.value, lamps, 1.5, dt);
     const d = G.uSunDir.value;
     this.sun.color.setRGB(...sc);
-    this.sun.intensity = int * (inTun ? 0.02 : 1) * (1 - 0.45 * (w.gale || 0)) + this.flash * 2;
+    this.sun.intensity = int * (G.uTown.value > 0.5 ? 1 - 0.98 * roof : 1) * (1 - 0.45 * (w.gale || 0)) + this.flash * 2;
     const tg = this.sun.target.position;
     const texel = (124 / this.sun.shadow.mapSize.x) * 4;
     car.free
@@ -371,7 +371,7 @@ export class Sky {
     o.x %= 3400;
     o.y %= 1700;
     o.z %= 4600;
-    this.pU.uAmt.value = inTun ? 0 : Math.max(w.rain, w.snow);
+    this.pU.uAmt.value = Math.max(w.rain, w.snow) * (1 - roof);
     this.rain.visible = this.pU.uAmt.value > 0.01 && this.on !== false;
     const a = 0.14 + 0.62 * (1 - G.uNight.value) + G.uLampOn.value * 0.12 + this.flash * 0.6;
     this.pU.uLight.value.setRGB ? 0 : this.pU.uLight.value.set(a * 0.95, a, a * 1.08);

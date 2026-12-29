@@ -1,5 +1,5 @@
 // Work, money and the places one drives into, as Downtown plays them: who waits where, what happens in a bay, what the screen says.
-import { charge, fitted, money, pay, PRICES } from '../purse.js';
+import { charge, extras, fitted, money, pay, PRICES } from '../purse.js';
 import { JOBS, Jobs, STOP } from './jobs.js';
 import { SIGNS, SITES, cover, placeAt, spotOf } from './places.js';
 import { pick, oneOf } from './folk.js';
@@ -43,7 +43,8 @@ export class Work {
   }
   /** The police have him: whoever sat in the car is gone. */
   caught() {
-    if (this.jobs.now?.kind === 'getaway') for (const e of this.jobs.stop('caught')) this.news(e);
+    // The first seconds belong to the crew getting in.
+    if (this.jobs.now?.kind === 'getaway' && this.jobs.now.stage === 'shake' && this.jobs.now.time > 12) for (const e of this.jobs.stop('caught')) this.news(e);
   }
   give() {
     for (const e of this.jobs.stop('left')) this.news(e);
@@ -52,6 +53,8 @@ export class Work {
     const T = this.t,
       p = T.g.player;
     me.cover = cover(me.x, me.s);
+    // With a crew on board he does not give up the moment they box him in.
+    me.nerve = this.jobs.now?.stage === 'shake' ? 9 : 0;
     this.visit(dt, me, p);
     if (!this.open) {
       this.jobs.now = null;
@@ -73,7 +76,7 @@ export class Work {
       g.ui.toast(J.name, 3.2, e.kind === 'taxi' ? 'Follow the arrow. Quick rides pay more' : J.take);
       if (e.kind === 'getaway') {
         this.t.force.add('wreck', true);
-        this.t.force.heat = Math.max(this.t.force.heat, 3);
+        this.t.force.heat = Math.max(this.t.force.heat, 2.4);
         this.t.call();
       }
       this.fares = this.fares.map(f => (f.of === e.at ? { ...f, of: null, into: true, left: 1.6 } : f)).filter(f => !f.of);
@@ -83,7 +86,13 @@ export class Work {
       this.step_out(e.at, 'courier');
     } else if (e.type === 'lost') g.ui.toast('You lost them', 3, 'Now to the hideout');
     else if (e.type === 'done') {
+      if (e.kind === 'delivery') {
+        const by = extras(this.parts).bags;
+        e.base = Math.round(e.base * by);
+        e.extra = Math.round(e.extra * by);
+      }
       pay(this.purse, e.base + e.extra);
+      g.grow?.('job');
       this.purse.jobs++;
       g.audio.chime(2);
       g.ui.toast(
@@ -93,7 +102,12 @@ export class Work {
       );
       this.step_out(e.at, 'walker');
       this.keep();
-    } else if (e.type === 'off') g.ui.toast(e.why === 'left' ? 'Job dropped' : 'The job is off', 2.4, 'It costs nothing. There is always more work');
+    } else if (e.type === 'off')
+      g.ui.toast(
+        { left: 'Job dropped', caught: 'They have the crew', wrecked: 'The job is off' }[e.why],
+        2.8,
+        e.why === 'caught' ? 'Keep moving next time. An alley, a roof or a tunnel hides you' : 'It costs nothing. There is always more work',
+      );
   }
   figure(q, kind, tint = R()) {
     const w = wearOf(tint);
@@ -250,7 +264,7 @@ export class Work {
     const { base, extra } = this.jobs.worth(J),
       K = JOBS[J.kind];
     return J.stage === 'shake'
-      ? { head: '', sub: `${K.name}: lose the police` }
+      ? { head: '', sub: this.t.force.seen ? 'They see you. Turn off, or hide' : 'Out of sight. Stay hidden' }
       : { head: money(base + extra), sub: J.stops.length > 1 ? `${K.name}: ${J.i + 1} of ${J.stops.length}` : K.name };
   }
   get cash() {

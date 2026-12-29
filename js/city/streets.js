@@ -370,6 +370,7 @@ export class Streets {
       this.put(c);
     }
     this.pile();
+    if (this.moody) this.apart();
     // Two traffic cars never stand in each other.
     for (let i = this.tick % 3; i < this.cars.length; i += 3)
       for (const b of this.cars) {
@@ -448,6 +449,31 @@ export class Streets {
         if (into > 2) this.crashes.push({ a, b, into, nx: c.nx, ns: c.ns });
       }
     }
+  }
+  /** Cars that drive as usual never stand inside one another: both give way a little, and the one behind waits. */
+  apart() {
+    const list = this.cars.filter(c => !c.keep && !(c.hit > 0) && !c.hurt?.dead && !(c.hop > 1.2));
+    for (let i = 0; i < list.length; i++)
+      for (let j = i + 1; j < list.length; j++) {
+        const a = list[i],
+          b = list[j];
+        if ((a.parked && b.parked) || Math.abs(b.x - a.x) > 12 || Math.abs(b.s - a.s) > 12) continue;
+        const c = touch({ x: a.x, s: a.s, yaw: a.yaw, len: a.T.ln, wid: a.T.wd }, { x: b.x, s: b.s, yaw: b.yaw, len: b.T.ln, wid: b.T.wd });
+        if (!c || c.deep < 0.05) continue;
+        const k = Math.min(0.12, c.deep * 0.5);
+        for (const [q, way] of [
+          [a, 1],
+          [b, -1],
+        ]) {
+          if (q.parked) continue;
+          q.ox += c.nx * k * way;
+          q.os += c.ns * k * way;
+          q.x += c.nx * k * way;
+          q.s += c.ns * k * way;
+          // Whoever has the other in front of him lets him go first.
+          if ((c.nx * Math.sin(q.yaw) + c.ns * Math.cos(q.yaw)) * way < -0.5) q.v = Math.max(0, q.v - 0.6);
+        }
+      }
   }
   /** May this car enter the junction ahead of it? Not while somebody crosses its path, and turning left gives way. */
   clear(c) {

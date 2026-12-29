@@ -69,7 +69,7 @@ export const Fingers = Base =>
         recover: () => g.recover(),
         radio: () => g.radio('next'),
         lights: () => g.once.lights(),
-        map: () => g.once.map(),
+        map: () => (g.mode == 'town' ? g.once.map() : g.autodrive()),
         console: () => this.console(),
         view: () => g.cycleView(),
         pause: () => g.pause(),

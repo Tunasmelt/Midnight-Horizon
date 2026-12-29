@@ -10,7 +10,7 @@ import { roam, newRoam, FREE } from './roam.js';
 import { Streets } from './streets.js';
 import { People } from './people.js';
 import { Race, grid, EVENTS, COURSES, CHOICES, LAPS, SKILL } from './race.js';
-import { Rival, RIVALS, clash } from './rival.js';
+import { Rival, RIVALS, clash, among } from './rival.js';
 import { CityScene, GIVES } from './scene.js';
 import { Bits } from './bits.js';
 import { CALM, Cop, Raider } from './police.js';
@@ -18,7 +18,7 @@ import { Force, LEVELS } from './heat.js';
 import { Heist, sideOf, other } from './heist.js';
 import { Told, packCars, packHurt, readHurt, portion, okBroken, BEAT } from '../net/share.js';
 import { CLASSIC_SHAPE } from '../classics.js';
-import { blow, newHurt, throwUp, toughness, fuse, shock, SOFT, FRAIL, ownBlow, ownLimp, gather, bash, BASH } from './wreck.js';
+import { blow, newHurt, whole, throwUp, toughness, fuse, shock, SOFT, FRAIL, ownBlow, ownLimp, gather, bash, BASH } from './wreck.js';
 import { FRESH, tough as holds, shed, fume } from '../harm.js';
 import { draw as drawAtlas, spot } from './atlas.js';
 import { Crowd } from './crowd.js';
@@ -29,7 +29,7 @@ import { plant } from './heights.js';
 import { Work } from './work.js';
 import { Chopper, Strips, flats } from './air.js';
 import { Heli } from './heli.js';
-import { tuned } from '../purse.js';
+import { tuned, extras } from '../purse.js';
 import { along, inBore, onHills, onRoad } from './hills.js';
 
 /** Downtown as a place: the sky, lamps and colours it prefers. */
@@ -371,7 +371,9 @@ export class Town {
       grip *= f.grip;
       bad = { power: (bad?.power ?? 1) * f.power, top: (bad?.top ?? 1) * f.top, pull: (bad?.pull ?? 0) + f.pull };
     }
-    const setup = parts.length ? tuned(p.setup, parts) : p.setup;
+    const setup = parts.length ? tuned(p.setup, parts) : p.setup,
+      more = extras(parts);
+    size.mass *= more.shove;
     if (bad && p.v > 3 && !hold) inp.steer = clamp(inp.steer + bad.pull, -1, 1);
     const hits = roam(
       d,
@@ -461,20 +463,8 @@ export class Town {
         }
         r.step(dt, goal ? r.aim : null, block, R.going);
       }
-      this.part(this.rivals);
     }
-    if (this.rivals?.length)
-      for (const { q, into, nx, ns } of clash(this.rivals, this.streets.cars))
-        if (into > 5)
-          this.dentCar(
-            q,
-            into * 0.6,
-            {
-              side: clamp((nx * Math.cos(q.yaw) - ns * Math.sin(q.yaw)) * 1.3, -1, 1),
-              along: clamp((nx * Math.sin(q.yaw) + ns * Math.cos(q.yaw)) * 1.3, -1, 1),
-            },
-            1,
-          );
+    this.jostle(me);
     this.even = !this.even;
     if (this.even) {
       const movers = [
@@ -513,6 +503,23 @@ export class Town {
     if (!menu && gone > 0) for (const e of R.step(gone, this.places())) this.news(e);
     if (room) this.share(dt, friends);
   }
+  /** Rivals, police and traffic are solid for each other, all of them. */
+  jostle(me) {
+    const rivals = this.rivals || [],
+      cops = this.cops,
+      cars = this.streets.cars;
+    for (const r of [...rivals, ...cops]) r.seen = Math.hypot(r.x - me.x, r.s - me.s) < 95;
+    for (const { r, q, into, nx, ns } of [...among(rivals), ...among(cops), ...clash(rivals, cops), ...clash([...rivals, ...cops], cars)]) {
+      if (!(into > 5)) continue;
+      const on = (c, k) => ({
+        side: clamp(k * (nx * Math.cos(c.yaw) - ns * Math.sin(c.yaw)) * 1.3, -1, 1),
+        along: clamp(k * (nx * Math.sin(c.yaw) + ns * Math.cos(c.yaw)) * 1.3, -1, 1),
+      });
+      this.dentCar(q, into * 0.6, on(q, 1), 1);
+      if (q.rival || q.police) this.dentCar(r, into * 0.4, on(r, -1), 1);
+      this.g.player.emit('break', { kind: 'metal', f: clamp(into / 20) * clamp(1 - Math.hypot(q.x - me.x, q.s - me.s) / 80), at: [q.x - me.x, q.s - me.s] });
+    }
+  }
   /** The player sounds the horn. */
   honk() {
     const p = this.g.player;
@@ -542,7 +549,6 @@ export class Town {
       if (!by && r.team === 'cops' && R.home) hold = 26;
       r.drive(dt, goal, prey, block, R.going && !this.done, hold);
     }
-    this.part(this.rivals);
   }
 
   // ---------- what friends in a room see together ----------
@@ -651,7 +657,7 @@ export class Town {
   harm(hits) {
     const p = this.g.player,
       D = this.g.set.damage,
-      tough = toughness(p.C.mass, true) * (this.work.parts.includes('plates') ? 1.35 : 1);
+      tough = toughness(p.C.mass, true) * extras(this.work.parts).tough;
     for (const h of hits) {
       if (h.type === 'post') {
         const q = this.scene.fell(h.o, h.vx, h.vs);
@@ -667,7 +673,12 @@ export class Town {
         this.living.bumped(h.q, h.into);
         this.dentCar(h.q, h.into, h.theirs, 2 * (1 - h.part), h);
       }
-      if (!(h.into > SOFT) || !h.on || D === 'off') continue;
+      if (!(h.into > SOFT) || !h.on) continue;
+      if (D === 'off') {
+        const [x, s] = this.at(p.lat, p.s, p.yaw, p.len, p.wid, h.on);
+        this.sparks(x, 0.4, s, 0, 0, 3 + h.into * 0.6);
+        continue;
+      }
       const had = p.hurt.all,
         cost = ownBlow(p.hurt, { type: h.type, into: h.into, ...h.on, share: h.type === 'car' ? 2 * h.part : 1 }, { tough, end: D !== 'looks' });
       if (!cost) continue;
@@ -730,7 +741,16 @@ export class Town {
       return;
     }
     const D = this.g.set.damage;
-    if (q.solid || !(into > SOFT) || D === 'off') return;
+    if (q.solid || !(into > SOFT)) return;
+    if (D === 'off') {
+      // Nothing breaks, but the blow is as hard as ever: sparks, and a car that is hit hard leaves the ground.
+      if (!q.hurt?.dead) q.hurt = whole();
+      if (q.T.ln < 7) throwUp(q, into * Math.min(1.2, share), on.side * -1);
+      const [x, s] = this.at(q.x, q.s, q.yaw, q.T.ln, q.T.wd, on);
+      this.sparks(x, 0.5, s, (q.vx || 0) * 0.4, (q.vs || 0) * 0.4, 3 + into * 0.6);
+      if (byPlayer && !q.rival && !q.police && !q.parked) q.shock = Math.max(q.shock || 0, 1.2 + into * 0.12);
+      return;
+    }
     const p = this.g.player,
       had = q.hurt?.dead;
     q.hurt ??= newHurt();
@@ -948,9 +968,11 @@ export class Town {
       const n = ready ? c.watch(dt, me, this.bad) : null;
       if (n && !this.force.heat) this.force.add('wreck', true);
       // Whoever stops and waits is let go, by all of them. A wrecked police car ends nothing: others are on their way.
+      // One car that falls behind ends nothing either, as long as others know where he is.
       if (n === false && !c.hurt?.dead) {
-        this.force.calm();
-        this.work.caught();
+        const gave = c.why === 'stood';
+        if (gave || !this.cops.some(q => q !== c && q.after && !q.hurt?.dead)) this.force.calm();
+        if (gave) this.work.caught();
       }
       if (n && !this.chased) {
         this.chased = true;
@@ -959,7 +981,6 @@ export class Town {
       c.drive(dt, me, block);
       if (c.hop > 0 || c.up !== undefined) c.over ??= 0;
     }
-    this.part(this.cops);
     if (this.chased && !this.force.heat)
       for (const c of this.cops) if (c.after) Object.assign(c, { after: false, lights: false, rest: CALM, skill: 0.5, goal: null, order: null, duty: null });
     if (this.chased && !this.force.heat && !this.cops.some(c => c.after)) {
@@ -1178,6 +1199,7 @@ export class Town {
   finish(place) {
     const g = this.g,
       R = this.race;
+    g.grow?.('finish');
     if (place === 1) g.earn?.('win');
     this.done = true;
     for (const c of this.cops) c.after = c.lights = false;

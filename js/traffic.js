@@ -1,6 +1,7 @@
 // Traffic: car-following (IDM), polite lane changes with indicators, gentle collisions, instanced drawing.
 import * as THREE from 'three';
 import { between } from './motion.js';
+import { shunt, weight } from './shunt.js';
 import { impatient } from './city/temper.js';
 import { trafficFor, LATER, SOON } from './quality.js';
 import { CLASSICS, SHAPES } from './classics.js';
@@ -52,12 +53,15 @@ const PAINT = [
 ];
 /** Where the back indicator of a car is: along and to the side. */
 const blinks = (T, q) => [T.spots?.back?.[2] ?? -T.ln * 0.485, q * (T.spots?.back?.[0] ?? T.wd * 0.41)];
+const body = c => ({ x: c.x, s: c.s, yaw: c.yaw || 0, len: c.T.ln, wid: c.T.wd, mass: weight(c.T.ln), vx: c.vx || 0, vs: c.v });
 export class Traffic {
   constructor(scene, world) {
     this.scene = scene;
     this.w = world;
     this.R = rng(77);
     this.cars = [];
+    /** Blows between two traffic cars since the last look. */
+    this.crashes = [];
     this.density = 1;
     this.on = true;
     this.max = 46;
@@ -476,30 +480,36 @@ export class Traffic {
       }
       c.yaw = damp(c.yaw, Math.atan2(c.vx, Math.max(c.v, 6)) + (c.spin || 0), 6, dt);
     }
-    // traffic never overlaps traffic
+    // Traffic never overlaps traffic. Who is pushed into somebody passes the blow on; who only comes too close makes room.
+    right.sort((a, b) => a.s - b.s);
     for (let i = 0; i < right.length; i++)
-      for (let j = i + 1; j < right.length; j++) {
+      for (let j = i + 1; j < right.length && right[j].s - right[i].s < 13; j++) {
         const a = right[i],
-          b = right[j],
-          dx = b.x - a.x,
-          ds = b.s - a.s,
-          px = (a.T.wd + b.T.wd) / 2 + 0.15 - Math.abs(dx),
-          ps = (a.T.ln + b.T.ln) / 2 + 0.4 - Math.abs(ds);
-        if (px > 0 && ps > 0) {
-          if (px < ps) {
-            const k = Math.sign(dx || 1) * px * 0.5;
-            a.x -= k;
-            b.x += k;
-          } else {
-            const k = Math.sign(ds || 1) * ps * 0.5;
-            a.s -= k;
-            b.s += k;
-            const v = (a.v + b.v) / 2;
-            if (ds > 0) {
-              a.v = Math.min(a.v, v);
-            } else b.v = Math.min(b.v, v);
-          }
+          b = right[j];
+        if ((a.hop || 0) > 1.2 || (b.hop || 0) > 1.2 || Math.abs(a.x - b.x) > 6) continue;
+        const flung = a.hit > 0 || b.hit > 0 || a.hurt?.dead || b.hurt?.dead,
+          hit = shunt(body(a), body(b));
+        if (!hit) continue;
+        a.x += hit.a.dx;
+        a.s += hit.a.ds;
+        b.x += hit.b.dx;
+        b.s += hit.b.ds;
+        if (!(hit.into > 0)) continue;
+        if (!flung) {
+          // The one behind lets the other go.
+          a.v = Math.min(a.v, b.v);
+          continue;
         }
+        for (const [c, q] of [
+          [a, hit.a],
+          [b, hit.b],
+        ]) {
+          c.vx = (c.vx || 0) + q.vx;
+          c.v = Math.max(0, c.v + q.vs);
+          if (hit.into > 1.5 && !c.hurt?.dead) c.hit = Math.max(c.hit || 0, 0.6);
+        }
+        b.spin = clamp((b.spin || 0) + hit.turn, -1.2, 1.2);
+        if (hit.into > 2.5) this.crashes.push({ a, b, into: hit.into, part: hit.part, on: hit.on, theirs: hit.theirs });
       }
     if (P) {
       this.cars = C.filter(c => c.keep || (c.s - P.s < 1080 && c.s - P.s > -270));

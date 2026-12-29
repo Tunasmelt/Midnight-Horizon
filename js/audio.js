@@ -750,7 +750,7 @@ export class Audio {
     const since = t - this.boomAt;
     S(this.duck.gain, since < 4 ? ducked(since) : 1, 0.04);
     this.look = st.look || 0;
-    S(this.send.gain, st.inTun ? 0.42 : 0, 0.3);
+    S(this.send.gain, 0.42 * (st.cover ?? +!!st.inTun), 0.3);
     const real = this.engine(p, inside, S);
     if (real) {
       S(this.eg.gain, 0, 0.1);
@@ -778,7 +778,7 @@ export class Audio {
       S(this.road.F.frequency, 110 + sp * 3.4);
       S(this.tyre.G.gain, clamp(p.slip * 0.055, 0, 0.16) * (st.snow > 0.4 ? 0.35 : 1) + clamp(st.wet * sp * 0.0011, 0, 0.04));
       S(this.tyre.F.frequency, st.wet > 0.5 ? 2400 : 950 + p.slip * 60);
-      const r = st.inTun ? 0 : st.rain;
+      const r = st.rain * (1 - (st.cover ?? +!!st.inTun));
       S(this.rainO.G.gain, r * 0.055);
       S(this.roof.G.gain, inside ? r * 0.085 : 0);
       S(this.air.G.gain, inside ? p.cab.fan * 0.0065 + (p.cab.defog ? 0.02 : 0) : 0);
@@ -1015,7 +1015,7 @@ export class Audio {
         S(o.g.gain, v, k);
         if (speed) S(o.s.playbackRate, speed, 0.1);
       },
-      rain = st.inTun ? 0 : st.rain,
+      rain = st.rain * (1 - (st.cover ?? +!!st.inTun)),
       gale = Math.abs(st.gust || 0),
       slip = clamp((p.slip - 0.35) * 0.75),
       dry = 1 - clamp(st.wet * 0.8 + (st.snow > 0.3 ? 1 : 0));
@@ -1025,7 +1025,7 @@ export class Audio {
     }
     L('road', 0.85 * w ** 0.8 * (st.snow > 0.4 ? 0.6 : 1), this.world, 0.1, 0.7 + w * 0.6);
     L('wind', 0.95 * w * w * (inside ? 0.7 : 1.1) + (st.wind > 1 ? 0 : st.wind * 0.16), this.world, 0.2, 0.75 + w * 0.6);
-    L('gale', st.wind > 1.2 && !st.inTun ? (inside ? 0.32 : 0.45) + gale * 0.45 : 0, this.world, 0.35, 0.92 + gale * 0.16);
+    L('gale', st.wind > 1.2 ? ((inside ? 0.32 : 0.45) + gale * 0.45) * (1 - (st.cover ?? +!!st.inTun)) : 0, this.world, 0.35, 0.92 + gale * 0.16);
     L('squeal', p.free && st.air ? 0 : slip * dry * 0.75, this.world, 0.05, 0.82 + clamp(sp / 40) * 0.3);
     L('spray', clamp(st.wet * sp * 0.022, 0, 0.6), this.world, 0.15, 0.8 + w * 0.4);
     L('rain', rain * (inside ? 0.4 : 0.75), this.roadBus, 0.3);

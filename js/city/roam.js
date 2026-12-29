@@ -2,6 +2,7 @@
 import { stepDrive } from '../drive.js';
 import { ground, near, WATER } from './map.js';
 import { touch, touchPost } from './bump.js';
+import { bounce } from '../shunt.js';
 const GRAVITY = 9.8,
   clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const FREE = { thr: 0, brk: 0, steer: 0, hand: false };
@@ -67,9 +68,11 @@ export function roam(d, at, r, input, { grip, setup, assists, city, cars = [], s
       q.s -= c.ns * c.deep * (1 - part);
     }
     if (into > 0) {
-      const push = into * 1.2;
-      vx += c.nx * push * part;
-      vs += c.ns * push * part;
+      // A crash throws the two apart; a mere push costs the one who pushes little, so nobody is stuck behind a car that stands.
+      const push = into * (1 + Math.max(0.2, bounce(into))),
+        mine = into < 1.5 && !q.solid ? part * 0.45 : part;
+      vx += c.nx * push * mine;
+      vs += c.ns * push * mine;
       struck = true;
       // Hit off centre, the car is turned as well as pushed: a blow on the back wing spins it round.
       {

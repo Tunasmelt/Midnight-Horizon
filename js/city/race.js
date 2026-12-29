@@ -26,6 +26,7 @@ export const EVENTS = {
 /** What the player can choose for Downtown, apart from the event. */
 export const CHOICES = {
   cars: { name: 'Cars', list: { earn: 'Earn them', all: 'All open' } },
+  custom: { name: 'Parts and looks', list: { earn: 'Earn them', all: 'All open, free' } },
   cityHour: { name: 'Time', list: { auto: 'Usual', day: 'Day', golden: 'Sunset', night: 'Night' } },
   cityWeather: { name: 'Weather', list: { auto: 'Usual', rain: 'Rain', fog: 'Fog', snow: 'Snow', hurricane: 'Hurricane' } },
   skill: { name: 'Rivals', first: 'usual', list: { easy: 'Easy', usual: 'Usual', hard: 'Hard' } },

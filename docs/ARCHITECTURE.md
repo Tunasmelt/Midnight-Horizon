@@ -11,10 +11,10 @@ Stack: see SPEC.md Tech stack.
 | ID | Component | Allowed imports |
 | --- | --- | --- |
 | COMP-01 | Core: maths, road shape, shared shader code (`js/core.js`) | three |
-| COMP-02 | World: places, route, terrain, scenery (`js/world.js`, `landmarks.js`, `scenery.js`, `names.js`) | COMP-01, three, GLTFLoader |
+| COMP-02 | World: places, route, terrain, scenery (`js/world.js`, `landmarks.js`, `footing.js`, `scenery.js`, `names.js`) | COMP-01, three, GLTFLoader |
 | COMP-03 | Sky: skies, weather, sun, rain and snow (`js/sky.js`, `js/skyline.js`) | COMP-47, COMP-01, three |
 | COMP-04 | Car: player car, physics, collisions, interior, glass (`js/car.js`) | COMP-01, COMP-11, COMP-17, COMP-18, COMP-44, COMP-45, COMP-46, three |
-| COMP-05 | Traffic: traffic cars and their lamps (`js/traffic.js`) | COMP-48, COMP-01, COMP-13, COMP-14, three |
+| COMP-05 | Traffic: traffic cars and their lamps (`js/traffic.js`), and how two cars part (`js/shunt.js`) | COMP-48, COMP-01, COMP-13, COMP-14, three |
 | COMP-06 | Picture: art styles, bloom, grading (`js/post.js`) | COMP-01, three |
 | COMP-07 | Audio: engine, weather sound, radio (`js/audio.js`) | COMP-01 |
 | COMP-08 | Interface: menus, HUD, console, debug menu, benchmark run, start-up trouble (`js/ui/`, one file for each screen, put together in `js/ui/ui.js`; `js/modes.js`, `js/bench.js`, `js/stopped.js`) | COMP-01 to COMP-07, COMP-11, COMP-12, COMP-14, COMP-15, COMP-16, COMP-19, three |
@@ -35,7 +35,7 @@ Stack: see SPEC.md Tech stack.
 | COMP-26 | Cops and Robbers: the gold and the two sides (`js/city/heist.js`). Pure numbers | COMP-20, COMP-24 |
 | COMP-27 | Damage on the expressway (`js/harm.js`) | COMP-48, COMP-01, COMP-24, three |
 | COMP-28 | Cars to earn: what counts and what it opens (`js/deeds.js`). Pure numbers | — |
-| COMP-29 | The player's own music: links, playlist files, YouTube's player (`js/music.js`, `js/jukebox.js`) | COMP-07 |
+| COMP-29 | The player's own music: links, playlist files, YouTube's player (`js/music.js`, `js/channels.js`, `js/jukebox.js`) | COMP-07 |
 | COMP-30 | Start: small first pictures, files kept on the device (`js/keep.js`, `sw.js`, `server/files.mjs`, `scripts/make-first.mjs`) | none |
 | COMP-31 | Lamps of other cars (`js/lamps.js`, pure numbers) | none |
 | COMP-32 | The great bridge and its strait (`js/strait.js`, pure numbers; drawn by `js/scenery.js` and `js/world.js`) | none |
@@ -58,12 +58,13 @@ Stack: see SPEC.md Tech stack.
 | COMP-50 | Self-driver: which lane, how fast, which indicator (`js/pilot.js`, pure numbers) | none |
 | COMP-51 | Police force: heat, duties, where they look (`js/city/heat.js`, pure numbers) | COMP-20 |
 | COMP-52 | Buildings: what stands on each plot (`js/city/build.js`, pure numbers; drawn by `js/city/walls.js`) | COMP-20 |
-| COMP-53 | Purse: money and parts for each car (`js/purse.js`, pure numbers; parts drawn by `js/car/fitout.js`) | COMP-01, three |
+| COMP-53 | Purse: money and parts for each car (`js/purse.js`, pure numbers; looks in `js/dress.js`; both drawn by `js/car/fitout.js`) | COMP-01, three |
 | COMP-54 | Work: jobs, places to drive into, what happens there (`js/city/jobs.js`, `places.js`, pure numbers; `work.js`; drawn by `js/city/lots.js`) | COMP-01, COMP-20, COMP-48, COMP-53, three |
 | COMP-55 | Air: helicopter and spikes (`js/city/air.js`, pure numbers; drawn by `js/city/heli.js`) | COMP-01, COMP-20, three |
 | COMP-56 | Riders: cyclists, dogs, bus stops (`js/city/riders.js`, pure numbers; drawn by `js/city/beasts.js`), and street things (`js/city/things.js`) | COMP-01, COMP-20, COMP-48, three |
 | COMP-57 | The Heights: land, road, tunnels (`js/city/hills.js`, pure numbers; drawn by `js/city/heights.js`) | COMP-01, COMP-20, three |
 | COMP-58 | Film: replay, photos, lag test (`js/reel.js`, `js/lag.js`, pure numbers; `js/film.js`) | COMP-01, COMP-20 |
+| COMP-59 | Level: points, goals, what opens when (`js/level.js`, pure numbers; shown by `js/ui/career.js`) | COMP-53 |
 | COMP-37 | Settings: usual values, which page each belongs to, cleaning what was saved (`js/settings.js`, pure numbers) | COMP-11, COMP-12, COMP-14, COMP-19, COMP-20, COMP-28, COMP-34, COMP-36 |
 | COMP-22 | Room server: who is in which room, passes messages on (`server/rooms.js`, `api/ws.js`) | ws |
 | COMP-23 | Rooms in the game: finding friends, links between players, friends in motion, shared traffic and dents (`js/net/`) | COMP-20 |

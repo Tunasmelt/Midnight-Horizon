@@ -1,9 +1,10 @@
 // Breaking cars on the expressway, and what every crash has in common: panels that come off, wrecks that go up, the player's fresh car.
 import { G, clamp, ROAD } from './core.js';
+import { extras } from './purse.js';
 import { Bits } from './city/bits.js';
 import { Flock } from './city/flock.js';
 import { Birds } from './city/birds.js';
-import { tumble, throwUp, newHurt, blow, toughness, smoke, gone, limp, fuse, shock, SOFT, FRAIL, ownBlow, gather, bash, BASH } from './city/wreck.js';
+import { tumble, throwUp, whole, newHurt, blow, toughness, smoke, gone, limp, fuse, shock, SOFT, FRAIL, ownBlow, gather, bash, BASH } from './city/wreck.js';
 /** Seconds between a wreck and the fresh car. */
 export const FRESH = 2.8;
 const R = Math.random;
@@ -80,15 +81,19 @@ export class Harm {
     const g = this.g,
       p = g.player,
       D = g.set.damage;
-    if (g.town.on || D === 'off' || !(e.into > 0) || p.ghost) return;
+    if (g.town.on || !(e.into > 0) || p.ghost) return;
     const col = p.paintC || p.C.paint || [0.6, 0.45, 0.05],
       full = D !== 'looks';
     if (e.q) this.other(e.q, e.into, e.theirs, 2 * (1 - e.part), true);
     if (this.out || !(e.into > SOFT)) return;
+    if (D === 'off') {
+      this.scratch(p.lat + (e.on.side * p.wid) / 2, p.s + (e.on.along * p.len) / 2, e.into, p.v);
+      return;
+    }
     const cost = ownBlow(
       p.hurt,
       { type: e.q ? 'car' : e.type === 'blast' ? 'blast' : 'wall', into: e.into, ...e.on, share: e.q ? 2 * e.part : 1 },
-      { tough: toughness(p.C.mass, true), end: full, hangs: false },
+      { tough: toughness(p.C.mass, true) * (p.kit ? extras(p.kit).tough : 1), end: full, hangs: false },
     );
     if (!cost) return;
     p.dent();
@@ -107,10 +112,20 @@ export class Harm {
       g.ui.toast('Wrecked', FRESH, 'A fresh car is on its way');
     }
   }
+  /** A blow that leaves nothing behind still throws sparks. */
+  scratch(x, s, into, v) {
+    for (let i = 0; i < 3 + into * 0.9; i++) this.bits.puff('spark', x, 0.45, s, { vx: (R() - 0.5) * 7, vs: v * 0.8 + (R() - 0.5) * 7, vy: 1 + R() * 3.5 });
+  }
   other(c, into, on, share, byMe) {
     const D = this.g.set.damage,
       p = this.g.player;
-    if (D === 'off' || !(into > SOFT) || !c.T) return;
+    if (!(into > SOFT) || !c.T) return;
+    if (D === 'off') {
+      if (!c.hurt?.dead) c.hurt = whole();
+      if (c.T.ln < 7) throwUp(c, into, on.side * -1);
+      this.scratch(c.x + (on.side * c.T.wd) / 2, c.s + (on.along * c.T.ln) / 2, into, c.v);
+      return;
+    }
     const had = c.hurt?.dead;
     c.hurt ??= newHurt();
     const cost = blow(c.hurt, { into, ...on, share }, { tough: tough(c.T) * (byMe ? FRAIL : 1), end: D !== 'looks' });
@@ -163,6 +178,11 @@ export class Harm {
         p.mend();
         g.recover();
       }
+    }
+    // Cars that were thrown into others hurt those too.
+    for (const { a, b, into, on, theirs, part } of g.traffic.crashes?.splice(0) || []) {
+      this.other(a, into, on, 2 * part);
+      this.other(b, into, theirs, 2 * (1 - part));
     }
     for (const c of g.traffic.cars) {
       if (c.up !== undefined) tumble(c, dt);
