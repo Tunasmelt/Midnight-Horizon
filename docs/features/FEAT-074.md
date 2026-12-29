@@ -25,7 +25,7 @@ The owner asked for auto drive in every mode but races with friends, modes with 
 - js/controls.js
 - js/ui/ui.js
 - js/ui/fingers.js
-- js/ui/career.js (planned)
+- js/ui/career.js
 - index.html
 - style.css
 - scripts/check-game.mjs

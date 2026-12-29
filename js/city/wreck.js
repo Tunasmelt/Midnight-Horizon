@@ -71,6 +71,8 @@ export function throwUp(c, into, side) {
   c.hop ??= 0;
   return true;
 }
+/** A car that takes no damage still flies and lands, always on its wheels. */
+export const whole = () => ({ ...newHurt(), safe: true });
 export function tumble(c, dt) {
   if (c.up === undefined) return false;
   c.up -= 9.8 * dt;

@@ -87,7 +87,7 @@ export class Party {
   }
   look() {
     const S = this.g.set;
-    return { car: S.car, col: PAINTS[S.paint]?.[1] || GARAGE[S.car].paint };
+    return { car: S.car, col: this.g.colourOf(S.car) || GARAGE[S.car].paint };
   }
 
   enter(how) {

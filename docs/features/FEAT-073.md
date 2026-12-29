@@ -28,7 +28,7 @@ The owner asked to fix the ways to bring other music in, and for more of them.
 - none
 
 ## Paths
-- js/channels.js (planned)
+- js/channels.js
 - js/music.js
 - js/jukebox.js
 - js/main.js

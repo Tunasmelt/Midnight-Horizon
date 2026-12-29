@@ -28,8 +28,8 @@ The owner asked for proper levels. Nothing a player does may cost points.
 - none
 
 ## Paths
-- js/level.js (planned)
-- js/ui/career.js (planned)
+- js/level.js
+- js/ui/career.js
 - js/ui/ui.js
 - js/ui/focus.js
 - js/main.js

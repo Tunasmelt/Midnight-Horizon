@@ -16,8 +16,9 @@ import { Fingers } from './fingers.js';
 import { City } from './city.js';
 import { Replay } from './replay.js';
 import { Focus } from './focus.js';
+import { Career } from './career.js';
 
-export class UI extends Settings(Garage(Fingers(City(Replay(Focus(class {})))))) {
+export class UI extends Career(Settings(Garage(Fingers(City(Replay(Focus(class {}))))))) {
   constructor(g) {
     super();
     this.g = g;
@@ -75,6 +76,14 @@ export class UI extends Settings(Garage(Fingers(City(Replay(Focus(class {}))))))
       g.pause(false);
       g.town.work.give();
     };
+    $('pAuto').onclick = () => {
+      g.pause(false);
+      g.autodrive();
+    };
+    $('autoOn').onclick = () => {
+      g.autodrive(false);
+      $('autoOn').blur();
+    };
     $('pRoad').onclick = () => {
       g.pause(false);
       g.recover();
@@ -88,6 +97,7 @@ export class UI extends Settings(Garage(Fingers(City(Replay(Focus(class {}))))))
       g.dbg.toggle();
     };
     this.buildShowroom();
+    this.buildCareer();
     this.buildSettings();
     this.buildConsole();
     this.buildTouch();
@@ -177,10 +187,11 @@ export class UI extends Settings(Garage(Fingers(City(Replay(Focus(class {}))))))
     const d = this.g.set.drive;
     $('goOn').hidden = !d;
     if (d) $('goOnSub').textContent = `${GARAGE[d.car].name}, ${d.km.toFixed(1)} km in`;
+    this.levelText();
     $('total').textContent = this.g.set.km >= 1 ? `${Math.round(this.g.set.km).toLocaleString()} km driven so far` : '';
   }
   show(id) {
-    for (const k of ['menu', 'garage', 'settings', 'pause', 'finish', 'party', 'atlas', 'film', 'lag']) $(k).hidden = k !== id;
+    for (const k of ['menu', 'garage', 'settings', 'pause', 'finish', 'party', 'atlas', 'film', 'lag', 'career']) $(k).hidden = k !== id;
     document.body.dataset.ui = id || 'game';
   }
   /** Back from a drive, the choice is to keep going. */
@@ -281,12 +292,34 @@ export class UI extends Settings(Garage(Fingers(City(Replay(Focus(class {}))))))
     this.toast(this.tips, 6);
     document.activeElement && document.activeElement.blur();
   }
+  /** Shows whether the car drives itself, and offers it only where that is allowed. */
+  autoText() {
+    const g = this.g,
+      can = g.selfDrive,
+      on = can && !!g.auto && !g.free,
+      say = [can, on, !!g.auto, g.mode, g.set.keys.autodrive].join();
+    if (say === this.autoWas) return;
+    this.autoWas = say;
+    $('autoOn').hidden = !on || g.mode == 'trance';
+    $('autoOn').lastElementChild.textContent = `${keyName(g.set.keys.autodrive)} or steer to take over`;
+    $('pAuto').hidden = !can;
+    $('pAuto').textContent = g.auto ? 'Take the wheel' : 'Auto drive';
+    $('pAuto').setAttribute('aria-pressed', !!g.auto);
+    const b = this.keysT?.map;
+    if (!b) return;
+    const town = g.mode == 'town';
+    b.setAttribute('aria-label', town ? 'Map' : 'Auto drive');
+    b.toggleAttribute('data-auto', !town);
+    b.toggleAttribute('data-lit', on);
+    b.toggleAttribute('data-shut', !town && !can);
+  }
   pause(on) {
     this.letGo();
     const town = this.g.mode == 'town';
     $('pCity').hidden = $('pMap').hidden = !town;
     $('pJob').hidden = !town || !this.g.town.work.jobs.now;
     this.cityText();
+    this.autoText();
     this.show(on ? 'pause' : null);
   }
   big(t) {
@@ -357,6 +390,7 @@ export class UI extends Settings(Garage(Fingers(City(Replay(Focus(class {}))))))
       p = g.player;
     if (g.mode == 'menu' && !$('menu').hidden && this.rest.look(this.sceneId(), dt)) this.showScene();
     if ((this.tw -= dt) < 0) $('toast').classList.remove('on');
+    this.tellNext(dt);
     if ((this.pl -= dt) < 0) $('place').classList.remove('on');
     this.k = (this.k || 0) + dt;
     if (this.k < 0.1) return;
@@ -379,6 +413,7 @@ export class UI extends Settings(Garage(Fingers(City(Replay(Focus(class {}))))))
       route = g.route,
       info = g.audio.info,
       k = route.seg(p.s);
+    this.autoText();
     const travels = route.seq.length > 1,
       read = hudReading(
         {

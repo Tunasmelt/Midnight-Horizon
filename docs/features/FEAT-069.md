@@ -24,7 +24,7 @@ The owner saw houses and landmarks floating or standing beside their place in ev
 - none
 
 ## Paths
-- js/footing.js (planned)
+- js/footing.js
 - js/world.js
 - js/landmarks.js
 - js/scenery.js

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { G, ROAD, bend, depthMat, rng, BEND_GLSL } from './core.js';
 import { landmarks, footing, moving } from './landmarks.js';
+import { turned } from './footing.js';
 import { STRAIT, cableAt } from './strait.js';
 
 /** What a surface is, besides its colour: above zero it shines at night, that strongly. */
@@ -916,6 +917,7 @@ export class Scenery {
     this.list = [];
     this.on = true;
     this.M = new THREE.Matrix4();
+    this.B = new THREE.Matrix4();
     this.Q = new THREE.Quaternion();
     this.E = new THREE.Euler(0, 0, 0, 'YXZ');
     this.P = new THREE.Vector3();
@@ -989,7 +991,7 @@ export class Scenery {
   }
   /** Which landmarks can be seen from here. */
   see(route, s, seed) {
-    this.list = landmarks(route, s - 460, s + (this.reach || 2300), seed).map(l => ({ ...l, y: footing(route, l) }));
+    this.list = landmarks(route, s - 460, s + (this.reach || 2300), seed).map(l => ({ ...l, y: footing(route, l), ...turned(l) }));
   }
   frame(s, t) {
     const n = {};
@@ -997,18 +999,25 @@ export class Scenery {
     for (const k in this.parts) this.parts[k].count = 0;
     this.group.visible = this.on;
     if (!this.on) return;
-    const put = (m, x, y, z, ry, rx, rz, k, flat) => {
+    const put = (base, m, x, y, z, ry, rx, rz, k, flat) => {
       if (m.count >= m.instanceMatrix.count) return;
       this.E.set(rx, ry, rz);
-      this.M.compose(this.P.set(x, y, z), this.Q.setFromEuler(this.E), this.S.set(k, k * (flat ?? 1), k));
+      this.M.compose(this.P.set(x, y, z), this.Q.setFromEuler(this.E), this.S.set(k, k * (flat ?? 1), k)).premultiply(base);
       m.setMatrixAt(m.count++, this.M);
       m.instanceMatrix.needsUpdate = true;
     };
     for (const l of this.list) {
-      put(this.kind(`${l.kind}|${l.side}`), l.x, l.y, -(l.s - s), 0, 0, 0, 1);
+      // It stands along the road where it is, and what moves on it is carried with it.
+      this.E.set(l.tip, l.yaw, 0);
+      const base = this.B.compose(this.P.set(l.x, l.y, -(l.s - s)), this.Q.setFromEuler(this.E), this.S.set(1, 1, 1)).clone(),
+        kind = this.kind(`${l.kind}|${l.side}`);
+      if (kind.count < kind.instanceMatrix.count) {
+        kind.setMatrixAt(kind.count++, base);
+        kind.instanceMatrix.needsUpdate = true;
+      }
       if (Math.abs(l.s - s) < 1700)
         for (const q of moving(l, t))
-          put(this.part(q.part), l.x + q.x, l.y + q.y, -(l.s - s + q.s), q.ry, q.rx, q.rz, q.k, q.flap === undefined ? 1 : Math.sin(q.flap) * 1.1 + 0.25);
+          put(base, this.part(q.part), q.x, q.y, -q.s, q.ry, q.rx, q.rz, q.k, q.flap === undefined ? 1 : Math.sin(q.flap) * 1.1 + 0.25);
     }
   }
   dispose() {

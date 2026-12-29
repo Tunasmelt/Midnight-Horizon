@@ -27,7 +27,7 @@ The owner asked to fix rivals and other cars that stick or overlap, crashes with
 - none
 
 ## Paths
-- js/shunt.js (planned)
+- js/shunt.js
 - js/car.js
 - js/traffic.js
 - js/harm.js

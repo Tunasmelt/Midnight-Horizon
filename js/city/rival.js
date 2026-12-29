@@ -105,6 +105,12 @@ export class Rival {
     // Held up for three seconds, by a wall or by a car that keeps touching it: carry on from the next junction.
     if (going && goal) {
       this.stuck = this.v < 1.2 || this.hit > 0 ? this.stuck + dt : 0;
+      if (!this.stuck) this.again = 3;
+      // While somebody looks he keeps trying to get free by himself: a car that vanishes is no car.
+      if (this.seen && this.stuck > this.again) {
+        this.again = this.stuck + 2.6;
+        this.tried = null;
+      }
       if (this.stuck > 1.1 && !this.tried && !(this.hit > 0)) {
         this.tried = [this.x, this.s];
         this.backing = 1.2;
@@ -112,7 +118,7 @@ export class Rival {
       }
       // Once for each place: when that does not help, nothing but a fresh start does.
       if (this.tried && Math.hypot(this.x - this.tried[0], this.s - this.tried[1]) > 14) this.tried = null;
-      if (this.stuck > 3) {
+      if (this.stuck > (this.seen ? 14 : 3)) {
         this.tried = null;
         if (this.goal !== goal || !this.path.length) this.plan(goal);
         const [first, q] = this.path,
@@ -311,6 +317,12 @@ export function clash(rivals, cars) {
       }
       blows.push({ r, q, into, nx: c.nx, ns: c.ns });
     }
+  return blows;
+}
+/** All cars of one kind among themselves, for instance the rivals of a race: solid, each pair once. */
+export function among(list) {
+  const blows = [];
+  for (let i = 0; i < list.length; i++) blows.push(...clash([list[i]], list.slice(i + 1)));
   return blows;
 }
 export const RIVALS = [

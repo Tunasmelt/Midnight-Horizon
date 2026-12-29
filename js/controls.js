@@ -9,7 +9,7 @@ export const ACTIONS = {
   nos: ['NOS', 'Driving', 'ShiftLeft'],
   horn: ['Horn', 'Driving', 'KeyH'],
   recover: ['Back on the road', 'Driving', 'KeyR'],
-  autodrive: ['Drive by itself', 'Driving', 'KeyT'],
+  autodrive: ['Auto drive', 'Driving', 'KeyT'],
   preset: ['Next driving preset', 'Driving', 'KeyY'],
   view: ['Change view', 'Looking', 'KeyV'],
   map: ['Map of Downtown', 'Looking', 'KeyM'],

@@ -111,7 +111,7 @@ export function footing(route, l) {
       sum += h;
       n++;
     }
-  return l.kind === 'lake' ? low + 1.1 : l.kind === 'ship' ? Math.max(0.12, sum / n + 0.4) : sum / n;
+  return l.kind === 'lake' ? low + 0.3 : l.kind === 'ship' ? Math.max(0.12, sum / n + 0.4) : sum / n;
 }
 
 // ---------- what moves ----------

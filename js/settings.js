@@ -7,6 +7,9 @@ import { touchChoice, pedalChoice } from './touch.js';
 import { cleanTech } from './tech.js';
 import { cleanDeeds, isOpen } from './deeds.js';
 import { cleanPurse } from './purse.js';
+import { cleanChannels } from './channels.js';
+import { cleanDress } from './dress.js';
+import { cleanCareer } from './level.js';
 import { cleanLight, MIXES } from './light.js';
 import { CHOICES } from './city/race.js';
 import { LEVELS } from './samples.js';
@@ -17,7 +20,7 @@ export const PAGES = {
   controls: { name: 'Controls', keys: ['keys', 'dead', 'stick', 'rumble', 'look', 'touch', 'touchChosen', 'pedals', 'wide'] },
   world: {
     name: 'World',
-    keys: ['place', 'hour', 'weather', 'lanes', 'traffic', 'damage', 'cars', 'cityHour', 'cityWeather', 'police', 'people', 'side', 'skill'],
+    keys: ['place', 'hour', 'weather', 'lanes', 'traffic', 'damage', 'cars', 'custom', 'cityHour', 'cityWeather', 'police', 'people', 'side', 'skill'],
   },
   picture: { name: 'Picture', keys: ['light', 'style', 'quality', 'fps', 'tech', 'shake', 'hud', 'hudSize', 'gauge', 'unit'] },
   sound: { name: 'Sound', keys: ['vol', 'radio', 'engineVol', 'roadVol', 'fxVol'] },
@@ -51,6 +54,7 @@ export const PINS = {
   side: 'Your side',
   skill: 'Rivals',
   cars: 'Cars',
+  custom: 'Parts and looks',
   light: 'Light mix',
   quality: 'Graphics mode',
   fps: 'Frame rate',
@@ -86,6 +90,7 @@ const ALSO = {
   skill: 'difficulty opponents ai',
   side: 'cops robbers',
   cars: 'unlock all',
+  custom: 'unlock all customization customisation tuning parts paint wheels free showroom',
   lanes: 'lanes',
   preset: 'mode drift sport easy',
   steerHelp: 'assist easy',
@@ -141,7 +146,23 @@ export const cleanPins = saved =>
 /** Puts a setting into the set, or takes it out. A full set stays as it is. */
 export const pin = (pins, key) => (pins.includes(key) ? pins.filter(k => k !== key) : cleanPins([...pins, key]));
 /** What is remembered but is not a setting: no reset touches it. */
-export const KEPT = ['car', 'paint', 'station', 'music', 'drive', 'km', 'deeds', 'purse', 'courses', 'best', 'layoutSeen', 'pins'];
+export const KEPT = [
+  'car',
+  'paint',
+  'station',
+  'music',
+  'drive',
+  'km',
+  'deeds',
+  'purse',
+  'dress',
+  'career',
+  'channels',
+  'courses',
+  'best',
+  'layoutSeen',
+  'pins',
+];
 /** The controls that stand in the page itself, and the setting each one changes. */
 export const FIELDS = {
   sHelp: 'steerHelp',
@@ -221,6 +242,9 @@ export function defaults({ still = false } = {}) {
     km: 0,
     deeds: cleanDeeds(null),
     purse: cleanPurse(null),
+    dress: cleanDress(null),
+    career: cleanCareer(null),
+    channels: [],
     courses: {},
     best: {},
     layoutSeen: true,
@@ -261,6 +285,9 @@ export function cleanSettings(saved, { still = false, paints = 1, ...lists } = {
   S.light = cleanLight(old.light);
   S.deeds = cleanDeeds(old.deeds);
   S.purse = cleanPurse(old.purse);
+  S.dress = cleanDress(old.dress);
+  S.career = cleanCareer(old.career, old.deeds ? { km: S.km, deeds: S.deeds } : null);
+  S.channels = cleanChannels(old.channels);
   if (!isOpen(S.car, S.deeds, S.cars === 'all')) S.car = usual.car;
   S.paint = Number.isInteger(old.paint) && old.paint >= 0 && old.paint < paints ? old.paint : 0;
   // Effects. An older version kept motion blur as a setting of its own.

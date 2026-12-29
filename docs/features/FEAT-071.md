@@ -26,7 +26,7 @@ The owner asked for more ways to change a car, seen and felt, and for a setting 
 - none
 
 ## Paths
-- js/dress.js (planned)
+- js/dress.js
 - js/purse.js
 - js/car/fitout.js
 - js/car.js

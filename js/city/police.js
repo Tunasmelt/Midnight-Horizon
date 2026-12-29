@@ -87,7 +87,9 @@ export class Cop extends Rival {
     this.lost = d > LOSE ? this.lost + dt : Math.max(0, this.lost - dt * 2);
     // Whoever stops is left alone after a moment.
     this.stood = Math.abs(me.v) < 1.5 && d < 14 ? (this.stood || 0) + dt : 0;
-    if (this.lost > LOOK || this.stood > 4) {
+    if (this.lost > LOOK || this.stood > (me.nerve || 4)) {
+      // 'lost': out of its sight; 'stood': he has stopped and waits for them.
+      this.why = this.lost > LOOK ? 'lost' : 'stood';
       this.stood = 0;
       this.after = this.lights = false;
       this.rest = CALM;

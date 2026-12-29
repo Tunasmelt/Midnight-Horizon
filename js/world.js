@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { drawShops } from './names.js';
 import { GLTFLoader } from '../vendor/loaders/GLTFLoader.js';
 import { landmarks, taken, ROADSIDE } from './landmarks.js';
+import { COLS, PAD, SEED, drawnGround, onPad, pads, under } from './footing.js';
 import { STRAIT, bridgeNear, openAt, shoreAt } from './strait.js';
 import { Scenery } from './scenery.js';
 import { beachAt, GROUND_GLSL, WEAR_GLSL, SEA } from './ground.js';
@@ -116,6 +117,8 @@ export const WET_POST = `if(uReflOn>.5){vec3 V=normalize(uCam-vWP);float fr=.03+
 
 /* ---------- the route: which biome is where, and tunnels hiding each change ---------- */
 export const TUN = 340;
+/** Metres behind a tunnel's mouth until daylight is gone. */
+export const MOUTH = 52;
 export class Route {
   constructor(seq, len = 5200, seed = 7, gap = 5200) {
     this.gap = gap;
@@ -163,6 +166,18 @@ export class Route {
     const d = mod(s + TUN / 2, this.len);
     return d < TUN;
   }
+  /** How much the street lamps count near a tunnel: they stop some way before its mouth. */
+  lamps(s) {
+    if (this.seq.length < 2) return 1;
+    const d = Math.abs(mod(s + this.len / 2, this.len) - this.len / 2);
+    return sstep(TUN / 2 + 4, TUN / 2 + 46, d);
+  }
+  /** How much of the sky a tunnel hides here, 0 to 1: it closes over the first metres behind the mouth and opens over the last. */
+  cover(s) {
+    if (this.seq.length < 2) return 0;
+    const d = Math.abs(mod(s + this.len / 2, this.len) - this.len / 2);
+    return 1 - sstep(TUN / 2 - MOUTH, TUN / 2 + 4, d);
+  }
   nearTunnel(s, m) {
     if (this.seq.length < 2) return false;
     const d = mod(s + TUN / 2 + m, this.len);
@@ -190,20 +205,27 @@ function hB(b, x, s) {
   if (Q[2] * sd > 0) h = lerp(h * 0.35, beachAt(ax), sstep(5, 18, ax));
   return h * 1 - 0.12 + Q[3];
 }
+/** The land without level ground, tunnels or the strait. */
+const bareAt = (route, x, s) => {
+  const r = route.at(s);
+  return r.t <= 0 ? hB(BIOMES[r.a], x, s) : r.t >= 1 ? hB(BIOMES[r.b], x, s) : lerp(hB(BIOMES[r.a], x, s), hB(BIOMES[r.b], x, s), r.t);
+};
+const padsOf = (route, from, to) => pads(route, from, to, (x, s) => bareAt(route, x, s));
 export function heightAt(route, x, s) {
-  const r = route.at(s),
-    br = bridgeNear(route, s);
-  let h = r.t <= 0 ? hB(BIOMES[r.a], x, s) : r.t >= 1 ? hB(BIOMES[r.b], x, s) : lerp(hB(BIOMES[r.a], x, s), hB(BIOMES[r.b], x, s), r.t);
+  const br = bridgeNear(route, s);
+  let h = bareAt(route, x, s);
+  if (Math.abs(x) > ROAD.half + 2) for (const p of padsOf(route, s, s)) h = lerp(h, p.y, onPad(p, x, s));
   if (route.seq.length > 1) {
     const d = Math.abs(mod(s + route.len / 2, route.len) - route.len / 2),
       ax = Math.abs(x) - ROAD.half;
     const k = 1 - sstep(TUN * 0.36, TUN * 0.5 - 2, d);
-    if (ax > 1.5) h = lerp(h, Math.max(h, 17 + noise(x / 300, s / 300) * 26 * sstep(0, 60, ax)), k * (1 - sstep(150, 420, ax)));
+    // The hill begins behind the lining of the tunnel, which stands 1.6 m from the road.
+    if (ax > 1.65) h = lerp(h, Math.max(h, 17 + noise(x / 300, s / 300) * 26 * sstep(0, 60, ax)), k * (1 - sstep(150, 420, ax)));
   }
   return br === null ? h : shoreAt(h, x, Math.abs(x) - ROAD.half, Math.abs(s - br));
 }
 const TERR_GLSL = `${GROUND_GLSL}
-uniform sampler2D uNoise;uniform vec4 uPA,uQA,uPB,uQB;uniform float uTB,uHalf,uS0,uTunOn,uSegLen;uniform vec4 uBr;
+uniform sampler2D uNoise;uniform vec4 uPA,uQA,uPB,uQB;uniform float uTB,uHalf,uS0,uTunOn,uSegLen;uniform vec4 uBr,uPad[${PAD.max}];uniform float uPadY[${PAD.max}];
 float nz(vec2 p){return textureLod(uNoise,p,0.).r;}
 float hB(vec4 P,vec4 Q,float x,float s){float ax=abs(x)-uHalf;if(ax<0.)return -.05;
  float n=nz(vec2(x,s)/512.),m=nz(vec2(x,s)/2048.+vec2(.37,0.)),r=1.-abs(2.*nz(vec2(x,s)/1024.+vec2(.71,0.))-1.);
@@ -212,7 +234,8 @@ float hB(vec4 P,vec4 Q,float x,float s){float ax=abs(x)-uHalf;if(ax<0.)return -.
  if(Q.z*x>0.)h=mix(h*.35,beachAt(ax),smoothstep(5.,18.,ax));
  return h-.12+Q.w;}
 float terrainY(vec2 xz){float rel=-xz.y,s=rel+uS0;float t=smoothstep(uTB-40.,uTB+40.,rel);float h=mix(hB(uPA,uQA,xz.x,s),hB(uPB,uQB,xz.x,s),t);
- if(uTunOn>.5){float d=min(abs(rel-uTB),abs(rel-uTB+uSegLen));d=min(d,abs(rel-uTB-uSegLen));float ax=abs(xz.x)-uHalf;float k=1.-smoothstep(${(TUN * 0.36).toFixed(2)},${(TUN * 0.5 - 2).toFixed(2)},d);if(ax>1.5)h=mix(h,max(h,17.+nz(vec2(xz.x,s)/300.)*26.*smoothstep(0.,60.,ax)),k*(1.-smoothstep(150.,420.,ax)));}
+ {float v=smoothstep(2.,12.,abs(xz.x)-uHalf);if(v>0.)for(int i=0;i<${PAD.max};i++){vec4 q=uPad[i];if(q.z<=0.)break;vec2 o=max(abs(vec2(xz.x-q.x,rel-q.y))-q.zw,0.);h=mix(h,uPadY[i],v*(1.-smoothstep(0.,${PAD.out.toFixed(1)},length(o))));}}
+ if(uTunOn>.5){float d=min(abs(rel-uTB),abs(rel-uTB+uSegLen));d=min(d,abs(rel-uTB-uSegLen));float ax=abs(xz.x)-uHalf;float k=1.-smoothstep(${(TUN * 0.36).toFixed(2)},${(TUN * 0.5 - 2).toFixed(2)},d);if(ax>1.65)h=mix(h,max(h,17.+nz(vec2(xz.x,s)/300.)*26.*smoothstep(0.,60.,ax)),k*(1.-smoothstep(150.,420.,ax)));}
  if(uBr.y>.5){float d=abs(rel-uBr.x),ax=abs(xz.x)-uHalf,sk=${STRAIT.drop.toFixed(1)}*(1.-smoothstep(uBr.y+20.,uBr.y+560.,d));if(xz.x>0.)h-=sk*smoothstep(10.,44.,ax);else h+=16.*(1.-smoothstep(uBr.y+30.,uBr.y+420.,d))*smoothstep(4.,40.,ax);if(ax>1.55)h=mix(h,-${STRAIT.bed.toFixed(1)},1.-smoothstep(uBr.y-14.,uBr.y+12.,d));}
  return h;}
 `;
@@ -230,6 +253,8 @@ const TU = {
   uTiA: { value: new THREE.Vector3() },
   uTiB: { value: new THREE.Vector3() },
   uBr: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uPad: { value: Array.from({ length: PAD.max }, () => new THREE.Vector4()) },
+  uPadY: { value: new Array(PAD.max).fill(0) },
 };
 
 function gridGeo(xs, zs) {
@@ -447,6 +472,8 @@ function gantryTex() {
 
 /* ---------- chunk generation: plain data from a seed, drawn later ---------- */
 export const CH = 160;
+/** Numbers for each piece in a chunk. */
+const STRIDE = 16;
 function buildChunk(route, ci, seed) {
   const R = rng(((ci + 50000) * 7919) ^ (seed * 104729)),
     s0 = ci * CH,
@@ -464,7 +491,8 @@ function buildChunk(route, ci, seed) {
   const kit = (x, y, s, sx, sy, sz, c, em = 0, mt = 0, ry = 0) => add('kit', x, y, s, sx, sy, sz, ry, c, [em, mt, R(), 0]);
   const bi = route.id(s0 + CH / 2),
     B = BIOMES[bi],
-    h = (x, s) => heightAt(route, x, s);
+    exact = (x, s) => heightAt(route, x, s),
+    h = (x, s) => drawnGround(exact, x, s);
   const conc = [0.5, 0.49, 0.48],
     steel = [0.2, 0.21, 0.23],
     dark = [0.09, 0.09, 0.1];
@@ -764,7 +792,9 @@ function buildChunk(route, ci, seed) {
         x = sd * (H + near + q * (far - near));
       if (B.id == 'coast' && sd > 0) x = H + 4 + R() * 8;
       if (inTun(s) && Math.abs(x) < H + 40) return;
+      // Nothing grows on a wall: the ground may rise by no more than a man's height within three steps.
       const y = h(x, s);
+      if (Math.abs(h(x - 2, s) - h(x + 2, s)) + Math.abs(h(x, s - 2) - h(x, s + 2)) > 6) return;
       if (y < -1 || (B.id == 'mesa' && y > 26)) return;
       const hh = a + R() * (b - a),
         g = 0.78 + R() * 0.34;
@@ -804,7 +834,33 @@ function buildChunk(route, ci, seed) {
         kit(x, y - 1, s, 0.32, 12, 0.32, [0.2, 0.14, 0.1]);
         kit(x, y + 9.6, s, 2.8, 0.2, 0.2, [0.2, 0.14, 0.1]);
       }
+  settle(o, exact, H);
   return o;
+}
+/** Houses, containers and posts beside the road reach down to the lowest ground below them. What would hang over a cliff is left out. */
+function settle(o, high, H) {
+  for (const k of ['bld', 'cont', 'kit', 'rock1', 'rock2']) {
+    const a = o[k];
+    if (!a) continue;
+    const keep = [];
+    for (let i = 0; i < a.length; i += STRIDE) {
+      const q = a.slice(i, i + STRIDE),
+        [x, y, s, sx, , sz] = q,
+        stone = k[0] === 'r';
+      if (Math.abs(x) - sx / 2 > H + 4 && (k === 'cont' || stone || y < 1.2)) {
+        const { low, top } = under(high, x, s, stone ? sx * 0.7 : sx, stone ? sz * 0.7 : sz);
+        if (top - low > 9) continue;
+        if (stone) q[1] = low - q[4] * 0.12;
+        else if (k === 'cont') q[1] = y + (low + top) / 2 + 0.06;
+        else if (y > low - 0.25) {
+          q[4] += y - (low - 0.25);
+          q[1] = low - 0.25;
+        }
+      }
+      keep.push(...q);
+    }
+    o[k] = keep;
+  }
 }
 const NCOL = R =>
   [
@@ -876,7 +932,7 @@ export class World {
     this.chunks = new Map();
     this.group = new THREE.Group();
     scene.add(this.group);
-    this.seed = 7;
+    this.seed = SEED;
     this.base = 0;
     this.last = null;
     this.vis = {};
@@ -905,7 +961,7 @@ export class World {
   }
   terrain() {
     const H = ROAD.half,
-      c = [0, 1.5, 1.6, 4, 8, 13, 19, 26, 34, 44, 56, 70, 86, 104, 126, 150, 180, 214, 252, 296, 350, 420, 510, 630, 790, 1000, 1300, 1700, 2300];
+      c = COLS;
     const xs = [...c.map(v => -(H + v)).reverse(), ...c.map(v => H + v)];
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, envMapIntensity: 0.75 });
     const U = { ...TU, uGD: { value: this.gd }, uGN: { value: this.gn } };
@@ -1488,6 +1544,12 @@ export class World {
     TU.uLB.value.fromArray(b.ground);
     TU.uTiA.value.fromArray(a.tint);
     TU.uTiB.value.fromArray(b.tint);
+    const flat = padsOf(r, s - 256, s + 3400).slice(0, PAD.max);
+    TU.uPad.value.forEach((v, i) => {
+      const p = flat[i];
+      v.set(p ? p.x : 0, p ? p.s - s : 0, p ? p.wide : 0, p ? p.long : 0);
+      TU.uPadY.value[i] = p ? p.y : 0;
+    });
     const T = r.tunnels(s);
     G.uTun.value.set(T[0][0], T[0][1], T[1][0], T[1][1]);
     T.forEach(([p, q], i) => {
@@ -1510,10 +1572,13 @@ export class World {
     this.sideR.forEach(m => (m.visible = !!cur.barrier));
     this.walls.forEach(m => (m.visible = !!cur.wall));
     this.cur = cur;
+    // The road changes its colour bit by bit, halfway through the tunnel.
+    const from = ROADSIDE[BIOMES[A.a].id].road,
+      to = ROADSIDE[BIOMES[A.b].id].road;
+    this.roadU.uTone.value.set(...from.map((v, i) => lerp(v, to[i], A.t)));
     if (cur !== this.dressed) {
       this.dressed = cur;
       const Y = ROADSIDE[cur.id];
-      this.roadU.uTone.value.fromArray(Y.road);
       this.roadU.uKerb.value.set(Y.joints, Y.edge, 0);
       this.railU.value.set(...Y.rail, Y.wood);
       G.uLampGap.value = Y.lamp.gap;

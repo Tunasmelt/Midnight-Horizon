@@ -143,6 +143,7 @@ export class Bits {
     this.stains = [];
     this.specks = [];
     this.drops = [];
+    this.tones = {};
     this.foot = foot;
     const m = (this.m = new THREE.InstancedMesh(
       new THREE.BoxGeometry(1, 1, 1),
@@ -388,8 +389,9 @@ void main(){float r=length(vU);if(r>1.)discard;vec2 q=vU*.055+vec2(vA.z*3.1,vA.z
     this.burst('glass', x, y + 1, s, { n: 10, lift: 6 });
     if (this.solid.length > SOLID) this.solid.splice(0, this.solid.length - SOLID);
   }
-  puff(kind, x, y, s, { vx = 0, vy = 0, vs = 0, k = 1, n = 1 } = {}) {
-    const P = AIRS[kind];
+  puff(kind, x, y, s, { vx = 0, vy = 0, vs = 0, k = 1, n = 1, tone = null } = {}) {
+    // Gas that burns in another colour shines by itself instead of going from white to red.
+    const P = tone ? (this.tones[tone] ||= { ...AIRS[kind], hot: undefined, glow: 5, c: tone }) : AIRS[kind];
     if (!P || this.air.length > AIR - n) return;
     for (let i = 0; i < n; i++)
       this.air.push({

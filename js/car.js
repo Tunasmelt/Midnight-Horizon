@@ -1,5 +1,6 @@
 // The player's car: driving model, collisions, working cockpit, and every camera.
 import * as THREE from 'three';
+import { shunt, weight } from './shunt.js';
 import { G, ROAD, bend, clamp, lerp, damp, sstep, mod, slopeX, slopeY, curvature, prog, rng, BEND_GLSL } from './core.js';
 import { LIGHT } from './light.js';
 import { CLASSIC_CARS } from './classics.js';
@@ -13,12 +14,15 @@ import { Marks } from './marks.js';
 import { CRUSH_VERT, CRUSH_FRAG, CAKE_FRAG, HOOD_VERT } from './car/crush.js';
 import { newHurt, shape, sprung, ownLimp, gone } from './city/wreck.js';
 import { fitOut } from './car/fitout.js';
+import { tuned, extras } from './purse.js';
 /** Paint and glass as the light mix says. A burnt car stays dull. */
 const glossy = (m, burnt) => {
   for (const q of m.paint) {
     q.clearcoatRoughness = LIGHT.coatRough;
     q.clearcoat = burnt ? 0.05 : Math.max(0.01, LIGHT.coat);
     q.roughness = burnt ? 0.95 : LIGHT.paintRough;
+    if (!burnt && m.finish) Object.assign(q, m.finish(LIGHT));
+    else q.metalness = 0.2;
   }
 };
 export const CARS = {
@@ -380,10 +384,7 @@ export class Player {
     this.wsU && (this.wsU.uCrack.value = h.dead ? 1 : clamp((Math.max(h.at[0], h.at[1]) - 0.25) * 1.35));
     if (this.m && !!this.m.burnt != h.dead) {
       this.m.burnt = h.dead;
-      for (const q of this.m.paint) {
-        q.clearcoat = h.dead ? 0.05 : Math.max(0.01, LIGHT.coat);
-        q.roughness = h.dead ? 0.95 : LIGHT.paintRough;
-      }
+      glossy(this.m, h.dead);
     }
   }
   /** The light mix on this car's paint and glass. */
@@ -463,15 +464,17 @@ export class Player {
           uMean: { value: k },
           uRoom: { value: 0 },
           uStripe: { value: 0 },
+          uStripeC: { value: new THREE.Vector4(0, 0, 0, 0) },
+          uFin: { value: new THREE.Vector2(0, 0) },
           uPane: { value: new THREE.Vector4(...(W ? [W.lo[2], W.lo[1], W.hi[1], M.dim[0] / 2] : [-9, 9, 9, 9])) },
         };
         mat.userData.U = U;
         this.folds(mat, 'paint', half, {
           hood,
           uniforms: U,
-          fpars: 'uniform vec4 uPt,uPane;uniform float uMean,uRoom,uStripe;',
+          fpars: 'uniform vec4 uPt,uPane;uniform float uMean,uRoom,uStripe;uniform vec4 uStripeC;uniform vec2 uFin;',
           color:
-            '{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 c=uPt.rgb*clamp(l/uMean,.35,1.7);diffuseColor.rgb=mix(diffuseColor.rgb,c,uPt.a);if(uStripe>.5){float q=abs(abs(vCp.x)-.21),f=fwidth(vCp.x)+.002,k=1.-smoothstep(.115-f,.115+f,q);diffuseColor.rgb=mix(diffuseColor.rgb,dot(uPt.rgb,vec3(.33))>.3?vec3(.025):vec3(.72,.7,.64),k);}if(uRoom>.5&&vCp.z>uPane.x+.03&&vCp.y>uPane.y-.08&&abs(vCp.x)<uPane.w-.02)diffuseColor.rgb=vec3(.03,.03,.032);}',
+            '{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 c=uPt.rgb*clamp(l/uMean,.35,1.7);diffuseColor.rgb=mix(diffuseColor.rgb,c,uPt.a);if(uStripe>.5){float q=abs(abs(vCp.x)-.21),f=fwidth(vCp.x)+.002,k=1.-smoothstep(.115-f,.115+f,q);diffuseColor.rgb=mix(diffuseColor.rgb,uStripeC.a>.5?uStripeC.rgb:dot(uPt.rgb,vec3(.33))>.3?vec3(.025):vec3(.72,.7,.64),k);}if(uFin.x>.5){vec3 pv=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));float pf=pow(1.-abs(dot(pv,normalize(vViewPosition))),1.6);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb.brg*.8+vec3(.09,.07,.12),pf*.75);}if(uRoom>.5&&vCp.z>uPane.x+.03&&vCp.y>uPane.y-.08&&abs(vCp.x)<uPane.w-.02)diffuseColor.rgb=vec3(.03,.03,.032);}',
         });
         mdl.paint.push(mat);
       } else if (role == 'windshield') {
@@ -671,7 +674,12 @@ export class Player {
   }
   /** A wheel's own colours when it stands, and the rings they run together into when it spins. */
   wheelMaterial(mat) {
-    const U = { uRing: { value: Array.from({ length: RINGS }, () => V(0.05, 0.05, 0.05)) }, uBlur: { value: 0 }, uTyre: { value: 1 } };
+    const U = {
+      uRing: { value: Array.from({ length: RINGS }, () => V(0.05, 0.05, 0.05)) },
+      uBlur: { value: 0 },
+      uTyre: { value: 1 },
+      uRim: { value: new THREE.Vector4(0, 0, 0, 0) },
+    };
     mat.userData.U = U;
     return (
       bend(mat, 'FLIPY', {
@@ -680,8 +688,8 @@ export class Player {
         uniforms: U,
         vpars: 'varying vec3 vAt;',
         vmain: 'vAt=position;',
-        fpars: `varying vec3 vAt;uniform vec3 uRing[${RINGS}];uniform float uBlur,uTyre;`,
-        color: `if(uBlur>0.){float q=clamp(length(vAt.yz)/uTyre*${RINGS}.-.5,0.,${RINGS - 1}.);int i=int(q);diffuseColor.rgb=mix(diffuseColor.rgb,mix(uRing[i],uRing[min(i+1,${RINGS - 1})],q-float(i)),uBlur);}`,
+        fpars: `varying vec3 vAt;uniform vec3 uRing[${RINGS}];uniform float uBlur,uTyre;uniform vec4 uRim;`,
+        color: `if(uBlur>0.){float q=clamp(length(vAt.yz)/uTyre*${RINGS}.-.5,0.,${RINGS - 1}.);int i=int(q);diffuseColor.rgb=mix(diffuseColor.rgb,mix(uRing[i],uRing[min(i+1,${RINGS - 1})],q-float(i)),uBlur);}if(uRim.a>.5){float rr=length(vAt.yz)/uTyre,l=dot(diffuseColor.rgb,vec3(.33)),k=smoothstep(.76,.7,rr)*smoothstep(.012,.05,l);diffuseColor.rgb=mix(diffuseColor.rgb,uRim.rgb*clamp(.35+l*2.2,.4,1.5),k);}`,
       }) || mat
     );
   }
@@ -866,7 +874,8 @@ export class Player {
       for (const q of m.flanks || []) q.color.setRGB(...k);
     }
     for (const q of m.paint) q.userData.U.uPt.value.set(...(c || [0.5, 0.5, 0.5]), c ? 1 : 0);
-    if (this.parts) fitOut(m, this.parts(m.id));
+    if (this.parts) fitOut(m, this.parts(m.id), this.looks?.(m.id), c);
+    glossy(m, !!m.burnt);
   }
   /** fit z = a + b*y + c*x^2 to the windscreen so wipers and drops can live on its surface */
   fitGlass(m) {
@@ -1067,13 +1076,14 @@ export class Player {
     if (aim === undefined && this.assist && this.v > 6 && !inp.hand) aim = clamp(((ROAD.laneX(lane) - this.lat) * 0.9) / Math.max(this.v, 8), -0.07, 0.07);
     // Lane assist follows the road by itself; otherwise curve help decides how much the road turns the car for you.
     const free = aim !== undefined && Math.abs(inp.steer) < 0.04;
-    const bad = this.hurt.all > 0 ? ownLimp(this.hurt) : null;
+    const bad = this.hurt.all > 0 ? ownLimp(this.hurt) : null,
+      setup = this.kit?.length ? tuned(this.setup, this.kit) : this.setup;
     if (bad && this.v > 3 && aim === undefined) inp = { ...inp, steer: clamp(inp.steer + bad.pull, -1, 1) };
     stepDrive(
       d,
       { ...inp, aim },
       { grip, curve: curvature(this.s), slope: slopeY(this.s), cruise: this.cruise, side: this.wind || 0 },
-      bad ? { ...this.setup, power: this.setup.power * bad.power, top: this.setup.top * bad.top } : this.setup,
+      bad ? { ...setup, power: setup.power * bad.power, top: setup.top * bad.top } : setup,
       { steerHelp: this.steerHelp, curveHelp: free ? 1 : this.curveHelp, ...slideOf(this.preset, this.steerHelp) },
       dt,
     );
@@ -1088,86 +1098,19 @@ export class Player {
     const vx = d.v * Math.sin(d.yaw) + d.vy * Math.cos(d.yaw) + this.vx;
     this.lat += this.vx * dt;
     this.vx *= Math.exp(-dt * 3.2);
+    this.vx0 = this.vx;
     this.odo += Math.abs(d.v) * dt;
     this.contact = Math.max(0, this.contact - dt * 4);
     // cars first, barriers last, so nothing is ever pushed through a wall
     if (!this.ghost && this.t.on)
       for (let k = 0; k < 2; k++)
-        for (const c of this.t.cars) {
-          if (c.dir < 0) continue;
-          const ds = c.s - this.s,
-            dx = c.x - this.lat;
-          const ps = ((this.len + c.T.ln) / 2) * 0.985 - Math.abs(ds),
-            px = (this.wid + c.T.wd) / 2 - Math.abs(dx);
-          if (ps <= 0 || px <= 0) continue;
-          const mA = C.mass,
-            mB = c.T.id == 't_bus' ? 6 : c.T.id == 't_hauler' ? 3.2 : 1.4,
-            tot = mA + mB;
-          if (px < ps * 0.9) {
-            const n = Math.sign(dx) || 1;
-            this.lat -= n * px * (mB / tot);
-            c.x += n * px * (mA / tot);
-            const rv = (vx - (c.vx || 0)) * n;
-            if (rv > 0) {
-              const j = rv * 1.15;
-              this.vx -= n * j * (mB / tot);
-              c.vx = (c.vx || 0) + n * j * (mA / tot);
-              c.hit = Math.max(c.hit, 0.7);
-              c.spin = (c.spin || 0) + n * j * 0.012;
-              c.blink = 0;
-              c.next = null;
-              c.bt = 0;
-              this.yaw *= 0.6;
-              d.rate *= 0.3;
-              if (k == 0 && this.contact < 0.1)
-                this.emit('car', {
-                  f: clamp(rv / 4 + 0.15),
-                  side: n,
-                  into: rv,
-                  q: c,
-                  part: mB / tot,
-                  on: { side: n, along: clamp(ds / (this.len / 2), -1, 1) },
-                  theirs: { side: -n, along: clamp(-ds / (c.T.ln / 2), -1, 1) },
-                });
-              this.contact = 1;
-            } else if (k == 0 && this.contact < 0.05) {
-              this.contact = 1;
-            }
-          } else {
-            const n = Math.sign(ds) || 1;
-            this.s -= n * ps * (mB / tot);
-            c.s += n * ps * (mA / tot);
-            const rv = (this.v - c.v) * n;
-            if (rv > 0) {
-              const e = 1.18,
-                j = rv * e;
-              this.v -= n * j * (mB / tot);
-              c.v = Math.max(0, c.v + n * j * (mA / tot));
-              this.set = Math.max(0, Math.min(this.set, this.v));
-              c.hit = 0.9;
-              c.spin = (c.spin || 0) + (dx > 0 ? 1 : -1) * rv * 0.008;
-              c.vx = (c.vx || 0) + (dx > 0 ? 1 : -1) * rv * 0.05;
-              c.hazard = rv > 5 || c.hazard;
-              if (k == 0)
-                this.emit('car', {
-                  f: clamp(rv / 14 + 0.1),
-                  side: 0,
-                  into: rv,
-                  q: c,
-                  part: mB / tot,
-                  on: { side: clamp(dx / (this.wid / 2), -1, 1), along: n },
-                  theirs: { side: clamp(-dx / (c.T.wd / 2), -1, 1), along: -n },
-                });
-              this.contact = 1;
-            }
-          }
-        }
+        for (const c of this.t.cars) if (c.dir > 0 && Math.abs(c.s - this.s) < 14 && Math.abs(c.x - this.lat) < 9) this.meet(c, vx, k === 0);
     const lo = ROAD.med + 0.05 + this.wid / 2 + Math.abs(Math.sin(this.yaw)) * this.len * 0.32,
       hi = ROAD.half + 0.05 - this.wid / 2 - Math.abs(Math.sin(this.yaw)) * this.len * 0.32;
     if (!this.ghost || 1) {
       const L = this.lat < lo ? -1 : this.lat > hi ? 1 : 0;
       if (L) {
-        const vn = vx * L;
+        const vn = (vx + this.vx - this.vx0) * L;
         this.lat = L < 0 ? lo : hi;
         if (vn > 0) {
           const f = clamp(vn / 7);
@@ -1185,6 +1128,64 @@ export class Player {
       } else this.scrape = 0;
     }
     this.vWorld = this.v;
+  }
+  /** Two cars in the same place: they part, share the blow by weight, and bounce a little. first: tell others about it. */
+  meet(c, vx, first) {
+    if ((c.hop || 0) > 1.2) return;
+    const hit = shunt(
+      {
+        x: this.lat,
+        s: this.s,
+        yaw: this.yaw,
+        len: this.len,
+        wid: this.wid,
+        mass: this.C.mass * (this.kit ? extras(this.kit).shove : 1),
+        vx: vx + this.vx - this.vx0,
+        vs: this.v,
+      },
+      { x: c.x, s: c.s, yaw: c.yaw || 0, len: c.T.ln, wid: c.T.wd, mass: weight(c.T.ln), vx: c.vx || 0, vs: c.v },
+    );
+    if (!hit) return;
+    const { a, b, into, part, on, theirs, turn } = hit,
+      d = this.d;
+    this.lat += a.dx;
+    this.s += a.ds;
+    c.x += b.dx;
+    c.s += b.ds;
+    if (into > 0) {
+      this.vx += a.vx;
+      this.v += a.vs;
+      this.set = Math.max(0, Math.min(this.set, this.v));
+      c.vx = (c.vx || 0) + b.vx;
+      c.v = Math.max(0, c.v + b.vs);
+      if (Math.abs(on.along) < 1) {
+        this.yaw *= 0.6;
+        d.rate *= 0.3;
+      }
+      if (into > 0.6) {
+        c.hit = Math.max(c.hit || 0, clamp(0.35 + into * 0.05, 0.4, 1.5));
+        c.spin = clamp((c.spin || 0) + turn, -1.2, 1.2);
+        c.blink = c.bt = 0;
+        c.next = null;
+        c.hazard = into > 5 || c.hazard;
+        // Whoever is pushed from behind gets out of the way.
+        if (on.along === 1) {
+          c.hurry = Math.max(c.hurry || 0, 4);
+          c.cool = 0;
+        }
+        if (first && (into > 2 || this.contact < 0.1))
+          this.emit('car', {
+            f: clamp(into / (Math.abs(on.along) < 1 ? 5 : 14) + 0.1),
+            side: Math.abs(on.along) < 1 ? on.side : 0,
+            into,
+            q: c,
+            part,
+            on,
+            theirs,
+          });
+      }
+    }
+    this.contact = 1;
   }
   visual(dt, time, st) {
     const m = this.m,
@@ -1210,12 +1211,14 @@ export class Player {
     m.shadow.position.set(this.lat, ROAD.top + this.y, 0);
     m.shadow.rotation.order = 'YXZ';
     m.shadow.rotation.set(pt, this.head, 0);
+    // A lowered body sits closer to its wheels, seen from outside.
+    m.grp.position.y = this.view === 'ext' ? -(m.drop || 0) : 0;
     // wheels stand on the road, not on the body, so they stay upright while the body leans
     const W = m.M.wheels,
       turned = steered(D.wheel, W.RR.c[2] - W.FR.c[2], W.FR.c[0] - W.FL.c[0]),
       tracks = {},
-      snow = st.inTun ? 0 : st.snow || 0,
-      wet = st.inTun ? 0 : st.wet || 0;
+      snow = (st.snow || 0) * (1 - st.cover),
+      wet = (st.wet || 0) * (1 - st.cover);
     // On the road's own straight map only the yaw counts: the bend of the road is added when it is drawn.
     const co = Math.cos(this.yaw),
       si = -Math.sin(this.yaw);
@@ -1267,9 +1270,10 @@ export class Player {
     } else if (dt > 0) this.marks.update(dt, this.s, tracks, snow, st.snowF || 0);
     if (m.spin) m.spin.rotation.z = damp(m.spin.rotation.z, -this.steer * (m.id == 'concept' ? 1.3 : 2.1) - curvature(this.s) * sp * 3.2, 9, dt);
     // lamps
-    const auto = G.uNight.value > 0.17 || G.uFog.value.x > 0.0014 || st.inTun;
+    const auto = G.uNight.value > 0.17 || G.uFog.value.x > 0.0014 || st.cover > 0.2;
     this.lit = this.lights == 'on' || (this.lights == 'auto' && auto);
-    const lit = this.lit ? 1 : 0;
+    // Lamps come up as fast as a filament glows, not between two pictures.
+    const lit = (this.glows = damp(this.glows ?? +this.lit, +this.lit, 9, dt));
     this.hands = follow(this.handsF || (this.handsF = { at: 0, speed: 0 }), this.steer, 0.22, dt);
     G.uHead.value.set(
       this.lat,
@@ -1293,13 +1297,13 @@ export class Player {
     const gap = G.uLampGap.value,
       near = Math.round(this.s / gap);
     const lc = G.uLampCol.value,
-      on = G.uLampOn.value * (st.inTun ? 0 : 1);
-    if (st.inTun) {
+      on = G.uLampOn.value * (1 - st.cover);
+    if (st.cover > 0 && !this.free) {
       this.lamps.forEach((l, i) => {
         const row = (Math.round(this.s / 12) + i - 1) * 12;
         l.position.set((i - 1) * 0.0 + (ROAD.half * 0.5 - this.lat) * 0.55, 7.5, -(row - this.s));
         l.color.setRGB(1, 0.74, 0.44);
-        l.intensity = 26;
+        l.intensity = 26 * st.cover;
       });
     } else if (this.free)
       this.lamps.forEach((l, i) => {
@@ -1315,23 +1319,23 @@ export class Player {
         const sx = this.lat < ROAD.half * 0.45 ? 2.3 : ROAD.half - 2.5;
         l.position.set(sx - this.lat, 9.6, -((near + i - 1) * gap - this.s));
         l.color.setRGB(lc.x, lc.y, lc.z);
-        l.intensity = on * LIGHT.lamps * 150 * (st.nearTun ? 0 : 1);
+        l.intensity = on * LIGHT.lamps * 150 * (st.near ?? 1);
       });
     const S = st.sky.sun;
     this.sun.color.copy(S.color);
-    this.sun.intensity = st.inTun ? 0 : S.intensity;
+    this.sun.intensity = S.intensity * (1 - st.cover);
     const d = G.uSunDir.value;
     this.sun.position.set(d.x * 14, d.y * 14 + 1, d.z * 14);
     this.sun.target.position.set(0, 0.7, 0);
     this.dashL.position.set(m.M.steer[0], m.M.steer[1] + 0.12, m.M.steer[2] + 0.12);
     this.dashL.color.set(C.dash);
-    const dk = clamp(G.uNight.value * 1.3 + (st.inTun ? 0.6 : 0));
+    const dk = clamp(G.uNight.value * 1.3 + 0.6 * st.cover);
     this.dashL.intensity = (this.dome ? 0.55 : 0) + dk * 0.2;
     if (this.dome) {
       this.dashL.color.set(0xffe0b0);
       this.dashL.position.set(0, m.gl.y1 - 0.05, m.M.steer[2] + 0.5);
     }
-    this.fill.intensity = st.inTun ? 0.24 : 0.3 + 0.43 * (1 - G.uNight.value);
+    this.fill.intensity = lerp(0.3 + 0.43 * (1 - G.uNight.value), 0.24, st.cover);
     this.scrU.uScr.value = lerp(0.62, 1.15, dk);
     // cabin air: glass mists up in the wet or cold unless the climate control deals with it
     const cb = this.cab,
@@ -1376,13 +1380,13 @@ export class Player {
     const U = this.wsU;
     U.uT.value = (U.uT.value + dt) % 3600;
     U.uTau.value.set(w.tau, w.prev, w.sw, w.active ? 1 : 0);
-    U.uRainG.value = st.inTun ? 0 : Math.max(st.rain, st.snowF * 0.55);
+    U.uRainG.value = Math.max(st.rain, st.snowF * 0.55) * (1 - st.cover);
     this.dryT = Math.max(st.rain, st.snowF) < 0.03 ? this.dryT + dt : 0;
     U.uCond.value.set(this.cab.fogged, this.cab.frost, this.dryT);
     U.uSpd.value = this.v;
     U.uGore.value.set(this.gore || 0, this.goreAt || 0);
     const G_ = this.glass;
-    G_.step(dt, { rain: st.inTun ? 0 : st.rain, wipers: w.active, defog: this.cab.defog && this.cab.fan > 0 });
+    G_.step(dt, { rain: st.rain * (1 - st.cover), wipers: w.active, defog: this.cab.defog && this.cab.fan > 0 });
     const a = G_.all,
       b = G_.swept;
     U.uMa.value.set(a.dust, a.salt, a.grime, a.pollen);

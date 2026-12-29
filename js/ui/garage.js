@@ -2,7 +2,8 @@
 import { clamp } from '../core.js';
 import { GARAGE, PAINTS } from '../car.js';
 import { toDo, isOpen } from '../deeds.js';
-import { PARTS, money, owns } from '../purse.js';
+import { PARTS, money, owns, tuned, reached, fitted } from '../purse.js';
+import { DRESS, lookOf } from '../dress.js';
 import { presetSetup } from '../presets.js';
 import { setupFor } from '../drive.js';
 import { LOOKS } from '../car/showroom.js';
@@ -79,13 +80,14 @@ export const Garage = Base =>
       for (const b of $('cars').children) b.setAttribute('aria-pressed', b.dataset.car == this.car);
       $('cFacts').textContent = this.facts(this.car);
       const b = (id, v) => ($(id).style.width = clamp(v * 100, 6, 100) + '%');
-      const S = presetSetup(setupFor(this.car, g.set.setups), g.set.preset);
+      const S = tuned(presetSetup(setupFor(this.car, g.set.setups), g.set.preset), fitted(g.set.purse, this.car));
       b('b1', S.top / 80);
       b('b2', Math.sqrt(S.power / 250));
       b('b3', (S.grip - 0.6) / 0.7);
       b('b4', (S.brakes - 5) / 8);
       this.kitText();
-      [...$('paints').children].forEach((x, i) => x.setAttribute('aria-pressed', i == g.set.paint));
+      this.dressText();
+      [...$('paints').children].forEach((x, i) => x.setAttribute('aria-pressed', i == g.set.paint && !g.set.dress?.[this.car]?.colour));
     }
     /** What can be fitted to the car in the middle, and what is left to spend. */
     kitText() {
@@ -102,7 +104,7 @@ export const Garage = Base =>
           b.append(el('b', 0, p.name), el('span', 0, p.say), el('i'));
           b.onclick = () => {
             g.part(this.car, id);
-            this.kitText();
+            this.carText();
           };
           box.append(b);
         }
@@ -111,10 +113,68 @@ export const Garage = Base =>
         const id = b.dataset.part,
           has = owns(P, car, id),
           on = has && P.cars[car][id];
+        const early = !has && !reached(id, g.rank);
         b.disabled = shut;
+        b.classList.toggle('early', early);
         b.setAttribute('aria-pressed', !!on);
-        b.classList.toggle('dear', !has && P.cash < PARTS[id].price);
-        b.lastChild.textContent = on ? 'On' : has ? 'Off' : money(PARTS[id].price);
+        b.classList.toggle('dear', !has && !g.allOpen && P.cash < PARTS[id].price);
+        b.lastChild.textContent = on ? 'On' : has ? 'Off' : early ? `Level ${PARTS[id].level}` : g.allOpen ? 'Free' : money(PARTS[id].price);
+      }
+    }
+    /** Finish, wheels, windows and colours of the car in the middle. */
+    dressText() {
+      const g = this.g,
+        car = this.car,
+        shut = !isOpen(car, g.set.deeds, g.set.cars == 'all'),
+        look = lookOf(g.set.dress, car),
+        on = fitted(g.set.purse, car),
+        box = $('dress');
+      if (!box.children.length) {
+        const row = el('label', 'tone', 'Your own colour'),
+          c = el('input');
+        c.type = 'color';
+        c.id = 'cColour';
+        c.oninput = () => {
+          g.colour(this.car, c.value);
+          this.dressText();
+        };
+        row.append(c);
+        box.append(row);
+        for (const [id, G] of Object.entries(DRESS)) {
+          const r = el('div', 'chips');
+          r.dataset.dress = id;
+          r.setAttribute('role', 'group');
+          r.setAttribute('aria-label', G.name);
+          r.append(el('span', 0, G.name));
+          for (const [key, q] of Object.entries(G.list)) {
+            const b = el('button', 0, q.name);
+            b.dataset.key = key;
+            if (q.rgb) {
+              const dot = el('i', 'dot');
+              dot.style.background = `rgb(${q.rgb.map(v => Math.round(255 * v ** (1 / 2.2))).join()})`;
+              b.prepend(dot);
+            }
+            b.onclick = () => {
+              g.look_(this.car, id, key);
+              this.dressText();
+            };
+            r.append(b);
+          }
+          box.append(r);
+        }
+      }
+      if (document.activeElement !== $('cColour')) $('cColour').value = look.colour || '#8a7a58';
+      $('cColour').disabled = shut;
+      for (const r of box.querySelectorAll('[data-dress]')) {
+        const G = DRESS[r.dataset.dress];
+        r.hidden = !!G.needs && !on.includes(G.needs);
+        for (const b of r.querySelectorAll('button')) {
+          const q = G.list[b.dataset.key];
+          b.disabled = shut;
+          b.setAttribute('aria-pressed', look[r.dataset.dress] === b.dataset.key);
+          b.classList.toggle('early', q.level > g.rank);
+          b.title = q.level > g.rank ? `Level ${q.level}` : '';
+        }
       }
     }
     async garage(on) {

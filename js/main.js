@@ -24,7 +24,7 @@ import { Bench, table } from './bench.js';
 import { showStopped } from './stopped.js';
 import { actionFor, shapeStick, LAYOUTS, ACTIONS } from './controls.js';
 import { inPicture } from './city/view.js';
-import { World, Route, BIOMES, biomeIndex, TUN } from './world.js';
+import { World, Route, BIOMES, biomeIndex, TUN, MOUTH } from './world.js';
 import { Sky, WEATHER, HOURS, SKIES } from './sky.js';
 import { Traffic, TYPES } from './traffic.js';
 import { Player, GARAGE, PAINTS } from './car.js';
@@ -36,13 +36,15 @@ import { Jukebox } from './jukebox.js';
 import { passing, DAY } from './skyline.js';
 import { count, isOpen, richer } from './deeds.js';
 import { Debug } from './ui/debug.js';
-import { fitted, press, PARTS } from './purse.js';
+import { fitted, press, pay, money, extras, reached, owns, PARTS } from './purse.js';
+import { DRESS, lookOf, wear, tone, light as lightOf } from './dress.js';
+import { gain, further, levelOf, opens, bonus } from './level.js';
 import { Film } from './film.js';
 import { Lag, judge, report, straightOn } from './lag.js';
-import { fitOut, lampsOn } from './car/fitout.js';
+import { lampsOn } from './car/fitout.js';
 import { Town, DOWNTOWN, EVENTS, CHOICES } from './city/town.js';
 import { Party } from './net/party.js';
-import { MODES } from './modes.js';
+import { MODES, mayAuto } from './modes.js';
 const $ = id => document.getElementById(id);
 const VIEWS = ['cockpit', 'hood', 'chase', 'arcade', 'cine'];
 class Game {
@@ -117,7 +119,7 @@ class Game {
       this.world.load(),
       this.sky.load(),
       this.traffic.load(this.phone, !this.manual),
-      this.player.use(GARAGE[this.set.car] ? this.set.car : 'sedan', PAINTS[this.set.paint]?.[1]),
+      this.player.use(GARAGE[this.set.car] ? this.set.car : 'sedan', this.colourOf(GARAGE[this.set.car] ? this.set.car : 'sedan')),
     ]);
     this.useLevel();
     this.world.build();
@@ -190,6 +192,7 @@ class Game {
     this.useDriving();
     this.light();
     this.player.parts = id => fitted(this.set.purse, id);
+    this.player.looks = id => lookOf(this.set.dress, id);
   }
   /** Changes the light mix, in part or whole, and gives it to everything that draws. */
   light(v) {
@@ -269,6 +272,7 @@ class Game {
       const was = JSON.parse(localStorage.getItem('mx-settings') || 'null'),
         S = this.set;
       if (was && S.deeds) richer(S.deeds, was.deeds);
+      if (was && S.career) further(S.career, was.career);
       localStorage.setItem('mx-settings', JSON.stringify(S));
     } catch (e) {}
   }
@@ -483,7 +487,12 @@ class Game {
     this.player.glass.go(id == -2 ? 'neon' : B.id, w);
     const k = this.sky.pick(B, h == 'pass' ? 'day' : h, w);
     if (h == 'pass') this.passHour(B, w, id == -2 ? 'town' : B.id, now);
-    else this.sky.set(k, now ? 0.001 : this.route.inTunnel(this.player.s) ? 3 : 14, id == -2 ? 'town' : B.id);
+    else
+      this.sky.set(
+        k,
+        now ? 0.001 : this.route.inTunnel(this.player.s) ? clamp((TUN / 2 - MOUTH) / Math.max(this.player.v, 12), 1, 3) : 14,
+        id == -2 ? 'town' : B.id,
+      );
     if (now) {
       this.sky.snap();
       this.player.glass.snap();
@@ -499,17 +508,53 @@ class Game {
     await this.player.load(id);
     if (n != this.carAsked) return;
     this.set.car = id;
-    const p = PAINTS[this.set.paint]?.[1];
-    await this.player.use(id, p);
+    await this.player.use(id, this.colourOf(id));
     this.camInit = true;
     this.save();
   }
+  /** The colour of a car: its own, or the one from the shelf that all share. */
+  colourOf(id) {
+    const own = this.set.dress?.[id]?.colour;
+    return own ? lightOf(own) : PAINTS[this.set.paint]?.[1];
+  }
+  /** All parts and looks are open and free: a choice in the settings. */
+  get allOpen() {
+    return this.set?.custom == 'all';
+  }
+  /** The level that opens parts and looks. */
+  get rank() {
+    return this.allOpen ? 99 : levelOf(this.set?.career?.xp).n;
+  }
+  /** Shows a car the way it is dressed now, wherever it stands. */
+  redress(car) {
+    const m = this.player.models[car];
+    if (m) this.player.recolor(m, this.colourOf(car));
+  }
+  /** Another look for a car: a finish, wheels, windows, colours. */
+  look_(car, group, key) {
+    if (!wear(this.set.dress, car, group, key, this.rank)) {
+      this.ui.toast(`Level ${DRESS[group].list[key].level}`, 2.2, `${DRESS[group].name}: ${DRESS[group].list[key].name.toLowerCase()} comes with it`);
+      return false;
+    }
+    this.redress(car);
+    this.save();
+    return true;
+  }
+  colour(car, hex) {
+    tone(this.set.dress, car, hex);
+    this.redress(car);
+    clearTimeout(this.saveT);
+    this.saveT = setTimeout(() => this.save(), 600);
+  }
   /** Buys a part for a car, or takes one that is owned off or puts it on. */
   part(car, id) {
-    const S = this.set,
-      said = press(S.purse, car, id),
-      m = this.player.models[car];
-    if (m) fitOut(m, fitted(S.purse, car));
+    const S = this.set;
+    if (!owns(S.purse, car, id) && !reached(id, this.rank)) {
+      this.ui.toast(`Level ${PARTS[id].level}`, 2.4, `${PARTS[id].name} can be bought from then on. Settings can open them all now`);
+      return 'level';
+    }
+    const said = press(S.purse, car, id, this.allOpen);
+    this.redress(car);
     if (said == 'poor') this.ui.toast('Not enough money yet', 2.6, 'Taxi rides, deliveries and getaways in Downtown pay');
     else if (said == 'bought') {
       this.audio.start();
@@ -525,7 +570,9 @@ class Game {
   }
   paint(i) {
     this.set.paint = i;
-    this.player.recolor(this.player.m, PAINTS[i][1]);
+    // A colour from the shelf takes the place of one's own.
+    tone(this.set.dress, this.player.id, '');
+    this.player.recolor(this.player.m, this.colourOf(this.player.id));
     this.save();
   }
   lanes(n) {
@@ -568,11 +615,34 @@ class Game {
   /** Something worth a car was done. */
   earn(what, n) {
     const S = this.set;
+    this.grow(what, n);
     for (const id of count(S.deeds, what, n)) {
       if (S.cars != 'all') this.ui.toast(`${GARAGE[id].name} is yours`, 4, 'It waits in the showroom');
     }
     clearTimeout(this.saveT);
     this.saveT = setTimeout(() => this.save(), 2000);
+  }
+  /** Points for what the player does, and what a new level brings. Nothing takes points away. */
+  grow(what, n = 1) {
+    const S = this.set;
+    if (what == 'km' && this.auto) return;
+    if (!S.career || (this.manual && !this.keepTest && !this.levelTest)) return;
+    const got = gain(S.career, what, n);
+    for (const g of got.met) {
+      pay(S.purse, g.prize);
+      this.ui.tell?.(`${g.say}: done`, `+${g.prize} points and ${money(g.prize)}`);
+    }
+    for (const l of got.ups) {
+      pay(S.purse, bonus(l));
+      const new_ = opens(l);
+      this.audio.chime(2);
+      this.ui.tell?.(`Level ${l}`, `${money(bonus(l))}${new_.length ? `. New in the showroom: ${new_.join(', ')}` : ''}`);
+    }
+    if (got.points) this.ui.levelText?.();
+  }
+  /** Parts of the car he drives, felt when he drives alone. */
+  get kit() {
+    return this.town.room || this.party.on ? [] : fitted(this.set.purse, this.player.id);
   }
   keepDrive() {
     const p = this.player;
@@ -641,12 +711,24 @@ class Game {
     this.camInit = true;
     this.fade = 0.55;
   }
+  /** May the car drive itself now? */
+  get selfDrive() {
+    return mayAuto(this.mode, this.town.on || this.party.on);
+  }
   autodrive(on = !this.auto) {
-    if (this.mode != 'journey') return;
+    if (!this.selfDrive) {
+      if (this.mode != 'menu')
+        this.ui.toast('No auto drive here', 2.6, this.mode == 'town' ? 'Downtown is yours to drive' : 'It works in Journey and Drift Off');
+      return;
+    }
+    if (on == !!this.auto) return;
+    // What he drove himself up to here counts; what the car drives does not.
+    this.keepDrive();
     this.auto = on ? { lane: clamp(Math.round((this.player.lat - ROAD.laneX(0)) / ROAD.lane), 0, ROAD.n - 1) } : null;
     this.free = 0;
     this.heldOn = on;
-    this.ui.toast(on ? 'Driving by itself' : 'You have the wheel', 2, on ? 'Steer, brake or accelerate to take over' : '');
+    this.ui.autoText?.();
+    this.ui.toast(on ? 'Auto drive' : 'You have the wheel', 2, on ? 'Steer, brake or accelerate to take over' : '');
   }
   fullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();
@@ -688,7 +770,7 @@ class Game {
     this.paused = false;
     this.dbg.root.hidden = true;
     this.ui.show(null);
-    if (p.id != 'sedan') await p.use('sedan', PAINTS[this.set.paint]?.[1]);
+    if (p.id != 'sedan') await p.use('sedan', this.colourOf('sedan'));
     return true;
   }
   benchFrame(ms) {
@@ -724,7 +806,7 @@ class Game {
     this.wasDoing = null;
     this.bench = null;
     this.ui.toast('', 0);
-    if (p.id != W.car) await p.use(W.car, PAINTS[this.set.paint]?.[1]);
+    if (p.id != W.car) await p.use(W.car, this.colourOf(W.car));
     this.force = W.force;
     this.traffic.density = W.density;
     if (W.mode == 'menu') {
@@ -832,7 +914,7 @@ class Game {
   }
   // ---------- showroom ----------
   async openGarage() {
-    this.room = this.room || new Showroom(this, Object.keys(GARAGE), () => PAINTS[this.set.paint]?.[1]);
+    this.room = this.room || new Showroom(this, Object.keys(GARAGE), id => this.colourOf(id));
     if (!this.garage) {
       this.beforeStyle = this.post.style;
       this.styleSet('modern');
@@ -850,7 +932,7 @@ class Game {
     const id = this.room.cars.has(this.room.id) && isOpen(this.room.id, this.set.deeds, this.set.cars == 'all') ? this.room.id : this.player.id;
     this.carAsked = (this.carAsked || 0) + 1;
     try {
-      await this.player.use(id, PAINTS[this.set.paint]?.[1]);
+      await this.player.use(id, this.colourOf(id));
       this.set.car = id;
     } finally {
       this.leaveRoom();
@@ -1067,18 +1149,26 @@ class Game {
   }
   radio(id) {
     this.audio.start();
-    if ((id == 'next' || id == 'prev') && this.audio.info.freq == 'MINE') this.jukebox.quiet();
-    this.audio.radio(id);
-    if ((id == 'next' || id == 'prev') && this.audio.info.freq != 'MINE') {
+    // The dial runs through the stations and then through the player's own channels.
+    const turned = id == 'next' || id == 'prev' ? this.jukebox.dial(id == 'next' ? 1 : -1) : '';
+    if (!turned) this.audio.radio(id);
+    else this.audio.on = true;
+    if (turned && !this.jukebox.now) {
       this.set.station = STATIONS[this.audio.st].id;
       this.save();
     }
     this.player.uDirty = true;
     const i = this.audio.info;
     this.ui.toast(
-      !i.on ? 'Radio off' : id.startsWith('vol') ? 'Radio volume ' + Math.round(this.audio.rv * 100) : `${i.freq}  ${i.name}`,
+      !i.on
+        ? 'Radio off'
+        : id.startsWith('vol')
+          ? 'Radio volume ' + Math.round(this.audio.rv * 100)
+          : turned || (i.freq == 'MINE' ? i.name : `${i.freq}  ${i.name}`),
       2,
-      i.on && !id.startsWith('vol') ? (id == 'track' && i.freq != 'MINE' && this.audio.coming) || i.now : '',
+      i.on && !id.startsWith('vol') && (!this.jukebox.now || i.name == turned || !turned)
+        ? (id == 'track' && i.freq != 'MINE' && this.audio.coming) || i.now
+        : '',
     );
   }
   control(id) {
@@ -1303,8 +1393,13 @@ class Game {
         dt,
       ),
     };
-    // The big tank empties more slowly.
-    if (this.tank.on && this.town.on && this.town.work.parts.includes('tank')) this.tank.left = Math.min(1, this.tank.left + dt / 15);
+    // The big tank empties more slowly, and with twin pipes it fills up sooner.
+    const kit = (p.kit = this.kit),
+      more = extras(kit);
+    if (this.tank.on) {
+      if (more.lasts > 1) this.tank.left = Math.min(1, this.tank.left + dt / 15);
+      if (this.mode != 'menu') this.grow('nitro', dt);
+    } else if (more.fills > 1) this.tank.left = Math.min(1, this.tank.left + (dt / 14) * (more.fills - 1));
     this.inp = inp;
     const g = (this.gust = gust(this.time, this.sky.w.wind, this.town.on ? this.town.within : this.route.inTunnel(p.s)));
     p.wind = g ? shove(g, DRIVE[p.id]) : 0;
@@ -1326,25 +1421,30 @@ class Game {
         this.sparks && this.sparks(e);
       }
     }
-    if (this.mode == 'arcade' && !this.over) {
-      const k = this.route.seg(p.s),
-        said = stepRun(this, this.harm.stopped ? 0 : dt, k > (this.seg ?? k));
-      this.seg = k;
-      if (said == 'stage') {
-        this.audio.chime();
-        this.ui.toast(`Stage ${this.stage}  +${EXTRA} s`);
-      }
-      this.score += Math.max(0, p.v) * dt * 0.6;
+    // Close past another car without touching it: points in every mode, and a chain of them in Sunset Run.
+    if (!this.town.on && this.mode != 'menu' && !this.auto && !this.over)
       for (const c of this.traffic.cars) {
         if (c.dir < 0 || c.passed) continue;
         const d = p.s - c.s;
         if (d > c.T.ln * 0.5 && d < 9 && Math.abs(c.x - p.lat) < 3.1 && p.v > c.v + 2 && p.contact <= 0) {
           c.passed = true;
+          this.grow('pass');
+          if (this.mode != 'arcade') continue;
           this.combo = Math.min(9, (this.combo || 0) + 1);
           this.score += 50 * this.combo;
           this.ui.toast('Clean pass  +' + 50 * this.combo, 1.2);
         }
       }
+    if (this.mode == 'arcade' && !this.over) {
+      const k = this.route.seg(p.s),
+        said = stepRun(this, this.harm.stopped ? 0 : dt, k > (this.seg ?? k));
+      this.seg = k;
+      if (said == 'stage' || said == 'made') this.grow('stage');
+      if (said == 'stage') {
+        this.audio.chime();
+        this.ui.toast(`Stage ${this.stage}  +${EXTRA} s`);
+      }
+      this.score += Math.max(0, p.v) * dt * 0.6;
       if (said == 'made' || said == 'late') {
         if (said == 'made') this.audio.chime(2);
         this.auto = { lane: clamp(Math.round((p.lat - ROAD.laneX(0)) / ROAD.lane), 0, ROAD.n - 1) };
@@ -1625,6 +1725,7 @@ class Game {
     this.gale(dt);
     const inTun = town ? this.town.within : this.route.inTunnel(p.s);
     this.inTun = inTun;
+    const cover = (this.cover = town ? damp(this.cover || 0, +inTun, 4, dt) : this.route.cover(p.s));
     if (this.passes) {
       if (this.mode != 'menu') this.dayT += dt;
       this.passHour(this.passes.B, this.passes.w, this.passes.place);
@@ -1636,13 +1737,14 @@ class Game {
     } else this.sky.expect(9e9);
     this.sky.L.uFine.value = this.level.id == 'performance' ? 0 : 1;
     this.sky.on = !!this.tech.particles;
-    this.sky.update(dt, p, this.cam, inTun);
+    this.sky.update(dt, p, this.cam, inTun, cover);
     G.uTime.value = (G.uTime.value + dt) % 3600;
     const B = this.world.cur;
     this.world.roadU.uSand.value = damp(this.world.roadU.uSand.value, B.id == 'mesa' ? 0.55 : 0, 0.6, dt);
     this.st = {
       inTun,
-      nearTun: this.route.nearTunnel(p.s, 40),
+      cover,
+      near: town ? 1 : this.route.lamps(p.s),
       rain: this.sky.w.rain,
       snowF: this.sky.w.snow,
       snow: this.sky.snowNow,
@@ -1659,7 +1761,7 @@ class Game {
       place: B.name,
       clock: this.clockText(),
     };
-    this.dim = this.camInit ? +inTun : damp(this.dim || 0, +inTun, 2.5, dt);
+    this.dim = cover;
     p.wsU.uTech2.value = this.tech.glassMarks ? 1 - 0.4 * this.dim : 0;
     p.effects.blur = this.tech.wheelBlur;
     p.effects.marks = this.tech.tyreMarks;
@@ -1691,6 +1793,9 @@ class Game {
       f = [Math.sin(p.yaw), Math.cos(p.yaw)],
       back = p.len / 2 + 0.05;
     if (!B) return;
+    const look = lookOf(this.set.dress, p.id).flame,
+      flame = look === 'blue' ? null : DRESS.flame.list[look].rgb,
+      long = p.kit?.includes('pipes');
     this.jetDue = (this.jetDue || 0) + dt * 110 * (B.few || 1);
     while (this.jetDue > 1) {
       this.jetDue--;
@@ -1700,7 +1805,8 @@ class Game {
         B.puff('jet', p.lat - f[0] * (back + t * 0.5) + f[1] * w, (p.y || 0) + 0.36, p.s - f[1] * (back + t * 0.5) - f[0] * w, {
           vx: p.v * f[0] * 0.9,
           vs: p.v * f[1] * 0.9,
-          k: 0.8 + Math.random() * 0.4,
+          k: (0.8 + Math.random() * 0.4) * (long ? 1.45 : 1),
+          tone: flame,
         });
       }
     }
@@ -1899,8 +2005,9 @@ class Game {
         mx: 0,
         mz: 0,
       };
-    const thick =
-      FX.air && !this.inTun ? litFog({ x: G.uFog.value.x, y: G.uFog.value.y, lamps: G.uLampOn.value, head: G.uHead.value.y, rain: this.sky.w.rain }) : 0;
+    const thick = FX.air
+      ? (1 - (this.cover || 0)) * litFog({ x: G.uFog.value.x, y: G.uFog.value.y, lamps: G.uLampOn.value, head: G.uHead.value.y, rain: this.sky.w.rain })
+      : 0;
     const out = this.post.optics({
       cam: c,
       air: thick ? FX.air : 0,
@@ -1950,7 +2057,7 @@ class Game {
     this.traffic.draw(p.s, this.paused ? 0 : dt, {
       see: eye ? (x, z, far) => inPicture(eye, x, z, far) : null,
       tunnel: this.inTun,
-      beams: !!T.headBeams && !this.inTun,
+      beams: !!T.headBeams && !(this.cover > 0.97),
       lit: p.lit && !p.hurt.dead ? p : null,
       puff: ext ? p : null,
       braking: p.braking,
@@ -2130,7 +2237,7 @@ class Game {
     }
     LK.sat = lerp(LK.sat, g.sat, k);
     LK.con = lerp(LK.con, g.con, k);
-    const eT = (this.inTun ? 1.5 : 1) * lerp(1, 1.35, G.uNight.value);
+    const eT = (1 + 0.5 * (this.cover || 0)) * lerp(1, 1.35, G.uNight.value);
     LK.exp = lerp(LK.exp, eT, this.manual ? 1 : 1 - Math.exp(-dt * 1.6));
     LK.bloom = T.bloom;
     LK.grade = T.grading;
@@ -2142,7 +2249,7 @@ class Game {
     const sx = sp.x * 0.5 + 0.5,
       sy = sp.y * 0.5 + 0.5,
       edge = clamp(1.35 - Math.max(Math.abs(sp.x), Math.abs(sp.y)), 0, 1);
-    LK.sun.set(sx, sy, T.shafts && front && !this.inTun ? LIGHT.shafts * edge * clamp(this.sky.sun.intensity / 3) * (1 - G.uNight.value) : 0, 0);
+    LK.sun.set(sx, sy, T.shafts && front ? (1 - (this.cover || 0)) * LIGHT.shafts * edge * clamp(this.sky.sun.intensity / 3) * (1 - G.uNight.value) : 0, 0);
     po.render(src, LK, dt);
     G.uFog.value.x = fx;
     G.uFog.value.y = fy;

@@ -47,6 +47,9 @@
 <link rel="modulepreload" href="js/touch.js">
 <link rel="modulepreload" href="js/deeds.js">
 <link rel="modulepreload" href="js/purse.js">
+<link rel="modulepreload" href="js/channels.js">
+<link rel="modulepreload" href="js/dress.js">
+<link rel="modulepreload" href="js/level.js">
 <link rel="modulepreload" href="js/city/race.js">
 <link rel="modulepreload" href="js/city/map.js">
 <link rel="modulepreload" href="js/city/hills.js">
@@ -60,11 +63,14 @@
 <link rel="modulepreload" href="vendor/utils/BufferGeometryUtils.js">
 <link rel="modulepreload" href="vendor/utils/SkeletonUtils.js">
 <link rel="modulepreload" href="js/landmarks.js">
+<link rel="modulepreload" href="js/footing.js">
 <link rel="modulepreload" href="js/scenery.js">
 <link rel="modulepreload" href="js/ground.js">
 <link rel="modulepreload" href="js/sky.js">
 <link rel="modulepreload" href="js/skyline.js">
 <link rel="modulepreload" href="js/traffic.js">
+<link rel="modulepreload" href="js/shunt.js">
+<link rel="modulepreload" href="js/city/bump.js">
 <link rel="modulepreload" href="js/city/temper.js">
 <link rel="modulepreload" href="js/car/crush.js">
 <link rel="modulepreload" href="js/city/wreck.js">
@@ -87,6 +93,7 @@
 <link rel="modulepreload" href="js/ui/city.js">
 <link rel="modulepreload" href="js/ui/replay.js">
 <link rel="modulepreload" href="js/ui/focus.js">
+<link rel="modulepreload" href="js/ui/career.js">
 <link rel="modulepreload" href="js/harm.js">
 <link rel="modulepreload" href="js/city/bits.js">
 <link rel="modulepreload" href="js/blast.js">
@@ -101,7 +108,6 @@
 <link rel="modulepreload" href="js/city/town.js">
 <link rel="modulepreload" href="js/city/plan.js">
 <link rel="modulepreload" href="js/city/roam.js">
-<link rel="modulepreload" href="js/city/bump.js">
 <link rel="modulepreload" href="js/city/streets.js">
 <link rel="modulepreload" href="js/city/people.js">
 <link rel="modulepreload" href="js/city/life.js">
@@ -146,7 +152,7 @@
   <h1><img class="logo" src="assets/logo.svg" alt="Midnight Express" width="1069" height="350"></h1>
   <nav id="modes" class="list" aria-label="Drive"><button id="goOn" data-item="resume" hidden><b>Keep going</b><span id="goOnSub"></span></button></nav>
   <p id="about"></p>
-  <nav class="list small" aria-label="Car and settings"><button id="garageBtn"><b>Showroom</b><em id="ride"></em></button><button id="partyBtn"><b>Race friends</b></button><button id="setBtn"><b>Settings</b></button></nav>
+  <nav class="list small" aria-label="Car and settings"><button id="careerBtn"><b>Level 1</b></button><button id="garageBtn"><b>Showroom</b><em id="ride"></em></button><button id="partyBtn"><b>Race friends</b></button><button id="setBtn"><b>Settings</b></button></nav>
   <div id="line"><p id="lineNote"></p><div id="cityOpts" hidden><button data-turn="cityHour"></button><button data-turn="cityWeather"></button><button data-turn="side" id="sideBtn"></button><button data-turn="skill" id="skillBtn"></button><button id="lagGo">Lag test</button></div><ol id="stops"></ol></div>
   <p id="total"></p>
 </main>
@@ -155,7 +161,8 @@
   <header><h2 id="cName">Car</h2><p id="cKind"></p></header><p id="cFacts"></p>
   <dl><dt>Top speed</dt><dd><i id="b1"></i></dd><dt>Pull</dt><dd><i id="b2"></i></dd><dt>Grip</dt><dd><i id="b3"></i></dd><dt>Brakes</dt><dd><i id="b4"></i></dd></dl>
   <div id="paints" role="group" aria-label="Paint"></div>
-  <details class="more" id="kitBox"><summary>Parts <b id="cCash"></b></summary><div id="kit" role="group" aria-label="Parts"></div></details>
+  <details class="more" id="kitBox" name="dress-up"><summary>Parts <b id="cCash"></b></summary><div id="kit" role="group" aria-label="Parts"></div></details>
+  <details class="more" id="dressBox" name="dress-up"><summary>Looks</summary><div id="dress"></div></details>
   <div class="chips" data-presets="short" role="group" aria-label="Driving preset"><span>Driving</span></div>
   <nav><button id="gGo" class="main">Drive it</button><button id="gSetup">Car setup</button><button id="gBack">Done</button></nav>
   <div id="looks" class="chips" role="group" aria-label="Look from"></div><button id="cLights" aria-pressed="true">Lights</button>
@@ -215,9 +222,9 @@
     <div class="rows" data-pin="damage" data-city="damage"></div>
     <h3>Downtown</h3>
     <div class="rows" data-pin="cityWeather" data-city="cityWeather"></div><div class="rows" data-pin="cityHour" data-city="cityHour"></div>
-    <details class="more" id="moreWorld"><summary>Road width, police, people, rivals, cars</summary>
+    <details class="more" id="moreWorld"><summary>Road width, police, people, rivals, cars, parts</summary>
     <div class="set"><label class="row" data-pin="lanes"><b>Road width</b><span class="ctl"><input type="range" id="sLanes" min="2" max="9" step="1"><output id="sLanesV"></output></span></label></div>
-    <div class="rows" data-pin="police" data-city="police"></div><div class="rows" data-pin="people" data-city="people"></div><div class="rows" data-pin="side" data-city="side"></div><div class="rows" data-pin="skill" data-city="skill"></div><div class="rows" data-pin="cars" data-city="cars"></div>
+    <div class="rows" data-pin="police" data-city="police"></div><div class="rows" data-pin="people" data-city="people"></div><div class="rows" data-pin="side" data-city="side"></div><div class="rows" data-pin="skill" data-city="skill"></div><div class="rows" data-pin="cars" data-city="cars"></div><div class="rows" data-pin="custom" data-city="custom"></div>
     </details>
     <button class="reset" data-reset="world"></button>
   </div>
@@ -250,12 +257,14 @@
       <label class="row" data-pin="radio"><b>Radio</b><span class="ctl"><input type="range" id="sRadio" min="0" max="1.2" step="0.05"><output id="sRadioV"></output></span></label>
     </div>
     <h3>Stations</h3><div id="mStations" role="group" aria-label="Stations"></div>
-    <details class="more" id="moreSound"><summary>Play your own music</summary>
-    <form id="mForm"><label for="mLink">A playlist link, an internet radio link, or a word to look for</label><div><input type="text" id="mLink" autocomplete="off" spellcheck="false" placeholder="https://… or “night drive”"><button class="main">Play</button></div></form>
-    <nav><label class="file">Choose files<input type="file" id="mFiles" accept="audio/*,.m3u,.m3u8,.pls" multiple></label><label class="file">Choose a folder<input type="file" id="mFolder" webkitdirectory multiple></label><button type="button" id="mPopular">Popular on Audius</button><button type="button" id="mLast" hidden></button></nav>
+    <h3 id="mOwnHead" hidden>My channels</h3><div id="mOwn" role="group" aria-label="My channels" hidden></div>
+    <details class="more" id="moreSound"><summary>Add channels and your own music</summary>
+    <div class="chips" id="mWhere" role="group" aria-label="Where to look"><span>Look in</span></div><div class="chips" id="mKinds" role="group" aria-label="Kinds of music"></div>
+    <form id="mForm"><label for="mLink">Or type a word, or paste a link: a playlist, a radio station, an album</label><div><input type="text" id="mLink" autocomplete="off" spellcheck="false" placeholder="https://… or “night drive”"><button class="main">Play</button></div></form>
+    <nav><label class="file">Choose files<input type="file" id="mFiles" accept="audio/*,.m3u,.m3u8,.pls,.xspf" multiple></label><label class="file">Choose a folder<input type="file" id="mFolder" webkitdirectory multiple></label><button type="button" id="mPopular">What is popular</button><button type="button" id="mKeep" hidden></button><button type="button" id="mSave" hidden>Save my channels as a file</button><button type="button" id="mLast" hidden></button></nav>
     <p id="mNote" role="status"></p><ol id="mFound"></ol>
-    <dl><dt>Audius</dt><dd>Playlists and tracks play through the car radio. No account needed.</dd><dt>YouTube</dt><dd>Playlists and videos play in YouTube’s own window beside the road. YouTube wants it visible, so hiding it pauses it.</dd><dt>Internet radio, M3U, PLS</dt><dd>Any link that starts with https.</dd><dt>Your files</dt><dd>Choose them, or drop them on the game. They never leave your device.</dd><dt>Spotify, Apple Music and others</dt><dd>They do not allow games to play them. Paste a link and the radio goes quiet, so you can play them in their own app.</dd></dl>
-    <p class="fine">A link is opened by your own browser, so Audius, YouTube or the station sees your internet address, as on their own pages. Nothing about your music is sent to this game. YouTube: <a href="https://www.youtube.com/t/terms">terms</a>, <a href="https://policies.google.com/privacy">Google’s privacy policy</a>.</p>
+    <dl><dt>World radio</dt><dd>Thousands of internet stations from every country, listed by the volunteers of <a href="https://www.radio-browser.info">Radio Browser</a>.</dd><dt>Internet Archive</dt><dd>Free albums of net labels and recorded concerts.</dd><dt>My channels</dt><dd>Whatever plays from a link can go on your dial. Up to twelve, right behind the stations.</dd><dt>Audius</dt><dd>Playlists and tracks play through the car radio. No account needed.</dd><dt>YouTube</dt><dd>Playlists and videos play in YouTube’s own window beside the road. YouTube wants it visible, so hiding it pauses it.</dd><dt>Internet radio, M3U, PLS, XSPF</dt><dd>Any link that starts with https, or several at once.</dd><dt>Your files</dt><dd>Choose them, or drop them on the game. They never leave your device.</dd><dt>Spotify, Apple Music and others</dt><dd>They do not allow games to play them. Paste a link and the radio goes quiet, so you can play them in their own app.</dd></dl>
+    <p class="fine">A link is opened by your own browser, so Audius, YouTube, Radio Browser, the Internet Archive or the station sees your internet address, as on their own pages. Nothing about your music is sent to this game. YouTube: <a href="https://www.youtube.com/t/terms">terms</a>, <a href="https://policies.google.com/privacy">Google’s privacy policy</a>.</p>
     </details>
     <button class="reset" data-reset="sound"></button>
   </div>
@@ -266,7 +275,7 @@
   <h2>Pulled over</h2>
   <div id="pMain">
     <button id="resume" class="main first">Keep driving</button>
-    <nav class="tiles" aria-label="This drive"><button id="pMap" hidden>Map</button><button id="pJob" hidden>Drop the job</button><button id="pRoad">Back on the road</button><button id="pFilm">Replay and photos</button><button id="pCar">Change car</button><button id="setupBtn">Car setup</button></nav>
+    <nav class="tiles" aria-label="This drive"><button id="pMap" hidden>Map</button><button id="pJob" hidden>Drop the job</button><button id="pRoad">Back on the road</button><button id="pFilm">Replay and photos</button><button id="pCar">Change car</button><button id="pLevel">Level and goals</button><button id="setupBtn">Car setup</button><button id="pAuto" aria-pressed="false">Auto drive</button></nav>
     <nav class="tiles" aria-label="The game"><button id="setBtn2">Settings</button><button id="keysBtn">Controls</button><button id="dbgBtn">Debug menu</button><button id="quit">Main menu</button></nav>
   </div>
   <div id="pNow"><div class="chips" data-presets="short" role="group" aria-label="Driving preset"><span>Driving</span></div><div id="pCity" data-city="cityHour cityWeather" hidden></div></div>
@@ -278,6 +287,13 @@
   <nav><button id="fmPlay" class="main">Replay</button><button id="fmAuto" aria-pressed="false">Film cameras</button><button id="fmSave">Save picture</button><button id="fmHide">Hide this</button><button id="fmDone">Done</button></nav>
   <div class="grid"><label>Lens<input type="range" id="fmLens" min="18" max="85" step="1"></label><label>Tilt<input type="range" id="fmTilt" min="-0.6" max="0.6" step="0.02"></label></div>
   <div id="fmLook" class="chips" role="group" aria-label="Look"></div>
+</section>
+
+<section id="career" class="panel wide" hidden aria-label="Level and goals">
+  <header id="crTop"></header>
+  <div><h3>Goals</h3><ol id="crGoals" class="goals"></ol><h3 id="crCarsHead">Cars to earn</h3><ol id="crCars" class="goals"></ol></div>
+  <div><h3>What earns points</h3><dl id="crPays"></dl><p class="soft">Crashes, wrecks and lost races never take anything away.</p></div>
+  <nav><button id="crDone" class="main first">Done</button></nav>
 </section>
 
 <section id="lag" class="panel" hidden aria-label="Lag test">
@@ -323,6 +339,7 @@
     <svg viewBox="0 0 200 150" aria-hidden="true"><path class="rail" d="M22 138A88 88 0 1 1 178 138"/><path class="red" d="M22 138A88 88 0 1 1 178 138" pathLength="100"/><path id="rev" d="M22 138A88 88 0 1 1 178 138" pathLength="100"/><path class="rail thin" d="M60 145H140"/><path id="nos" d="M60 145H140" pathLength="100"/></svg>
     <b id="spd">0</b><span id="spdU">km/h</span><span id="gear">1</span><span id="held"></span><i id="indL"></i><i id="indR"></i>
   </div>
+  <button id="autoOn" hidden><b>Auto drive</b><span></span></button>
   <div id="radioNow"><b id="rName"></b><span id="rSong"></span></div>
   <div id="place"><b id="pName"></b><span id="pSub"></span></div>
   <div id="town"><canvas id="map" width="400" height="300" aria-label="Map"></canvas><div id="tGoal"><i id="tArrow"></i><span id="tFar"></span></div><div id="tHead"><b id="tPos"></b><span id="tOf"></span><em id="tSub"></em><b id="tCash"></b></div><div id="tHurt" aria-label="Condition of the car"><i></i></div><div id="tCops"><b>Police</b><i></i><i></i><i></i><i></i><i></i></div></div><div id="tags" aria-hidden="true"></div><div id="big" aria-live="assertive"></div>
@@ -330,7 +347,7 @@
 </div>
 <aside id="tube" aria-label="YouTube" hidden><div id="tubeBox"></div><b id="tubeName"></b><nav><button id="tubeNext">Next</button><button id="tubeFold">Hide</button><button id="tubeOff">Close</button></nav></aside>
 <div id="drawer" aria-label="Car console"><div id="ctl"></div></div>
-<div id="touch"><div id="tPad" aria-label="Slide to steer"><i id="tKnob"></i></div><button data-touch-key="left" aria-label="Steer left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-8 7 8 7z" fill="currentColor"/></svg></button><button data-touch-key="right" aria-label="Steer right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l8 7-8 7z" fill="currentColor"/></svg></button><button data-touch-key="brake" aria-label="Brake, then reverse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h10v14H7z M7 9.5h10M7 14.5h10"/></svg></button><button data-touch-key="gas" aria-label="Go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4v7H9v-7H5z" fill="currentColor"/></svg></button><button data-touch-key="nos" aria-label="NOS">NOS</button><button data-touch-key="drift" aria-label="Handbrake, big">Drift</button><button data-touch-key="map" aria-label="Map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l5-2 6 2 5-2v12l-5 2-6-2-5 2zM9 5v12M15 7v12"/></svg></button><button data-touch-key="recover" aria-label="Back on the road"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12a6 6 0 106-6H7"/><path d="M10 3L7 6l3 3"/></svg></button><button data-touch-key="radio" aria-label="Next station"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l9-2v11"/><circle cx="7" cy="17" r="2" fill="currentColor"/><circle cx="16" cy="15" r="2" fill="currentColor"/></svg></button><button data-touch-key="hand" aria-label="Handbrake"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M10 16V8h2.5a2.3 2.3 0 010 4.6H10"/></svg></button><button data-touch-key="horn" aria-label="Horn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l8 4V6l-8 4z"/><path d="M18 9.5c1 1.5 1 3.5 0 5"/></svg></button><button data-touch-key="lights" aria-label="Headlights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c5 0 8 2.5 8 6s-3 6-8 6z"/><path d="M8 8l-4 1M8 12H4M8 16l-4 1"/></svg></button><button data-touch-key="console" aria-label="Radio, climate and lights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 16h14"/><circle cx="9" cy="8" r="2" fill="currentColor"/><circle cx="15" cy="16" r="2" fill="currentColor"/></svg></button><button data-touch-key="view" aria-label="Change view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l1.5-2h5L16 8h4v10H4z"/><circle cx="12" cy="13" r="3"/></svg></button><button data-touch-key="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button></div>
+<div id="touch"><div id="tPad" aria-label="Slide to steer"><i id="tKnob"></i></div><button data-touch-key="left" aria-label="Steer left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-8 7 8 7z" fill="currentColor"/></svg></button><button data-touch-key="right" aria-label="Steer right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l8 7-8 7z" fill="currentColor"/></svg></button><button data-touch-key="brake" aria-label="Brake, then reverse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h10v14H7z M7 9.5h10M7 14.5h10"/></svg></button><button data-touch-key="gas" aria-label="Go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4v7H9v-7H5z" fill="currentColor"/></svg></button><button data-touch-key="nos" aria-label="NOS">NOS</button><button data-touch-key="drift" aria-label="Handbrake, big">Drift</button><button data-touch-key="map" aria-label="Map"><svg class="forAuto" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M3.8 10.5L9.9 11.4M20.2 10.5L14.1 11.4M12 14.2V20.4"/></svg><svg class="forMap" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l5-2 6 2 5-2v12l-5 2-6-2-5 2zM9 5v12M15 7v12"/></svg></button><button data-touch-key="recover" aria-label="Back on the road"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12a6 6 0 106-6H7"/><path d="M10 3L7 6l3 3"/></svg></button><button data-touch-key="radio" aria-label="Next station"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l9-2v11"/><circle cx="7" cy="17" r="2" fill="currentColor"/><circle cx="16" cy="15" r="2" fill="currentColor"/></svg></button><button data-touch-key="hand" aria-label="Handbrake"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M10 16V8h2.5a2.3 2.3 0 010 4.6H10"/></svg></button><button data-touch-key="horn" aria-label="Horn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l8 4V6l-8 4z"/><path d="M18 9.5c1 1.5 1 3.5 0 5"/></svg></button><button data-touch-key="lights" aria-label="Headlights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c5 0 8 2.5 8 6s-3 6-8 6z"/><path d="M8 8l-4 1M8 12H4M8 16l-4 1"/></svg></button><button data-touch-key="console" aria-label="Radio, climate and lights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 16h14"/><circle cx="9" cy="8" r="2" fill="currentColor"/><circle cx="15" cy="16" r="2" fill="currentColor"/></svg></button><button data-touch-key="view" aria-label="Change view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l1.5-2h5L16 8h4v10H4z"/><circle cx="12" cy="13" r="3"/></svg></button><button data-touch-key="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button></div>
 <aside id="dbg" hidden aria-label="Debug menu"></aside>
 <script type="module" src="js/main.js"></script>
 </body>
