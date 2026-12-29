@@ -21,7 +21,7 @@ describe('REQ-210 scenery stands on the ground', () => {
 });
 describe('REQ-211 tunnels are smooth', () => {
   it('REQ-211.a daylight goes and comes back over many metres', () => { const r = all(), at = s => r.cover(s); expect(at(0)).toBe(1); expect(at(400)).toBe(0); let was = at(-260); for (let s = -260; s < 260; s++) { expect(Math.abs(at(s) - was)).toBeLessThan(.04); was = at(s); } });
-  it('REQ-211.b the rock begins behind the lining, on both sides', () => { const r = all(); for (const q of [-1, 1]) { expect(heightAt(r, q * (H + 1.5), 0)).toBeLessThan(2); expect(heightAt(r, q * (H + 2.5), 0)).toBeGreaterThan(10); } });
+  it('REQ-211.b the rock begins behind the lining, on both sides', () => { const r = all(); for (const q of [-1, 1]) { expect(heightAt(r, q * (H + 1.6), 0)).toBeLessThan(2); expect(heightAt(r, q * (H + 2.5), 0)).toBeGreaterThan(10); } });
 });
 it('EC-1 a drive that stays in one place has no tunnel', () => { const r = new Route([2], 5200, 7); for (const s of [0, 60, 2600]) { expect(r.cover(s)).toBe(0); expect(r.lamps(s)).toBe(1); } });
 it('EC-2 level ground never lifts the verge beside the road', () => { const p = { x: H + 40, s: 500, wide: 60, long: 40, y: 5 }; expect(foot.onPad(p, H + 1.5, 500)).toBe(0); expect(foot.onPad(p, H + 40, 500)).toBe(1); expect(foot.onPad(p, H + 40, 700)).toBe(0); });

@@ -11,7 +11,7 @@ describe('REQ-218 points and levels', () => {
 });
 describe('REQ-219 goals', () => {
   it('REQ-219.a three goals at a time; a met one pays and makes room for another', () => { const C = L.cleanCareer(null), g = C.goals[0], got = L.gain(C, L.GOALS[g.id].what, g.need); expect(got.met.length).toBe(1); expect(got.met[0].prize).toBeGreaterThan(0); expect(C.goals.length).toBe(3); expect(new Set(C.goals.map(q => q.id)).size).toBe(3); expect(C.goals.some(q => q.id === g.id)).toBe(false); });
-  it('REQ-219.b higher levels ask for more', () => { for (const id in L.GOALS) expect(L.asks(id, 30)).toBeGreaterThan(L.asks(id, 1)); });
+  it('REQ-219.b higher levels ask for more', () => { expect(Object.keys(L.GOALS || {}).length).toBeGreaterThan(5); for (const id in L.GOALS) expect(L.asks(id, 30)).toBeGreaterThan(L.asks(id, 1)); });
 });
 it('REQ-220.a the menu and the pause page lead to the level page', () => { for (const id of ['careerBtn', 'pLevel', 'career', 'crGoals', 'crCars', 'crPays']) expect(page, id).toContain(`id="${id}"`); });
 it('EC-1 who played before does not start from nothing', () => { expect(S.cleanSettings({ km: 20, deeds: { win: 2 } }).career.xp).toBeGreaterThan(600); expect(S.cleanSettings({}).career.xp).toBe(0); });
