@@ -139,6 +139,14 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | replay | Watching the reel, with film cameras or one's own | benchmark run |
 | photo mode | Time stands still and the camera walks round the car | view |
 | lag test | Four short drives Downtown that show what is slow | benchmark run |
+| pad | Level ground under a landmark, running out into the land | bay |
+| lining | The inner wall of a tunnel, 1.6 m from the road | barrier |
+| cover | How much of the sky a tunnel hides, 0 to 1 | hiding place |
+| look | How one car is dressed: finish, wheels, windows, colours | part, preset |
+| level | How far a player has come; opens parts and looks | stage, graphics mode |
+| goal | One of three things to drive for, paid when met | event, job |
+| channel | A link the player put on the dial | station |
+| auto drive | The car drives itself until the player takes over | Drift Off |
 
 ## Features
 - FEAT-001 Benchmark run (see docs/features/FEAT-001.md)
@@ -209,6 +217,12 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-066 Replay, photos and the lag test (see docs/features/FEAT-066.md)
 - FEAT-067 What a walk through the live game turned up (see docs/features/FEAT-067.md)
 - FEAT-068 One look for every page (see docs/features/FEAT-068.md)
+- FEAT-069 Scenery on the ground, tunnels without a jump (see docs/features/FEAT-069.md)
+- FEAT-070 Solid cars, and a getaway one can win (see docs/features/FEAT-070.md)
+- FEAT-071 Parts and looks for each car (see docs/features/FEAT-071.md)
+- FEAT-072 Levels and goals (see docs/features/FEAT-072.md)
+- FEAT-073 More channels (see docs/features/FEAT-073.md)
+- FEAT-074 Auto drive (see docs/features/FEAT-074.md)
 
 ## Non-goals
 - Losing points or progress for a collision. Damage can be switched off (ADR-018, ADR-021)

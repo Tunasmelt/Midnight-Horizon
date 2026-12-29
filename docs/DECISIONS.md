@@ -269,3 +269,10 @@ Append-only. Supersede, never edit.
 - Decision: `js/ui/` holds the interface, one file for each screen; `js/car/` holds what draws a car; `js/city/` and `js/net/` stay; `docs/notes/` holds lists that are not specs. The four modes moved to `js/modes.js`, so the interface no longer imports the whole game. The files that locked tests name stay where they are.
 - Alternatives: moving everything and reopening the features whose tests name a path. That is the owner's call, and the player would notice nothing.
 - Consequences: a new screen goes into `js/ui/`, and `js/` still has 54 files side by side.
+
+## ADR-045 — Levels that only go up, and a switch that opens everything
+- Date: 2026-12-29
+- Context: the owner wants proper levels and more to put on a car, and also a way to have all of it at once. A collision must never cost points, and the non-goals rule out accounts.
+- Decision: points lie in the saved settings of the device (`career`). No action has a negative worth. A level opens parts and looks for buying; the setting "Parts and looks" opens all of them for nothing, and what is fitted then stays. Kilometres the car drives by itself earn no points. Parts still do nothing in a room.
+- Alternatives: levels that open modes or places, which would have locked away what players have now; points on a server.
+- Consequences: a player can open everything in two clicks. It harms nobody, because rooms ignore it.
