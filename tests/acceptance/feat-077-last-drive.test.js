@@ -64,6 +64,8 @@ describe('edge cases', () => {
     expect(MODES.journey.seq).toEqual([0, 1, 3, 5, 4, 2]); expect(MODES.journey.len).toBe(5200);
     expect(Object.keys(MODES)).toEqual(['journey', 'arcade', 'town', 'trance']);
     expect(JSON.parse(fs.readFileSync('assets/radio/tracks.json', 'utf8')).stations.some(s => s.id === 'lasttape')).toBe(false);
+    const t = T.cleanTapes(null);
+    expect(L.mayDrive(t)).toBe(false); expect(L.finish(t, 99 * L.LAST.len)).toBe(false); expect(t.aired).toBe(false);
   });
   it('EC-2 driving on does not end it twice', () => {
     const t = structuredClone(full), end = 6 * L.LAST.len;

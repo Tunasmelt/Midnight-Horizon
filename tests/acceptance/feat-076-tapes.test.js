@@ -99,7 +99,10 @@ describe('REQ-228 an old car is restored in three steps', () => {
     expect(T.whole(tapes)).toBe(false); expect(T.whole(full)).toBe(true);
   });
   it('REQ-228.d the classic cars stay open to everyone', () => {
-    for (const id of IDS) expect(isOpen(id, cleanSettings(null).deeds, false)).toBe(true);
+    const fresh = cleanSettings(null);
+    expect(Object.keys(T.OLD).sort()).toEqual([...IDS].sort());
+    expect(fresh.tapes.cars).toEqual({});
+    for (const id of IDS) expect(isOpen(id, fresh.deeds, false), id).toBe(true);
   });
 });
 

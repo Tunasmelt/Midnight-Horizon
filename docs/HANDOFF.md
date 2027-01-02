@@ -31,15 +31,15 @@ The Stop hook rewrites the auto block below. Read it at session start; never @-i
 - Next: the owner's numbers from the speed test; what the owner says after driving on a phone.
 - Harness state (`.harness/`) is not in git, so a fresh clone shows every feature as draft.
 - Not yet checked: frame rate on a real graphics card, the radio by ear, a real phone, a gamepad.
-- 2027-01-02: FEAT-075 to FEAT-077 (The Last Tape) on `feat/last-tape`. Tests were written first and run with `npx vitest run`, but the harness has not verified them: on Windows it cannot start its test runner (ENOENT), so record-red, verify and regress need Linux, or the owner changes the runner in the harness config. Names on `Game` that are taken: `last` (the last drive is on), `oldShown` (the old car in the showroom), `listening`. Nobody has judged the song by ear yet (REQ-225.e).
+- 2027-01-02: FEAT-075 to FEAT-077 (The Last Tape) on `feat/last-tape`. Tests were written first and run with `npx vitest run`, since on Windows the harness cannot start its test runner (ENOENT). Run it in WSL: a clone in `~/midnight-verify` with Node 24 in `~/.local` (Node 26 needs libatomic1). Its state is kept in that clone, not here. The red was recorded there afterwards, with `js/`, `index.html` and `style.css` as on main. Names on `Game` that are taken: `last` (the last drive is on), `oldShown` (the old car in the showroom), `listening`. Nobody has judged the song by ear yet (REQ-225.e).
 
 <!-- auto:start -->
-Updated: 2027-01-02T12:38:19.830Z
+Updated: 2027-01-02T12:45:15.811Z
 Branch: feat/last-tape
 Last commits:
+- 40cf10c Refresh the handoff note's automatic block
 - 1c53d18 FEAT-075 to FEAT-077: The Last Tape, a story to find, restore and drive
 - b7f479b Merge pull request #29 from Tunasmelt/feat/levels-and-parts
-- 128ead7 FEAT-069 to FEAT-074: scenery on the ground, solid cars, parts and looks, levels, channels, auto drive
 Features:
 - none started
 Active run: none
