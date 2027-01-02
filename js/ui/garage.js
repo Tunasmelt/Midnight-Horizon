@@ -205,6 +205,7 @@ export const Garage = Base =>
     }
     /** Walks to the next car in the showroom, or swaps the car from the setup tab. */
     async stepCar(d) {
+      if (this.g.oldShown) return;
       const g = this.g,
         ids = Object.keys(GARAGE).filter(id => g.garage || isOpen(id, g.set.deeds, g.set.cars == 'all'));
       if (g.garage) {

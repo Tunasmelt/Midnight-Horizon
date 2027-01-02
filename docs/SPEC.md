@@ -147,6 +147,11 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 | goal | One of three things to drive for, paid when met | event, job |
 | channel | A link the player put on the dial | station |
 | auto drive | The car drives itself until the player takes over | Drift Off |
+| old car | One of five worn classic cars that stand Downtown with a tape inside | traffic car, wreck |
+| tape | What an old car holds: one stem of the song, and a piece of the story | track, channel |
+| stem | One of the five strands of the song: drums, bass, chords, melody, voice | layer, track |
+| restore | To wash, mend and paint an old car | part, look |
+| last drive | The one drive through all six places that plays the whole song | route, event |
 
 ## Features
 - FEAT-001 Benchmark run (see docs/features/FEAT-001.md)
@@ -223,6 +228,9 @@ One meaning per term. Code, tests, tickets and docs use these words and no synon
 - FEAT-072 Levels and goals (see docs/features/FEAT-072.md)
 - FEAT-073 More channels (see docs/features/FEAT-073.md)
 - FEAT-074 Auto drive (see docs/features/FEAT-074.md)
+- FEAT-075 A song in five stems (see docs/features/FEAT-075.md)
+- FEAT-076 Old cars with a tape (see docs/features/FEAT-076.md)
+- FEAT-077 The last drive (see docs/features/FEAT-077.md)
 
 ## Non-goals
 - Losing points or progress for a collision. Damage can be switched off (ADR-018, ADR-021)

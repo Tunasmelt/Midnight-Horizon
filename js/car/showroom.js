@@ -239,7 +239,7 @@ export class Showroom {
       if (!c) return;
       const o = this.walk.offset(i),
         side = Math.min(1, Math.abs(o));
-      c.stand.visible = Math.abs(o) < 1.7 && (inn.at < 0.25 || Math.abs(o) < 0.5);
+      c.stand.visible = Math.abs(o) < (this.game.oldShown ? 0.5 : 1.7) && (inn.at < 0.25 || Math.abs(o) < 0.5);
       c.stand.position.set(o * GAP, -(c.low || 0), -Math.abs(o) * 2.6);
       if (c.shade) c.shade.position.y = 0.004 + (c.low || 0);
       // Neighbours wait at an angle; the middle one follows the player's hand.

@@ -276,3 +276,10 @@ Append-only. Supersede, never edit.
 - Decision: points lie in the saved settings of the device (`career`). No action has a negative worth. A level opens parts and looks for buying; the setting "Parts and looks" opens all of them for nothing, and what is fitted then stays. Kilometres the car drives by itself earn no points. Parts still do nothing in a room.
 - Alternatives: levels that open modes or places, which would have locked away what players have now; points on a server.
 - Consequences: a player can open everything in two clicks. It harms nobody, because rooms ignore it.
+
+## ADR-046 — A story one can ignore, and a song made in code
+- Date: 2027-01-02
+- Context: the owner wants The Last Tape: a story of a lost album, told through old cars. Stems of one song are needed, which the free tracks on the radio do not have, and ADR-005 says paid tracks need the owner's yes.
+- Decision: the song is notes in code (`js/song.js`), played by the game's own synth on one clock, with a level for each stem. The voice is a sung vowel made by filters, without words. The five classic cars are the old cars; they stay open to everyone. The story adds no clock and takes nothing away, and its station comes onto the dial only at its end.
+- Alternatives: a recorded song in stems, better to hear but paid; new car models, which would have meant new assets; closing the classics until they are found, which takes away what players have.
+- Consequences: the song is as good as the synth. Recorded stems can take its place later: only `js/deck.js` would change.

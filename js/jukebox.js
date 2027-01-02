@@ -20,23 +20,7 @@ export class Jukebox {
     this.where = 'radio';
     this.asked = 0;
     const g = game;
-    for (const S of STATIONS) {
-      const b = el('button', 0, S.name);
-      b.dataset.station = S.id;
-      b.title = S.tag;
-      b.append(el('em', 0, S.tag));
-      b.onclick = () => {
-        this.quiet();
-        g.audio.start();
-        g.audio.find(S.id);
-        g.audio.on = true;
-        g.audio.tune(g.audio.st);
-        g.set.station = S.id;
-        g.save();
-        this.sync();
-      };
-      $('mStations').append(b);
-    }
+    this.fill();
     for (const [id, name] of [
       ['radio', 'World radio'],
       ['archive', 'Internet Archive'],
@@ -111,6 +95,29 @@ export class Jukebox {
   say(text) {
     $('mNote').textContent = text;
     if (document.body.dataset.ui === 'game') this.g.ui.toast(text, 3);
+  }
+  /** A button for every station on the dial. Once more when one was added. */
+  fill() {
+    const g = this.g,
+      list = [];
+    for (const S of STATIONS) {
+      const b = el('button', 0, S.name);
+      b.dataset.station = S.id;
+      b.title = S.tag;
+      b.append(el('em', 0, S.tag));
+      b.onclick = () => {
+        this.quiet();
+        g.audio.start();
+        g.audio.find(S.id);
+        g.audio.on = true;
+        g.audio.tune(g.audio.st);
+        g.set.station = S.id;
+        g.save();
+        this.sync();
+      };
+      list.push(b);
+    }
+    $('mStations').replaceChildren(...list);
   }
   sync() {
     const g = this.g,

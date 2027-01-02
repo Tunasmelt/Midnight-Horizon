@@ -31,3 +31,16 @@ The Stop hook rewrites the auto block below. Read it at session start; never @-i
 - Next: the owner's numbers from the speed test; what the owner says after driving on a phone.
 - Harness state (`.harness/`) is not in git, so a fresh clone shows every feature as draft.
 - Not yet checked: frame rate on a real graphics card, the radio by ear, a real phone, a gamepad.
+- 2027-01-02: FEAT-075 to FEAT-077 (The Last Tape) on `feat/last-tape`. Tests were written first and run with `npx vitest run`, but the harness has not verified them: on Windows it cannot start its test runner (ENOENT), so record-red, verify and regress need Linux, or the owner changes the runner in the harness config. Names on `Game` that are taken: `last` (the last drive is on), `oldShown` (the old car in the showroom), `listening`. Nobody has judged the song by ear yet (REQ-225.e).
+
+<!-- auto:start -->
+Updated: 2027-01-02T12:30:54.104Z
+Branch: feat/last-tape
+Last commits:
+- b7f479b Merge pull request #29 from Tunasmelt/feat/levels-and-parts
+- 128ead7 FEAT-069 to FEAT-074: scenery on the ground, solid cars, parts and looks, levels, channels, auto drive
+- 7289f21 Two tests that proved nothing now do
+Features:
+- none started
+Active run: none
+<!-- auto:end -->

@@ -3,6 +3,8 @@
 import { clamp, lerp, rng } from './core.js';
 import { pickFile, layers, hearing, ducked, LEVELS, kindOf, NEEDED, LOOPS } from './samples.js';
 import { Playlist, Shelf, nowPlaying, stationsWith } from './playlist.js';
+import { Deck } from './deck.js';
+import { LOOP, SONG, STEMS } from './song.js';
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 /** the tune each station makes up when its tracks can't load, and how loud its tracks and tune are */
 const TUNES = {
@@ -87,6 +89,10 @@ export async function loadStations() {
   }
   STATIONS.splice(0, 99, ...stationsWith(list.stations).map(s => ({ ...(TUNES[s.id] || TUNES.lowlight), ...s })));
 }
+/** The song of the last tape as a station. It comes onto the dial at the end of the last drive. */
+const TAPE = { id: 'lasttape', freq: '106.1', name: 'The Last Tape', tag: SONG.title, tracks: [], bpm: SONG.bpm, loud: 1, deck: true };
+/** How loud the tape deck is beside the recorded stations. */
+const DECK = 0.9;
 export class Audio {
   constructor() {
     this.ok = false;
@@ -219,6 +225,8 @@ export class Audio {
     const pr = f('peaking', 1700, 0.8, this.bus);
     pr.gain.value = 2.5;
     this.mix = g(1.9, pr);
+    // What the radio itself plays. It steps back for a tape.
+    this.dial = g(1, this.mix);
     this.rv_ = c.createConvolver();
     const il = c.sampleRate * 1.7,
       ib = c.createBuffer(2, il, c.sampleRate);
@@ -265,7 +273,7 @@ export class Audio {
     const k = S.loud;
     const v = this.c.createGain();
     v.gain.value = k;
-    v.connect(this.mix);
+    v.connect(this.dial || this.mix);
     const s = this.c.createGain();
     s.gain.value = k;
     s.connect(this.verb);
@@ -287,6 +295,17 @@ export class Audio {
     return p;
   }
   start_(S, quiet) {
+    if (S.deck) {
+      this.tk = (this.tk || 0) + 1;
+      clearTimeout(this.rto);
+      if (this.src) this.fadeOut(this.src, 0.1);
+      this.src = null;
+      this.real = 'on';
+      this.title = this.by = SONG.title;
+      this.maker = '';
+      this.changed = (this.changed || 0) + 1;
+      return;
+    }
     this.real = 'wait';
     clearTimeout(this.rto);
     this.rto = setTimeout(() => {
@@ -351,7 +370,7 @@ export class Audio {
         g.gain.setValueAtTime(0.0001, at);
         g.gain.linearRampToValueAtTime(S.gain || 0.62, at + fade);
         s.connect(g);
-        g.connect(this.mix);
+        g.connect(this.dial || this.mix);
         s.start(at, from);
         if (!join && old) this.fadeOut(old, 2.4);
         this.src = { s, g, end: at + b.duration - from, S };
@@ -392,6 +411,10 @@ export class Audio {
     }
     if (!this.ok) return;
     const S = STATIONS[this.st];
+    if (S.deck) {
+      this.deck?.wind(0);
+      return;
+    }
     if (this.src) this.src.next = true;
     this.put(S, this.coming_(S), { fade: 0.6 });
   }
@@ -457,7 +480,7 @@ export class Audio {
     // Music from elsewhere only goes through the car's speakers when its server allows it. Otherwise it plays as it is.
     if (!plain && !q.plain) {
       if (q.url) a.crossOrigin = 'anonymous';
-      this.c.createMediaElementSource(a).connect(this.mix);
+      this.c.createMediaElementSource(a).connect(this.dial || this.mix);
     } else a.volume = clamp(this.vol * this.rv);
     a.onplaying = () => {
       this.lost = 0;
@@ -535,6 +558,35 @@ export class Audio {
         if (id == 'power') this.on ? this.user.play() : this.user.pause();
       }
     }
+  }
+  // ---- the tape deck ----
+  /** Plays stems of the song over the radio, which steps back by as much. want: { stems, vol, chorus }, chorus for only the part that has them all; null for none. */
+  tape(want) {
+    this.taped = want;
+  }
+  /** Puts the song on the dial, between its neighbours. */
+  airTape() {
+    if (STATIONS.some(s => s.id === TAPE.id)) return;
+    const after = STATIONS.findIndex(s => +s.freq > +TAPE.freq),
+      at = after < 0 ? STATIONS.length : after;
+    STATIONS.splice(at, 0, TAPE);
+    if (at <= this.st) this.st++;
+  }
+  runTape() {
+    const over = this.taped,
+      want = over || (!this.user && this.on && STATIONS[this.st]?.deck ? { stems: STEMS } : null);
+    if (!want && !this.deck) return;
+    this.deck ||= new Deck(this.c, this.mix, this.rv_);
+    const vol = want?.vol ?? 1,
+      part = want ? (want.chorus ? 'chorus' : 'song') : this.tapePart;
+    if (part !== this.tapePart) {
+      this.tapePart = part;
+      if (part === 'chorus') this.deck.wind(LOOP[0], LOOP);
+      else this.deck.wind(0);
+    }
+    if (want) this.tapeVol = vol;
+    this.dial.gain.setTargetAtTime(over ? 1 - vol : 1, this.c.currentTime, 0.1);
+    this.deck.step(want?.stems, this.tapeVol * DECK);
   }
   // ---- instruments ----
   env(t, a, d, v, to) {
@@ -650,6 +702,7 @@ export class Audio {
       o.next = true;
       this.put(o.S, this.coming_(o.S), { fade: 1.6 });
     }
+    this.runTape();
     if (!this.on || this.user || this.real) return;
     if (this.next < c.currentTime - 0.5) this.next = c.currentTime + 0.05;
     while (this.next < c.currentTime + 0.35) {
@@ -748,6 +801,12 @@ export class Audio {
     S(this.master.gain, st.paused ? 0.0 : this.vol, 0.1);
     S(this.world.frequency, this.book ? (inside ? 2600 : 14000) : inside ? 1250 : st.view == 'hood' ? 5200 : 3800, 0.25);
     const since = t - this.boomAt;
+    // On the page of the tapes one hears them alone, without the car.
+    if (!!st.alone !== !!this.alone) {
+      this.alone = !!st.alone;
+      if (!this.alone) this.balance({});
+    }
+    if (this.alone) for (const b of [this.engBus, this.roadBus]) S(b.gain, 0);
     S(this.duck.gain, since < 4 ? ducked(since) : 1, 0.04);
     this.look = st.look || 0;
     S(this.send.gain, 0.42 * (st.cover ?? +!!st.inTun), 0.3);

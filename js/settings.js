@@ -10,6 +10,7 @@ import { cleanPurse } from './purse.js';
 import { cleanChannels } from './channels.js';
 import { cleanDress } from './dress.js';
 import { cleanCareer } from './level.js';
+import { cleanTapes } from './tape.js';
 import { cleanLight, MIXES } from './light.js';
 import { CHOICES } from './city/race.js';
 import { LEVELS } from './samples.js';
@@ -157,6 +158,7 @@ export const KEPT = [
   'purse',
   'dress',
   'career',
+  'tapes',
   'channels',
   'courses',
   'best',
@@ -244,6 +246,7 @@ export function defaults({ still = false } = {}) {
     purse: cleanPurse(null),
     dress: cleanDress(null),
     career: cleanCareer(null),
+    tapes: cleanTapes(null),
     channels: [],
     courses: {},
     best: {},
@@ -287,6 +290,7 @@ export function cleanSettings(saved, { still = false, paints = 1, ...lists } = {
   S.purse = cleanPurse(old.purse);
   S.dress = cleanDress(old.dress);
   S.career = cleanCareer(old.career, old.deeds ? { km: S.km, deeds: S.deeds } : null);
+  S.tapes = cleanTapes(old.tapes);
   S.channels = cleanChannels(old.channels);
   if (!isOpen(S.car, S.deeds, S.cars === 'all')) S.car = usual.car;
   S.paint = Number.isInteger(old.paint) && old.paint >= 0 && old.paint < paints ? old.paint : 0;

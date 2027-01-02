@@ -27,6 +27,7 @@ import { furnish } from './places.js';
 import { pierce } from './hills.js';
 import { plant } from './heights.js';
 import { Work } from './work.js';
+import { OldCars } from './oldcars.js';
 import { Chopper, Strips, flats } from './air.js';
 import { Heli } from './heli.js';
 import { tuned, extras } from '../purse.js';
@@ -108,6 +109,7 @@ export class Town {
     this.bad = false;
     this.force = new Force();
     this.work = new Work(this);
+    this.oldCars = new OldCars(this);
     this.strips = new Strips();
     this.told = new Map();
     this.away = [];
@@ -209,6 +211,7 @@ export class Town {
     g.audio.rotor(0);
     this.heli.hide();
     this.work.clear();
+    this.oldCars.clear();
     this.on = false;
     this.wet = 0;
     flat(false);
@@ -255,6 +258,7 @@ export class Town {
   settle(clear = 26) {
     const p = this.g.player,
       n = this.amount;
+    this.oldCars.clear();
     this.streets.cars = [];
     this.living.clear();
     this.work.clear();
@@ -449,6 +453,7 @@ export class Town {
     this.fuses(dt);
     if (!menu) {
       this.work.step(dt, me);
+      this.oldCars.step(dt, me);
       this.overhead(dt, me);
       this.patrol(dt, me);
     }

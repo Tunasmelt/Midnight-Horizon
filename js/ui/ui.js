@@ -17,8 +17,9 @@ import { City } from './city.js';
 import { Replay } from './replay.js';
 import { Focus } from './focus.js';
 import { Career } from './career.js';
+import { Tapes } from './tapes.js';
 
-export class UI extends Career(Settings(Garage(Fingers(City(Replay(Focus(class {}))))))) {
+export class UI extends Tapes(Career(Settings(Garage(Fingers(City(Replay(Focus(class {})))))))) {
   constructor(g) {
     super();
     this.g = g;
@@ -98,6 +99,7 @@ export class UI extends Career(Settings(Garage(Fingers(City(Replay(Focus(class {
     };
     this.buildShowroom();
     this.buildCareer();
+    this.buildTapes();
     this.buildSettings();
     this.buildConsole();
     this.buildTouch();
@@ -186,12 +188,13 @@ export class UI extends Career(Settings(Garage(Fingers(City(Replay(Focus(class {
     this.placeTouch();
     const d = this.g.set.drive;
     $('goOn').hidden = !d;
-    if (d) $('goOnSub').textContent = `${GARAGE[d.car].name}, ${d.km.toFixed(1)} km in`;
+    if (d) $('goOnSub').textContent = `${d.last ? 'The last drive, ' : ''}${GARAGE[d.car].name}, ${d.km.toFixed(1)} km in`;
     this.levelText();
+    this.tapesText();
     $('total').textContent = this.g.set.km >= 1 ? `${Math.round(this.g.set.km).toLocaleString()} km driven so far` : '';
   }
   show(id) {
-    for (const k of ['menu', 'garage', 'settings', 'pause', 'finish', 'party', 'atlas', 'film', 'lag', 'career']) $(k).hidden = k !== id;
+    for (const k of ['menu', 'garage', 'settings', 'pause', 'finish', 'party', 'atlas', 'film', 'lag', 'career', 'tapes']) $(k).hidden = k !== id;
     document.body.dataset.ui = id || 'game';
   }
   /** Back from a drive, the choice is to keep going. */
@@ -217,7 +220,7 @@ export class UI extends Career(Settings(Garage(Fingers(City(Replay(Focus(class {
       city = mode == 'town',
       seq = (this.seq = city ? Object.keys(EVENTS) : stops(MODES[mode].seq, fixed)),
       spot = k => (city ? { name: EVENTS[k].name, sub: EVENTS[k].line } : BIOMES[k]);
-    if (item == 'resume') stop = Math.max(0, seq.indexOf(g.routeFor(mode).id(d.s)));
+    if (item == 'resume') stop = Math.max(0, seq.indexOf(g.routeFor(mode, d.last).id(d.s)));
     if (!(stop >= 0 && stop < seq.length)) stop = 0;
     this.stop = stop;
     const line = item + seq,
