@@ -45,6 +45,8 @@ import { lampsOn } from './car/fitout.js';
 import { Town, DOWNTOWN, EVENTS, CHOICES } from './city/town.js';
 import { Party } from './net/party.js';
 import { MODES, mayAuto } from './modes.js';
+import { DULL, furtherTapes, nextStep, restore, stemsOf, worn } from './tape.js';
+import { JOINS, LAST, finish, isOver, legAt, mayDrive, stemsAt, toRead } from './tale.js';
 const $ = id => document.getElementById(id);
 const VIEWS = ['cockpit', 'hood', 'chase', 'arcade', 'cine'];
 class Game {
@@ -115,7 +117,10 @@ class Game {
     start.quick = !this.manual && !(await kept('assets/ground_n.webp'));
     this.world.reader();
     await Promise.all([
-      loadStations().then(() => this.audio.find(this.set.station)),
+      loadStations().then(() => {
+        if (this.set.tapes.aired) this.audio.airTape();
+        this.audio.find(this.set.station);
+      }),
       this.world.load(),
       this.sky.load(),
       this.traffic.load(this.phone, !this.manual),
@@ -191,8 +196,9 @@ class Game {
     });
     this.useDriving();
     this.light();
-    this.player.parts = id => fitted(this.set.purse, id);
-    this.player.looks = id => lookOf(this.set.dress, id);
+    // An old car that is being restored stands there bare, whatever the player's own one wears.
+    this.player.parts = id => (this.oldShown ? [] : fitted(this.set.purse, id));
+    this.player.looks = id => lookOf(this.oldShown ? null : this.set.dress, id);
   }
   /** Changes the light mix, in part or whole, and gives it to everything that draws. */
   light(v) {
@@ -273,11 +279,13 @@ class Game {
         S = this.set;
       if (was && S.deeds) richer(S.deeds, was.deeds);
       if (was && S.career) further(S.career, was.career);
+      if (was && S.tapes) furtherTapes(S.tapes, was.tapes);
       localStorage.setItem('mx-settings', JSON.stringify(S));
     } catch (e) {}
   }
   // ---------- modes ----------
-  routeFor(m) {
+  routeFor(m, last = this.last) {
+    if (last && m == 'journey') return new Route(LAST.seq, LAST.len, 7);
     if (this.set.place !== 'route' && m !== 'arcade') {
       if (this.set.place == 'bridge') return new Route([STRAIT.place], 1e9, 7, 3200);
       return new Route([biomeIndex(this.set.place)], 1e9, 7);
@@ -322,6 +330,7 @@ class Game {
     }
     if (n != this.asked) return false;
     this.leaveRoom();
+    this.endTape();
     this.auto = null;
     this.mode = 'town';
     this.paused = false;
@@ -347,7 +356,7 @@ class Game {
     this.ui.enter('town');
     return true;
   }
-  begin(mode, stop = 0) {
+  begin(mode, stop = 0, last = false) {
     this.party.quit();
     if (mode == 'town') return this.beginTown(stop);
     this.town.leave();
@@ -356,8 +365,10 @@ class Game {
     this.wasTown = false;
     this.wide();
     this.leaveRoom();
+    this.endTape();
     this.asked = (this.asked || 0) + 1;
     if (mode != 'trance') this.ownStation();
+    this.last = last && mode == 'journey' && mayDrive(this.set.tapes);
     this.mode = mode;
     const M = MODES[mode];
     this.paused = false;
@@ -396,6 +407,7 @@ class Game {
     const drove = this.mode == 'journey' || this.mode == 'trance';
     this.keepDrive();
     this.leaveRoom();
+    this.endTape();
     this.asked = (this.asked || 0) + 1;
     this.wasTown = false;
     this.town.quit?.();
@@ -657,6 +669,7 @@ class Game {
       s: Math.max(0, p.s),
       lane: clamp(Math.round((p.lat - ROAD.laneX(0)) / ROAD.lane), 0, ROAD.n - 1),
       km: p.odo / 1000,
+      ...(this.last && { last: true }),
     };
     this.save();
   }
@@ -671,7 +684,7 @@ class Game {
         this.ui.toast('That car did not load, so you have this one.', 4);
       }
     if (n != this.asked) return;
-    this.begin(d.mode);
+    this.begin(d.mode, 0, d.last);
     const p = this.player;
     p.place(d.s, Math.min(d.lane, ROAD.n - 1), 20);
     p.odo = d.km * 1000;
@@ -913,8 +926,8 @@ class Game {
     this.save();
   }
   // ---------- showroom ----------
-  async openGarage() {
-    this.room = this.room || new Showroom(this, Object.keys(GARAGE), id => this.colourOf(id));
+  async openGarage(car = this.set.car) {
+    this.room = this.room || new Showroom(this, Object.keys(GARAGE), id => (this.oldShown ? this.oldPaint(id) : this.colourOf(id)));
     if (!this.garage) {
       this.beforeStyle = this.post.style;
       this.styleSet('modern');
@@ -923,7 +936,7 @@ class Game {
     this.player.clean = true;
     this.player.dent();
     this.fade = 1;
-    await this.room.open(this.set.car);
+    await this.room.open(car);
     if (this.garage) this.room.dressAll();
   }
   /** The chosen car goes back on the road. One that never loaded leaves the player with the old car. */
@@ -942,14 +955,145 @@ class Game {
     if (this.placeChanged && this.mode == 'menu') this.toMenu();
     this.placeChanged = false;
   }
+  // ---------- the last tape ----------
+  /** Puts an old car on the floor of the showroom, as far restored as it is. */
+  async showOld(id) {
+    const first = !this.oldShown;
+    this.oldShown = id;
+    if (first) await this.openGarage(id);
+    else {
+      this.room.pick(id);
+      await this.room.fetch(id);
+    }
+    if (this.oldShown) this.wearOld();
+  }
+  oldPaint(id) {
+    const n = this.set.tapes.cars[id] ?? 0;
+    return worn(n).dull ? DULL : null;
+  }
+  wearOld() {
+    const w = worn(this.set.tapes.cars[this.oldShown] ?? 0);
+    this.room.repaint();
+    this.player.cakeU.value.set(0, w.dust);
+    this.player.hurtU.value.set(...w.dents);
+  }
+  hideOld() {
+    this.leaveRoom();
+    this.fade = 0.8;
+  }
+  restoreOld(id) {
+    const S = this.set,
+      step = nextStep(S.tapes, id),
+      said = restore(S.tapes, S.purse, id);
+    if (!said) return said;
+    if (said == 'poor') {
+      this.ui.toast('Not enough money yet', 2.6, 'Taxi rides, deliveries and getaways in Downtown pay');
+      return said;
+    }
+    this.fade = 0.7;
+    if (this.garage) this.wearOld();
+    this.audio.start();
+    this.audio.chime(2);
+    const done = !nextStep(S.tapes, id);
+    this.ui.toast(
+      done ? `${GARAGE[id].name}: its tape plays` : { wash: 'Clean', mend: 'Mended' }[step.id],
+      3,
+      mayDrive(S.tapes) ? 'That was the last one. One drive is left' : '',
+    );
+    if (done) this.listen(true);
+    this.save();
+    return said;
+  }
+  /** Plays the stems the player has, without the car. */
+  listen(on) {
+    if (!on && !this.listening) return;
+    this.listening = on;
+    if (!on) {
+      this.audio.tape(null);
+      return;
+    }
+    this.audio.start();
+    if (!this.audio.on) this.audio.radio('power');
+    this.audio.tape({ stems: stemsOf(this.set.tapes), chorus: true });
+  }
+  /** Goes Downtown and marks an old car on the map. */
+  async lookFor(id) {
+    if (this.mode == 'town' && this.town.work.open) {
+      this.hideOld();
+      this.pause(false);
+    } else if (!(await this.beginTown('cruise', 0))) return;
+    this.town.oldCars.point(id);
+    this.ui.toast('Marked on the map', 3, 'Follow the arrow, and listen');
+  }
+  lastDrive() {
+    if (!mayDrive(this.set.tapes)) return;
+    this.begin('journey', 0, true);
+    this.ui.toast('The last drive', 6, 'Six places, and one more tape in each');
+  }
+  /** Lets go of the tape of the last drive. */
+  endTape() {
+    if (this.last) this.audio.tape(null);
+    if (this.last && this.audio.user?.guest == LAST.title) this.audio.tune(this.audio.st, true);
+    this.last = false;
+    this.lastLeg = this.lastOver = undefined;
+  }
+  /** The music of the last drive: one more stem in each place, and the song on the air at the end. */
+  lastTape() {
+    if (!this.last || this.mode != 'journey') return;
+    const { audio, set } = this,
+      s = this.player.s,
+      mine = () => audio.user?.guest == LAST.title;
+    this.lastOver ??= set.tapes.aired && isOver(s);
+    if (this.lastOver) return;
+    if (isOver(s)) {
+      this.lastOver = true;
+      const first = finish(set.tapes, s),
+        heard = mine();
+      audio.tape(null);
+      audio.airTape();
+      this.jukebox.fill();
+      if (first || heard) {
+        audio.find('lasttape');
+        audio.tune(audio.st);
+        audio.nextTrack();
+        set.station = 'lasttape';
+      }
+      this.jukebox.sync();
+      if (first) {
+        const end = toRead(set.tapes).at(-1);
+        this.ui.toast(end.title, 12, end.text);
+      }
+      this.keepDrive();
+      this.save();
+      return;
+    }
+    const leg = legAt(s);
+    if (this.lastLeg === undefined) {
+      this.jukebox.quiet();
+      audio.guest(LAST.title);
+      audio.guestNow = JOINS[leg];
+      audio.tapePart = null;
+    } else if (leg != this.lastLeg) {
+      audio.guestNow = JOINS[leg];
+      this.ui.tell(JOINS[leg], leg == LAST.seq.length - 1 ? 'The last place' : `${leg + 1} of 5 tapes`);
+    }
+    this.lastLeg = leg;
+    // Who turns to another station has it. The tape comes back with the next last drive.
+    audio.tape(mine() ? { stems: stemsAt(s) } : null);
+  }
   /** Whatever ends the showroom, the player's car gets its body back. */
   leaveRoom() {
     if (!this.garage) return;
     const p = this.player,
       m = p.m;
+    const old = this.oldShown;
     this.garage = false;
+    this.oldShown = null;
+    this.listen(false);
     p.clean = false;
+    p.cakeU.value.set(0, 0);
     p.dent();
+    if (old) p.recolor(m, p.paintC);
     p.body.add(m.grp);
     p.chassis.add(m.under);
     this.styleSet(this.beforeStyle);
@@ -1681,7 +1825,7 @@ class Game {
     if (!this.manual) this.padIn = this.pad();
     if (this.garage) {
       this.room.update(real);
-      this.audio.update(dt, this.player, { ...this.st, paused: true });
+      this.audio.update(dt, this.player, { ...this.st, paused: !this.listening, alone: this.listening });
       this.fade = Math.max(0, this.fade - real * 1.6);
       this.ui.update(real);
       this.dbg.update(real);
@@ -1698,6 +1842,7 @@ class Game {
     }
     const p = this.player;
     if (!this.paused) {
+      this.lastTape();
       const id = this.placeId();
       if (id !== this.biomeId || this.dirtyPlace) {
         this.dirtyPlace = false;

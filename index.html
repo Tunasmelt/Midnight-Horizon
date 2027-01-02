@@ -50,6 +50,8 @@
 <link rel="modulepreload" href="js/channels.js">
 <link rel="modulepreload" href="js/dress.js">
 <link rel="modulepreload" href="js/level.js">
+<link rel="modulepreload" href="js/tape.js">
+<link rel="modulepreload" href="js/song.js">
 <link rel="modulepreload" href="js/city/race.js">
 <link rel="modulepreload" href="js/city/map.js">
 <link rel="modulepreload" href="js/city/hills.js">
@@ -83,6 +85,7 @@
 <link rel="modulepreload" href="js/post.js">
 <link rel="modulepreload" href="js/audio.js">
 <link rel="modulepreload" href="js/playlist.js">
+<link rel="modulepreload" href="js/deck.js">
 <link rel="modulepreload" href="js/ui/ui.js">
 <link rel="modulepreload" href="js/modes.js">
 <link rel="modulepreload" href="js/hud.js">
@@ -94,6 +97,8 @@
 <link rel="modulepreload" href="js/ui/replay.js">
 <link rel="modulepreload" href="js/ui/focus.js">
 <link rel="modulepreload" href="js/ui/career.js">
+<link rel="modulepreload" href="js/ui/tapes.js">
+<link rel="modulepreload" href="js/tale.js">
 <link rel="modulepreload" href="js/harm.js">
 <link rel="modulepreload" href="js/city/bits.js">
 <link rel="modulepreload" href="js/blast.js">
@@ -133,6 +138,7 @@
 <link rel="modulepreload" href="js/city/riders.js">
 <link rel="modulepreload" href="js/city/work.js">
 <link rel="modulepreload" href="js/city/jobs.js">
+<link rel="modulepreload" href="js/city/oldcars.js">
 <link rel="modulepreload" href="js/city/air.js">
 <link rel="modulepreload" href="js/city/heli.js">
 <link rel="modulepreload" href="js/net/party.js">
@@ -152,7 +158,7 @@
   <h1><img class="logo" src="assets/logo.svg" alt="Midnight Express" width="1069" height="350"></h1>
   <nav id="modes" class="list" aria-label="Drive"><button id="goOn" data-item="resume" hidden><b>Keep going</b><span id="goOnSub"></span></button></nav>
   <p id="about"></p>
-  <nav class="list small" aria-label="Car and settings"><button id="careerBtn"><b>Level 1</b></button><button id="garageBtn"><b>Showroom</b><em id="ride"></em></button><button id="partyBtn"><b>Race friends</b></button><button id="setBtn"><b>Settings</b></button></nav>
+  <nav class="list small" aria-label="Car and settings"><button id="careerBtn"><b>Level 1</b></button><button id="garageBtn"><b>Showroom</b><em id="ride"></em></button><button id="tapesBtn"><b>The Last Tape</b><em></em></button><button id="partyBtn"><b>Race friends</b></button><button id="setBtn"><b>Settings</b></button></nav>
   <div id="line"><p id="lineNote"></p><div id="cityOpts" hidden><button data-turn="cityHour"></button><button data-turn="cityWeather"></button><button data-turn="side" id="sideBtn"></button><button data-turn="skill" id="skillBtn"></button><button id="lagGo">Lag test</button></div><ol id="stops"></ol></div>
   <p id="total"></p>
 </main>
@@ -275,7 +281,7 @@
   <h2>Pulled over</h2>
   <div id="pMain">
     <button id="resume" class="main first">Keep driving</button>
-    <nav class="tiles" aria-label="This drive"><button id="pMap" hidden>Map</button><button id="pJob" hidden>Drop the job</button><button id="pRoad">Back on the road</button><button id="pFilm">Replay and photos</button><button id="pCar">Change car</button><button id="pLevel">Level and goals</button><button id="setupBtn">Car setup</button><button id="pAuto" aria-pressed="false">Auto drive</button></nav>
+    <nav class="tiles" aria-label="This drive"><button id="pMap" hidden>Map</button><button id="pJob" hidden>Drop the job</button><button id="pRoad">Back on the road</button><button id="pFilm">Replay and photos</button><button id="pCar">Change car</button><button id="pLevel">Level and goals</button><button id="pTapes">The Last Tape</button><button id="setupBtn">Car setup</button><button id="pAuto" aria-pressed="false">Auto drive</button></nav>
     <nav class="tiles" aria-label="The game"><button id="setBtn2">Settings</button><button id="keysBtn">Controls</button><button id="dbgBtn">Debug menu</button><button id="quit">Main menu</button></nav>
   </div>
   <div id="pNow"><div class="chips" data-presets="short" role="group" aria-label="Driving preset"><span>Driving</span></div><div id="pCity" data-city="cityHour cityWeather" hidden></div></div>
@@ -294,6 +300,13 @@
   <div><h3>Goals</h3><ol id="crGoals" class="goals"></ol><h3 id="crCarsHead">Cars to earn</h3><ol id="crCars" class="goals"></ol></div>
   <div><h3>What earns points</h3><dl id="crPays"></dl><p class="soft">Crashes, wrecks and lost races never take anything away.</p></div>
   <nav><button id="crDone" class="main first">Done</button></nav>
+</section>
+
+<section id="tapes" class="panel" hidden aria-label="The Last Tape">
+  <header><h2>The Last Tape</h2><p id="tpSay"></p></header>
+  <ol id="tpCars" class="goals"></ol>
+  <details class="more" id="tpStory"><summary>The story so far</summary><div id="tpRead"></div></details>
+  <nav><button id="tpDrive" class="main">The last drive</button><button id="tpHear" aria-pressed="false">Listen</button><button id="tpDone" class="first">Done</button></nav>
 </section>
 
 <section id="lag" class="panel" hidden aria-label="Lag test">

@@ -65,6 +65,9 @@ Stack: see SPEC.md Tech stack.
 | COMP-57 | The Heights: land, road, tunnels (`js/city/hills.js`, pure numbers; drawn by `js/city/heights.js`) | COMP-01, COMP-20, three |
 | COMP-58 | Film: replay, photos, lag test (`js/reel.js`, `js/lag.js`, pure numbers; `js/film.js`) | COMP-01, COMP-20 |
 | COMP-59 | Level: points, goals, what opens when (`js/level.js`, pure numbers; shown by `js/ui/career.js`) | COMP-53 |
+| COMP-60 | Song: its notes (`js/song.js`, pure numbers), played by `js/deck.js` on the radio's clock | COMP-01 |
+| COMP-61 | Tapes: old cars, clues, restoring (`js/tape.js`, pure numbers; `js/city/oldcars.js` in the street; shown by `js/ui/tapes.js`) | COMP-20, COMP-53, COMP-60 |
+| COMP-62 | Tale: story texts and the last drive (`js/tale.js`, pure words and numbers) | COMP-60, COMP-61 |
 | COMP-37 | Settings: usual values, which page each belongs to, cleaning what was saved (`js/settings.js`, pure numbers) | COMP-11, COMP-12, COMP-14, COMP-19, COMP-20, COMP-28, COMP-34, COMP-36 |
 | COMP-22 | Room server: who is in which room, passes messages on (`server/rooms.js`, `api/ws.js`) | ws |
 | COMP-23 | Rooms in the game: finding friends, links between players, friends in motion, shared traffic and dents (`js/net/`) | COMP-20 |

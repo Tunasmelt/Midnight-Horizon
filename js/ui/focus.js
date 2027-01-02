@@ -5,7 +5,7 @@ import { $ } from './dom.js';
 export const Focus = Base =>
   class extends Base {
     panel() {
-      return ['settings', 'garage', 'career', 'atlas', 'pause', 'finish', 'party', 'menu'].map($).find(p => !p.hidden);
+      return ['settings', 'garage', 'career', 'tapes', 'atlas', 'pause', 'finish', 'party', 'menu'].map($).find(p => !p.hidden);
     }
     steerFocus(e) {
       const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code],
@@ -89,6 +89,10 @@ export const Focus = Base =>
       const g = this.g;
       if (!$('career').hidden) {
         this.career(false);
+        return;
+      }
+      if (!$('tapes').hidden) {
+        this.tapes(false);
         return;
       }
       if (this.atlasOpen()) {

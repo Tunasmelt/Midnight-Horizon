@@ -95,3 +95,6 @@ Append-only, newest last, with IDs.
 - 2026-12-29: FEAT-072. Levels, goals and a page for them (REQ-218 to REQ-220, ADR-045).
 - 2026-12-29: FEAT-073. World radio, Internet Archive, own channels on the dial, several links at once, XSPF (REQ-221 to REQ-223).
 - 2026-12-29: FEAT-074. Auto drive in Journey and Drift Off, with a button on phones and on the pause page (REQ-224).
+- 2027-01-02: FEAT-075. A song in five stems, made in code (REQ-225, REQ-226, ADR-046).
+- 2027-01-02: FEAT-076. Five old cars to find by ear and restore (REQ-227, REQ-228).
+- 2027-01-02: FEAT-077. The last drive, the story, and a station at its end (REQ-229, REQ-230).

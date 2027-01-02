@@ -162,7 +162,7 @@ export const layoutOf = keys => Object.keys(LAYOUTS).find(id => Object.keys(ACTI
 export function loadDrive(d, { modes, cars }) {
   if (!d || typeof d !== 'object' || !modes.includes(d.mode) || !cars.includes(d.car)) return null;
   const ok = v => Number.isFinite(v) && v >= 0;
-  return ok(d.s) && ok(d.lane) && ok(d.km) ? { mode: d.mode, car: d.car, s: d.s, lane: d.lane, km: d.km } : null;
+  return ok(d.s) && ok(d.lane) && ok(d.km) ? { mode: d.mode, car: d.car, s: d.s, lane: d.lane, km: d.km, ...(d.last === true && { last: true }) } : null;
 }
 
 /** A thumb dragged sideways, as steering. Gentle near the middle, full at `reach` pixels. */
